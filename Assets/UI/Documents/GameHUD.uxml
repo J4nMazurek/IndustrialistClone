@@ -1,0 +1,43 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI/Styles/GameHUD.uss?fileID=7433441132597879392&amp;guid=e9943b71063d9a14199b638461cb2b98&amp;type=3#GameHUD"/>
+    <ui:VisualElement name="hud" picking-mode="Ignore" style="transition-duration: 1s;">
+        <ui:VisualElement name="build-menu">
+            <ui:VisualElement name="menu-header">
+                <ui:Label name="menu-title" text="Construction"/>
+                <ui:Label name="count"/>
+                <ui:Button name="close-button" text="Close  ×" style="-unity-font-definition: url(&quot;project://database/Assets/UI/Fonts/ttf/ChakraPetch-Bold.ttf?fileID=12800000&amp;guid=2e873a2af52300440ae14d05c3ffc48e&amp;type=3#ChakraPetch-Bold&quot;);"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="build-tabs">
+                <ui:ScrollView name="build-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+                    <ui:VisualElement name="build-container"/>
+                </ui:ScrollView>
+                <ui:VisualElement name="categories">
+                    <ui:Button name="power-tab" text="Power" class="category selected">
+                        <ui:VisualElement picking-mode="Ignore" class="line"/>
+                    </ui:Button>
+                    <ui:Button name="factory-tab" text="Factory" class="category">
+                        <ui:VisualElement picking-mode="Ignore" class="line"/>
+                    </ui:Button>
+                    <ui:Button name="extractor-tab" text="Extractor" class="category">
+                        <ui:VisualElement picking-mode="Ignore" class="line"/>
+                    </ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="status" picking-mode="Ignore"/>
+        <ui:VisualElement name="toolbar">
+            <ui:Button name="build-button" text="Build" class="mode-button" style="color: rgb(252, 255, 192);">
+                <ui:Label text="1" picking-mode="Ignore"/>
+            </ui:Button>
+            <ui:Button name="wiring-button" text="Wire" class="mode-button" style="color: rgb(238, 156, 93);">
+                <ui:Label text="2" picking-mode="Ignore"/>
+            </ui:Button>
+            <ui:Button name="piping-button" text="Pipe" class="mode-button" style="color: rgb(110, 184, 168);">
+                <ui:Label text="3" picking-mode="Ignore"/>
+            </ui:Button>
+            <ui:Button name="delete-button" text="Delete" class="mode-button" style="color: rgb(198, 80, 90);">
+                <ui:Label text="4" picking-mode="Ignore"/>
+            </ui:Button>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,299 @@
+#hud {
+    --accent: rgb(255, 91, 91);
+    --panel: rgb(25, 29, 34);
+    --raised: rgb(39, 45, 52);
+    --hover: rgb(52, 60, 69);
+    --ink: rgb(245, 243, 237);
+    --muted: rgb(171, 181, 192);
+    --edge: rgb(57, 65, 74);
+    flex-grow: 1;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 3% 0 2% 0;
+    color: var(--ink);
+    -unity-font-definition: url("project://database/Assets/UI/Fonts/ttf/ChakraPetch-Bold.ttf?fileID=12800000&guid=2e873a2af52300440ae14d05c3ffc48e&type=3#ChakraPetch-Bold");
+}
+
+#hud Button {
+    margin: 0;
+    background-image: none;
+    background-color: var(--raised);
+    color: var(--ink);
+    border-width: 0;
+    border-radius: 5px;
+    transition-property: background-color;
+    transition-duration: 120ms;
+    -unity-font-definition: url("project://database/Assets/UI/Fonts/ttf/ChakraPetch-Regular.ttf?fileID=12800000&guid=b3b859ed698cefe4994206dd97d9b823&type=3#ChakraPetch-Regular");
+}
+
+#hud Button:hover {
+    background-color: var(--hover);
+}
+
+#hud Button:active {
+    background-color: rgb(73, 69, 73);
+}
+
+#build-menu,
+#toolbar,
+#status {
+    background-color: var(--panel);
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: var(--edge);
+}
+
+#build-menu {
+    width: 92%;
+    max-width: 1160px;
+    height: 70%;
+    max-height: 740px;
+    min-height: 0;
+    margin-bottom: 14px;
+    padding: 0 16px 16px 16px;
+}
+
+#build-menu {
+    opacity: 0;
+    translate: 0 24px;
+    scale: 0.98 0.98;
+    transform-origin: 50% 100%;
+    visibility: hidden;
+    transition-property: opacity, translate, scale;
+    transition-duration: 180ms;
+    transition-timing-function: ease-out;
+}
+
+#build-menu.menu-open {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1 1;
+}
+
+#menu-header,
+#build-tabs,
+#toolbar {
+    flex-direction: row;
+}
+
+#menu-header {
+    align-items: center;
+    height: 72px;
+    flex-shrink: 0;
+}
+
+#menu-title {
+    font-size: 30px;
+    -unity-font-style: normal;
+    color: var(--ink);
+    -unity-font-definition: url("project://database/Assets/UI/Fonts/ttf/ChakraPetch-Bold.ttf?fileID=12800000&guid=2e873a2af52300440ae14d05c3ffc48e&type=3#ChakraPetch-Bold");
+}
+
+#count {
+    flex-grow: 1;
+    margin-left: 14px;
+    color: var(--muted);
+    font-size: 15px;
+}
+
+#hud #close-button {
+    padding: 8px 14px;
+    font-size: 16px;
+}
+
+#build-tabs,
+#build-scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    align-self: stretch;
+    min-width: 0;
+    min-height: 0;
+}
+
+#build-scroll {
+    background-color: rgb(17, 21, 25);
+    border-radius: 6px;
+    padding: 8px;
+}
+
+#build-scroll .unity-scroll-view__content-container {
+    align-self: stretch;
+    flex-grow: 1;
+}
+
+#build-container {
+    align-self: stretch;
+    flex-grow: 1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+}
+
+#categories {
+    width: 23%;
+    max-width: 236px;
+    flex-shrink: 0;
+    margin-left: 14px;
+}
+
+#hud .category {
+    height: 62px;
+    margin-bottom: 6px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: var(--muted);
+}
+
+#hud .category.selected {
+    background-color: rgb(51, 56, 62);
+    color: var(--ink);
+}
+
+.line {
+    position: absolute;
+    bottom: 0;
+    left: 10%;
+    width: 80%;
+    height: 4px;
+    background-color: var(--accent);
+    scale: 0 1;
+    opacity: 0;
+    transition-property: scale, opacity;
+    transition-duration: 180ms;
+    transition-timing-function: ease-out;
+}
+
+.selected > .line {
+    scale: 1 1;
+    opacity: 1;
+}
+
+#hud .build-option {
+    width: 100%;
+    height: 128px;
+    justify-content: center;
+    align-items: center;
+    border-width: 1px;
+    border-color: var(--edge);
+}
+
+#hud .build-option:hover {
+    border-color: var(--accent);
+}
+
+.cell {
+    padding: 5px;
+    flex-shrink: 0;
+    min-width: 0;
+}
+
+.build-icon {
+    width: 66px;
+    height: 66px;
+    margin-bottom: 7px;
+}
+
+.build-name {
+    width: 100%;
+    color: var(--ink);
+    font-size: 16px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.empty {
+    color: var(--muted);
+    margin: 18px;
+    white-space: normal;
+}
+
+#toolbar {
+    width: 90%;
+    max-width: 836px;
+    padding: 5px;
+    flex-shrink: 0;
+}
+
+#hud .mode-button {
+    flex-basis: 0;
+    flex-grow: 1;
+    min-width: 0;
+    margin: 3px;
+    height: 78px;
+    font-size: 45px;
+
+    -unity-font-style: bold;
+    -unity-text-align: lower-left;
+
+    padding: 0 0 9px 14px;
+
+    border-bottom-width: 0px;
+    border-bottom-color: rgb(48, 48, 48);
+
+    border-bottom-left-radius: 5px;
+    border-bottom-right-radius: 5px;
+
+    transition-property:
+        background-color,
+        border-bottom-color,
+        border-bottom-width,
+        border-bottom-left-radius,
+        border-bottom-right-radius;
+
+    transition-duration: 180ms;
+    transition-timing-function: ease-out;
+}
+
+#hud .mode-button.selected {
+    background-color: rgb(57, 50, 56);
+
+    border-bottom-color: rgb(162, 162, 162);
+    border-bottom-width: 3px;
+
+    border-bottom-left-radius: 0px;
+    border-bottom-right-radius: 0px;
+}
+
+.mode-button > Label {
+    position: absolute;
+    right: 9px;
+    top: 5px;
+    color: var(--muted);
+    font-size: 14px;
+    -unity-font-style: bold;
+}
+
+#hud #delete-button.selected {
+    background-color: rgb(89, 42, 48);
+}
+
+#hud .mode-button:disabled {
+    opacity: 0.48;
+}
+
+#status {
+    padding: 6px 14px;
+    margin-bottom: 8px;
+    color: var(--ink);
+    font-size: 16px;
+}
+
+#hud.compact .mode-button {
+    height: 58px;
+    font-size: 16px;
+    padding: 0 0 4px 5px;
+}
+
+#hud.compact .category {
+    font-size: 13px;
+    height: 42px;
+}
+
+#hud.compact #menu-title {
+    font-size: 20px;
+}
+
+#hud.compact #count {
+    display: none;
+}
