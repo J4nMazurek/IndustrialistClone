@@ -10,6 +10,8 @@ Shader "Custom/PlacementPreview"
         _LineSpeed ("Scanline Speed", Float) = 0.5
         _LineStrength ("Scanline Strength", Range(0,1)) = 0.1
         _PulseSpeed ("Pulse Speed", Float) = 3
+        _OutlineWidth ("Outline Width (px at 1080p)", Range(0, 128)) = 6
+        _OutlineAlpha ("Outline Alpha", Range(0,1)) = 1
     }
 
     SubShader
@@ -23,6 +25,7 @@ Shader "Custom/PlacementPreview"
             half4 _Color;
             half  _FillAlpha, _RimPower, _RimStrength;
             half  _LineDensity, _LineSpeed, _LineStrength, _PulseSpeed;
+            half  _OutlineWidth, _OutlineAlpha;
         CBUFFER_END
         ENDHLSL
 
@@ -89,6 +92,120 @@ Shader "Custom/PlacementPreview"
                 half  alpha = saturate((_FillAlpha + fresnel + scan) * pulse) * _Color.a;
                 half3 col   = _Color.rgb * (1.0 + fresnel);
                 return half4(col, alpha);
+            }
+            ENDHLSL
+        }
+
+        // Pass 3: visible silhouette, drawn into a mask by PlacementOutlinePass.cs
+        Pass
+        {
+            Name "PreviewOutlineMask"
+            Tags { "LightMode"="PlacementOutlineMask" }
+            ZWrite Off
+            ZTest LEqual
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            float4 vert (float4 positionOS : POSITION) : SV_POSITION
+            {
+                return TransformObjectToHClip(positionOS.xyz);
+            }
+            half4 frag () : SV_Target { return 1; }
+            ENDHLSL
+        }
+
+        // Passes 4 to 6 are fullscreen and run by PlacementOutlinePass.cs. They use a jump flood:
+        // every pixel finds the offset to its nearest mask pixel, so wide outlines stay cheap.
+        Pass
+        {
+            Name "PreviewFloodInit"
+            Tags { "LightMode"="PlacementOutline" }
+            Blend Off
+            ZWrite Off
+            ZTest Always
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment frag
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+
+            float4 frag (Varyings i) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                int2 pixel = int2(i.texcoord * _BlitTexture_TexelSize.zw);
+                float offset = LOAD_TEXTURE2D_X(_BlitTexture, pixel).r > 0.5 ? 0 : 10000;   // 10000 = nothing found
+                return float4(offset, offset, 0, 0);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "PreviewFloodStep"
+            Tags { "LightMode"="PlacementOutline" }
+            Blend Off
+            ZWrite Off
+            ZTest Always
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment frag
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+
+            float _OutlineStep;
+
+            float4 frag (Varyings i) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                int2 size  = int2(_BlitTexture_TexelSize.zw);
+                int2 pixel = int2(i.texcoord * size);
+                int  jump  = (int)_OutlineStep;
+
+                float2 best = 10000;
+                float  bestDist = 1e9;
+                for (int y = -1; y <= 1; y++)
+                    for (int x = -1; x <= 1; x++)
+                    {
+                        int2   p = clamp(pixel + int2(x, y) * jump, 0, size - 1);
+                        float2 o = LOAD_TEXTURE2D_X(_BlitTexture, p).rg;
+                        if (o.x > 5000) continue;
+                        o += p - pixel;
+                        float d = dot(o, o);
+                        if (d < bestDist) { bestDist = d; best = o; }
+                    }
+                return float4(best, 0, 0);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "PreviewOutline"
+            Tags { "LightMode"="PlacementOutline" }
+            Blend SrcAlpha OneMinusSrcAlpha
+            ZWrite Off
+            ZTest Always
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment frag
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+
+            half4 frag (Varyings i) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                float2 size  = _BlitTexture_TexelSize.zw;
+                float  dist  = length(LOAD_TEXTURE2D_X(_BlitTexture, int2(i.texcoord * size)).rg);
+                float  width = _OutlineWidth * size.y / 1080.0;
+
+                // Outside only, the fill already covers the inside
+                float line01 = dist < 0.5 ? 0 : saturate(width + 0.5 - dist);
+                return half4(_Color.rgb, line01 * _OutlineAlpha * _Color.a);
             }
             ENDHLSL
         }

@@ -1,11 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 public class PlacementPreview : MonoBehaviour
 {
     [SerializeField] Material previewMaterial;
     [SerializeField, ColorUsage(true, true)] Color validColor   = new Color(0.2f, 0.7f, 2.5f, 1f);
     [SerializeField, ColorUsage(true, true)] Color invalidColor = new Color(2.5f, 0.2f, 0.2f, 1f);
+    [SerializeField, ColorUsage(true, true)] Color deleteColor = new Color(2.5f, 0.2f, 0.2f, 1f);
 
     static readonly int ColorId = Shader.PropertyToID("_Color");
 
@@ -16,7 +19,26 @@ public class PlacementPreview : MonoBehaviour
     GameObject highlighted;
     readonly List<(Renderer renderer, Material[] materials)> originals = new();
 
-    void Awake() => runtimeMat = new Material(previewMaterial);
+    PlacementOutlinePass outlinePass;
+
+    void Awake()
+    {
+        runtimeMat = new Material(previewMaterial);
+        outlinePass = new PlacementOutlinePass(runtimeMat);
+    }
+
+    void OnEnable() => RenderPipelineManager.beginCameraRendering += AddOutline;
+    void OnDisable() => RenderPipelineManager.beginCameraRendering -= AddOutline;
+
+    void OnDestroy() => Destroy(runtimeMat);
+
+    // Only costs anything while a ghost or a delete highlight is showing
+    void AddOutline(ScriptableRenderContext context, Camera cam)
+    {
+        if (!ghost && !highlighted) return;
+        if (cam.cameraType != CameraType.Game && cam.cameraType != CameraType.SceneView) return;
+        cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(outlinePass);
+    }
 
     public void Show(BuildDefinition build)
     {
@@ -50,7 +72,7 @@ public class PlacementPreview : MonoBehaviour
         if (!model) return;
 
         highlighted = model;
-        runtimeMat.SetColor(ColorId, invalidColor);
+        runtimeMat.SetColor(ColorId, deleteColor);
         foreach (var r in model.GetComponentsInChildren<Renderer>())
         {
             originals.Add((r, r.sharedMaterials));
