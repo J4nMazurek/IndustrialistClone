@@ -1140,6 +1140,26 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""initialStateCheck"": false,
                     ""priority"": 0
+                },
+                {
+                    ""name"": ""PlaceBuild"",
+                    ""type"": ""Button"",
+                    ""id"": ""eb82f998-d528-4653-981c-e2c48e07f3b3"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Rotate"",
+                    ""type"": ""Button"",
+                    ""id"": ""bbec73cb-59e0-49f5-9258-4603816068f0"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
                 }
             ],
             ""bindings"": [
@@ -1184,6 +1204,28 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": """",
                     ""action"": ""PipingMode"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""4c2e5cb0-5f06-4fa1-b905-2b523368a35b"",
+                    ""path"": ""<Mouse>/leftButton"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""PlaceBuild"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""836fa26f-392f-480c-942d-59c2b332978d"",
+                    ""path"": ""<Keyboard>/r"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Rotate"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -1282,6 +1324,8 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         m_Construction_BuildMode = m_Construction.FindAction("BuildMode", throwIfNotFound: true);
         m_Construction_WiringMode = m_Construction.FindAction("WiringMode", throwIfNotFound: true);
         m_Construction_PipingMode = m_Construction.FindAction("PipingMode", throwIfNotFound: true);
+        m_Construction_PlaceBuild = m_Construction.FindAction("PlaceBuild", throwIfNotFound: true);
+        m_Construction_Rotate = m_Construction.FindAction("Rotate", throwIfNotFound: true);
     }
 
     ~@InputSystem_Actions()
@@ -1747,6 +1791,8 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Construction_BuildMode;
     private readonly InputAction m_Construction_WiringMode;
     private readonly InputAction m_Construction_PipingMode;
+    private readonly InputAction m_Construction_PlaceBuild;
+    private readonly InputAction m_Construction_Rotate;
     /// <summary>
     /// Provides access to input actions defined in input action map "Construction".
     /// </summary>
@@ -1774,6 +1820,14 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Construction/PipingMode".
         /// </summary>
         public InputAction @PipingMode => m_Wrapper.m_Construction_PipingMode;
+        /// <summary>
+        /// Provides access to the underlying input action "Construction/PlaceBuild".
+        /// </summary>
+        public InputAction @PlaceBuild => m_Wrapper.m_Construction_PlaceBuild;
+        /// <summary>
+        /// Provides access to the underlying input action "Construction/Rotate".
+        /// </summary>
+        public InputAction @Rotate => m_Wrapper.m_Construction_Rotate;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -1812,6 +1866,12 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
             @PipingMode.started += instance.OnPipingMode;
             @PipingMode.performed += instance.OnPipingMode;
             @PipingMode.canceled += instance.OnPipingMode;
+            @PlaceBuild.started += instance.OnPlaceBuild;
+            @PlaceBuild.performed += instance.OnPlaceBuild;
+            @PlaceBuild.canceled += instance.OnPlaceBuild;
+            @Rotate.started += instance.OnRotate;
+            @Rotate.performed += instance.OnRotate;
+            @Rotate.canceled += instance.OnRotate;
         }
 
         /// <summary>
@@ -1835,6 +1895,12 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
             @PipingMode.started -= instance.OnPipingMode;
             @PipingMode.performed -= instance.OnPipingMode;
             @PipingMode.canceled -= instance.OnPipingMode;
+            @PlaceBuild.started -= instance.OnPlaceBuild;
+            @PlaceBuild.performed -= instance.OnPlaceBuild;
+            @PlaceBuild.canceled -= instance.OnPlaceBuild;
+            @Rotate.started -= instance.OnRotate;
+            @Rotate.performed -= instance.OnRotate;
+            @Rotate.canceled -= instance.OnRotate;
         }
 
         /// <summary>
@@ -2117,5 +2183,19 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnPipingMode(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "PlaceBuild" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnPlaceBuild(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Rotate" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnRotate(InputAction.CallbackContext context);
     }
 }

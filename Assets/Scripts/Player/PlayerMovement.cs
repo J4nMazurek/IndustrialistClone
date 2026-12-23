@@ -76,6 +76,8 @@ public class PlayerMovement : MonoBehaviour
 
     private readonly RaycastHit[] groundHits = new RaycastHit[12];
     private readonly Collider[] clearanceHits = new Collider[16];
+    private readonly System.Collections.Generic.List<ContactPoint> contacts = new();
+    private readonly System.Collections.Generic.List<Vector3> wallNormals = new();
 
     public bool IsGrounded { get; private set; }
     public bool IsSprinting { get; private set; }
@@ -104,8 +106,10 @@ public class PlayerMovement : MonoBehaviour
         rb.useGravity = false;
         rb.isKinematic = false;
         rb.interpolation = RigidbodyInterpolation.Interpolate;
+        // Speculative instead of ContinuousDynamic: sweep-based CCD stops the whole
+        // step's motion, including falling, when the body keeps moving into a wall.
         rb.collisionDetectionMode =
-            CollisionDetectionMode.ContinuousDynamic;
+            CollisionDetectionMode.ContinuousSpeculative;
         rb.constraints |= RigidbodyConstraints.FreezeRotation;
 
         standingHeight = capsule.height;
@@ -175,6 +179,41 @@ public class PlayerMovement : MonoBehaviour
         }
 
         HandleGravity();
+
+        // Contacts come in after this physics step; they're used next FixedUpdate.
+        wallNormals.Clear();
+    }
+
+    private void OnCollisionEnter(Collision collision) => CollectWalls(collision);
+    private void OnCollisionStay(Collision collision) => CollectWalls(collision);
+
+    // Remembers surfaces too steep to stand on that aren't ceilings.
+    private void CollectWalls(Collision collision)
+    {
+        float minGroundDot = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
+        int count = collision.GetContacts(contacts);
+
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 normal = contacts[i].normal;
+            if (normal.y < minGroundDot && normal.y > -minGroundDot)
+                wallNormals.Add(normal);
+        }
+    }
+
+    // Removes the part of an air velocity that goes into a wall, so you slide along it.
+    private Vector3 RemoveWallPush(Vector3 velocity)
+    {
+        foreach (Vector3 normal in wallNormals)
+        {
+            Vector3 flat = Vector3.ProjectOnPlane(normal, Vector3.up).normalized;
+            float into = Vector3.Dot(velocity, flat);
+
+            if (into < 0f)
+                velocity -= flat * into;
+        }
+
+        return velocity;
     }
 
     private void ReadInput()
@@ -257,6 +296,9 @@ public class PlayerMovement : MonoBehaviour
 
         Vector3 targetVelocity =
             inputDirection * targetSpeed * moveInput.magnitude;
+
+        if (!IsGrounded)
+            targetVelocity = RemoveWallPush(targetVelocity);
 
         float response;
 

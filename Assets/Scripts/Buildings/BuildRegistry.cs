@@ -74,7 +74,7 @@ public class BuildRegistry : ScriptableObject
     {
         string[] guids = UnityEditor.AssetDatabase.FindAssets(
             "t:BuildDefinition",
-            new[] { "Assets/Definitions/Buildings" }
+            new[] { "Assets/Prefabs/Definitions/Buildings" }
         );
 
         Array.Sort(guids, StringComparer.Ordinal);

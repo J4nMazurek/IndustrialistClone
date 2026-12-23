@@ -17,6 +17,7 @@ public class GameHUD : MonoBehaviour
         public Sprite icon;
     }
 
+    [SerializeField] private BuildingSystemController buildingSystem;
     [SerializeField] private PlayerInput playerInput;
     [Tooltip("Optional imported TTF or OTF to override the runtime theme font.")]
     [SerializeField] private Font hudFont;
@@ -286,7 +287,10 @@ public class GameHUD : MonoBehaviour
     private void ToggleDelete() => Change(CurrentMode == ConstructionMode.Delete
         ? ConstructionMode.None : ConstructionMode.Delete, null, false);
     private void Cancel() => Change(ConstructionMode.None, null, false);
-    private void Select(BuildDefinition def) => Change(ConstructionMode.Build, def, false);
+    private void Select(BuildDefinition def)
+    {
+       Change(ConstructionMode.Build, def, false);
+    } 
 
     private void Change(ConstructionMode mode, BuildDefinition def, bool open)
     {
@@ -308,6 +312,8 @@ public class GameHUD : MonoBehaviour
         SetPlayerInput(!IsMenuOpen);
         Refresh();
 
+        if (mode == ConstructionMode.Build && def != null) buildingSystem.StartBuildPreview(def);
+        else buildingSystem.StopBuildPreview();
     }
 
     private void ReleaseMenu()
@@ -338,6 +344,7 @@ public class GameHUD : MonoBehaviour
     private void OnDisable()
     {
         ReleaseMenu();
+        if (buildingSystem) buildingSystem.StopBuildPreview();
         if (ownBuild) buildKey.Disable();
         if (ownDelete) deleteKey.Disable();
         if (ownCancel) cancelKey.Disable();
