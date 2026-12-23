@@ -313,6 +313,7 @@ public class GameHUD : MonoBehaviour
         Refresh();
 
         if (mode == ConstructionMode.Build && def != null) buildingSystem.StartBuildPreview(def);
+        else if (mode == ConstructionMode.Delete) buildingSystem.StartDeleting();
         else buildingSystem.StopBuildPreview();
     }
 

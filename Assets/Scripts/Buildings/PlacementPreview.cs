@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class PlacementPreview : MonoBehaviour
@@ -12,6 +13,9 @@ public class PlacementPreview : MonoBehaviour
     Material runtimeMat;
     bool? lastValid;
 
+    GameObject highlighted;
+    readonly List<(Renderer renderer, Material[] materials)> originals = new();
+
     void Awake() => runtimeMat = new Material(previewMaterial);
 
     public void Show(BuildDefinition build)
@@ -21,9 +25,7 @@ public class PlacementPreview : MonoBehaviour
         foreach (var c in ghost.GetComponentsInChildren<Collider>()) c.enabled = false;   // don't block raycasts
         foreach (var r in ghost.GetComponentsInChildren<Renderer>())
         {
-            var mats = new Material[r.sharedMaterials.Length];
-            for (int i = 0; i < mats.Length; i++) mats[i] = runtimeMat;
-            r.sharedMaterials = mats;
+            UsePreviewMaterial(r);
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
         lastValid = null;
@@ -40,8 +42,36 @@ public class PlacementPreview : MonoBehaviour
         }
     }
 
+    // Tints a placed model with the invalid color to mark it for deletion. Pass null to clear.
+    public void Highlight(GameObject model)
+    {
+        if (model == highlighted) return;
+        Hide();
+        if (!model) return;
+
+        highlighted = model;
+        runtimeMat.SetColor(ColorId, invalidColor);
+        foreach (var r in model.GetComponentsInChildren<Renderer>())
+        {
+            originals.Add((r, r.sharedMaterials));
+            UsePreviewMaterial(r);
+        }
+    }
+
+    void UsePreviewMaterial(Renderer r)
+    {
+        var mats = new Material[r.sharedMaterials.Length];
+        for (int i = 0; i < mats.Length; i++) mats[i] = runtimeMat;
+        r.sharedMaterials = mats;
+    }
+
     public void Hide()
     {
+        foreach (var (r, materials) in originals)
+            if (r) r.sharedMaterials = materials;
+        originals.Clear();
+        highlighted = null;
+
         if (ghost) Destroy(ghost);
         ghost = null;
     }
