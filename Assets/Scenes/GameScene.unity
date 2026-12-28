@@ -393,7 +393,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 1.38, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 2000232265}
   m_Father: {fileID: 0}
@@ -557,7 +557,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CameraController
   cam: {fileID: 2000232268}
   playerInput: {fileID: 794682945}
-  topDownCamHeight: 50
+  topDownCamHeight: 20
   riseTime: 1
   landTime: 1
   landingSearchRadius: 100
@@ -1139,6 +1139,8 @@ MonoBehaviour:
   PP: {fileID: 1046141156}
   maxBuildDistance: 100
   slideBesideBuildings: 1
+  clickTime: 0.2
+  portSnapDistance: 1.5
 --- !u!4 &1046141155
 Transform:
   m_ObjectHideFlags: 0

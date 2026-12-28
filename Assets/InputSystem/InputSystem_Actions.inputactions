@@ -609,6 +609,16 @@
                     "interactions": "",
                     "initialStateCheck": false,
                     "priority": 0
+                },
+                {
+                    "name": "RecipeBook",
+                    "type": "Button",
+                    "id": "5b1f3c1e-7f0a-4b5e-9d0b-2a6f5c8e4d11",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
                 }
             ],
             "bindings": [
@@ -1027,6 +1037,17 @@
                     "processors": "",
                     "groups": "XR",
                     "action": "TrackedDeviceOrientation",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "c2a0d4f7-31b8-4e6c-8b7e-6f1d9a3e5b22",
+                    "path": "<Keyboard>/5",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Keyboard&Mouse",
+                    "action": "RecipeBook",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

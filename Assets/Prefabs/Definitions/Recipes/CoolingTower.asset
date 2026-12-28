@@ -14,9 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeDefinition
   Key: coolingtower
   Inputs:
-  - Resource: {fileID: 11400000, guid: e3de2ffa8396a96468e14ed14abd5e15, type: 2}
+  - Resource: {fileID: 11400000, guid: 46c23c0c761846d469bb2dbf47325b33, type: 2}
     Amount: 120
+    NeedsAbove: 60
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
   Outputs:
   - Resource: {fileID: 11400000, guid: 46c23c0c761846d469bb2dbf47325b33, type: 2}
     Amount: 115
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 25
+    HeatsBy: {x: 0, y: 0}
   Duration: 1

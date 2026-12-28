@@ -4,12 +4,15 @@ using UnityEngine;
 public class Pipe
 {
     public int InstanceID { get; }
-    public PipeDefinition Definition { get; }
+    public PipeDefinition Definition { get; internal set; }   // changes when it is upgraded
     public ResourceKind Kind => Definition.Kind;
     public Vector2Int Position { get; }
 
     // Sides joined to a neighbouring pipe. Machine ports aren't stored, see World.GetPortSides.
     public PipeSides Connections { get; internal set; }
+
+    // Holds what is inside, shared with every pipe this one is joined to. Null until the next world tick.
+    public PipeNetwork Network { get; internal set; }
 
     public Pipe(int instanceID, PipeDefinition definition, Vector2Int position)
     {
@@ -17,4 +20,22 @@ public class Pipe
         Definition = definition;
         Position = position;
     }
+
+    public bool CanUpgradeTo(PipeDefinition definition) =>
+        definition != null && definition.Kind == Kind && definition.Tier > Definition.Tier;
+}
+
+// What a line that isn't placed yet does to one cell
+public readonly struct PlannedPipe
+{
+    public readonly PipeDefinition Definition;
+    public readonly PipeSides Connections;
+
+    public PlannedPipe(PipeDefinition definition, PipeSides connections)
+    {
+        Definition = definition;
+        Connections = connections;
+    }
+
+    public PlannedPipe With(PipeSides side) => new(Definition, Connections | side);
 }

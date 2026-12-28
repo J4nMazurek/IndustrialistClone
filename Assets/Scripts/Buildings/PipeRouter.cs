@@ -17,15 +17,18 @@ public static class PipeRouter
     private static readonly List<Vector2Int> other = new();
 
     // Start and end are always allowed, so check those first. Everything in between has to be free.
+    // Only if there is no such way, the route runs through pipes that definition would upgrade.
     // flip bends the other way round where both ways are possible. avoid can be null.
-    public static bool TryFindRoute(World world, Vector2Int start, Vector2Int end, ResourceKind kind,
-        bool flip, HashSet<Vector2Int> avoid, List<Vector2Int> route)
+    // heading is the direction a line that isn't placed yet arrives at the start in.
+    public static bool TryFindRoute(World world, Vector2Int start, Vector2Int end, PipeDefinition definition,
+        bool flip, HashSet<Vector2Int> avoid, List<Vector2Int> route, PipeSides heading = PipeSides.None)
     {
+        ResourceKind kind = definition.Kind;
         route.Clear();
         route.Add(start);
         if (start == end) return true;
 
-        PipeSides leave = world.GetStraightExit(start, kind);
+        PipeSides leave = heading != PipeSides.None ? heading : world.GetStraightExit(start, kind);
         PipeSides arrive = world.GetStraightExit(end, kind).Opposite();
 
         // Most lines are a straight or a single corner, which needs no search
@@ -41,8 +44,9 @@ public static class PipeRouter
         if (zFree) { Copy(other, route); return true; }
 
         // Rather go around cells in front of a port, a pipe there would connect to it or block it
-        return Search(world, start, end, leave, arrive, flip, avoid, true, route) ||
-               Search(world, start, end, leave, arrive, flip, avoid, false, route);
+        return Search(world, start, end, leave, arrive, flip, avoid, true, null, route) ||
+               Search(world, start, end, leave, arrive, flip, avoid, false, null, route) ||
+               Search(world, start, end, leave, arrive, flip, avoid, false, definition, route);
     }
 
     private static void Copy(List<Vector2Int> from, List<Vector2Int> to)
@@ -51,8 +55,11 @@ public static class PipeRouter
         to.AddRange(from);
     }
 
-    private static bool IsOpen(World world, Vector2Int cell, HashSet<Vector2Int> avoid, bool avoidPorts) =>
-        world.IsFree(cell) && (avoid == null || !avoid.Contains(cell)) &&
+    // upgrade: also go through pipes this one can replace. Null = only through free cells.
+    private static bool IsOpen(World world, Vector2Int cell, HashSet<Vector2Int> avoid, bool avoidPorts,
+        PipeDefinition upgrade) =>
+        (world.IsFree(cell) || (world.TryGetPipe(cell, out Pipe pipe) && pipe.CanUpgradeTo(upgrade))) &&
+        (avoid == null || !avoid.Contains(cell)) &&
         !(avoidPorts && world.IsInFrontOfPort(cell));
 
     private static bool TryCorner(World world, Vector2Int start, Vector2Int end, bool xFirst,
@@ -70,7 +77,7 @@ public static class PipeRouter
             while (cell != target)
             {
                 cell += step;
-                if (cell != end && !IsOpen(world, cell, avoid, true)) return false;
+                if (cell != end && !IsOpen(world, cell, avoid, true, null)) return false;
                 route.Add(cell);
             }
             return true;
@@ -94,7 +101,7 @@ public static class PipeRouter
     // Breadth first, one cell of length per round. A state is a cell plus the direction it was
     // entered in, so bends can be compared between routes of the same length.
     private static bool Search(World world, Vector2Int start, Vector2Int end, PipeSides leave, PipeSides arrive,
-        bool flip, HashSet<Vector2Int> avoid, bool avoidPorts, List<Vector2Int> route)
+        bool flip, HashSet<Vector2Int> avoid, bool avoidPorts, PipeDefinition upgrade, List<Vector2Int> route)
     {
         Vector2Int min = Vector2Int.Min(start, end) - Vector2Int.one * Margin;
         Vector2Int size = Vector2Int.Max(start, end) + Vector2Int.one * (Margin + 1) - min;
@@ -149,7 +156,7 @@ public static class PipeRouter
             if (round[state] != 0 && (round[state] != length || bends[state] <= bendCount)) return;
             if (round[state] == 0)
             {
-                if (cell != end && !IsOpen(world, cell, avoid, avoidPorts)) return;
+                if (cell != end && !IsOpen(world, cell, avoid, avoidPorts, upgrade)) return;
                 next.Add(state);
             }
             round[state] = length;

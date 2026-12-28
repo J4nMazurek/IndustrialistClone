@@ -87,6 +87,10 @@ public class PipeDefinition : ScriptableObject
     public string DisplayName;
     public ResourceKind Kind;
     public int Tier = 1;
+    [Tooltip("How much one cell can hold.")]
+    [Min(1)] public int Capacity = 4;
+    [Tooltip("How much can pass through per second.")]
+    [Min(0.1f)] public float Speed = 3f;
 
     [Header("Open sides of the unrotated models")]
     [Tooltip("North and south")] public Shape Straight;

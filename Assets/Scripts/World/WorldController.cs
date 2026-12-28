@@ -6,6 +6,10 @@ public class WorldController : MonoBehaviour
     public World world;
     public BuildRegistry buildRegistry;
 
+    private const float TickTime = 0.1f;   // seconds between two steps of the machines and pipes
+    private const int MaxTicks = 5;        // per frame, so a hitch doesn't cause the next one
+    private float tickTimer;
+
     private readonly Dictionary<int, GameObject> models = new();
     private readonly Dictionary<Transform, int> modelIDs = new();   // model root to instance ID
     private readonly Dictionary<int, PipePiece> pipePieces = new();   // what each pipe currently shows
@@ -14,6 +18,12 @@ public class WorldController : MonoBehaviour
     {
         buildRegistry.Initialize();
         world = new World();
+    }
+
+    private void Update()
+    {
+        tickTimer = Mathf.Min(tickTimer + Time.deltaTime, TickTime * MaxTicks);
+        for (; tickTimer >= TickTime; tickTimer -= TickTime) world.Tick(TickTime);
     }
 
     public bool CanPlace(BuildDefinition definition, int rotation, Vector2Int position)
@@ -85,9 +95,9 @@ public class WorldController : MonoBehaviour
     }
 
     // Places a line that World.PlanPipes accepted
-    public void PlacePipes(PipeDefinition definition, Dictionary<Vector2Int, PipeSides> plan)
+    public void PlacePipes(Dictionary<Vector2Int, PlannedPipe> plan)
     {
-        world.PlacePipes(definition, plan);
+        world.PlacePipes(plan);
         foreach (Vector2Int cell in plan.Keys)
             UpdatePipeModel(cell);
     }
@@ -99,7 +109,7 @@ public class WorldController : MonoBehaviour
             UpdatePipeModel(build.GetPipeCell(i));
     }
 
-    // Swaps the model if the connections of this cell now need another one
+    // Swaps the model if the connections or the tier of this cell now need another one
     private void UpdatePipeModel(Vector2Int cell)
     {
         if (!world.TryGetPipe(cell, out Pipe pipe)) return;
@@ -110,7 +120,7 @@ public class WorldController : MonoBehaviour
 
         if (!models.TryGetValue(pipe.InstanceID, out GameObject root))
         {
-            root = new GameObject(pipe.Definition.DisplayName);
+            root = new GameObject();
             root.transform.position = piece.GetPose(cell).position;
             BoxCollider box = root.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, 0.5f, 0f);
@@ -119,6 +129,7 @@ public class WorldController : MonoBehaviour
             modelIDs.Add(root.transform, pipe.InstanceID);
         }
 
+        root.name = pipe.Definition.DisplayName;
         foreach (Transform old in root.transform) Destroy(old.gameObject);
         Pose pose = piece.GetPose(cell);
         GameObject model = Instantiate(piece.Model, pose.position, pose.rotation, root.transform);

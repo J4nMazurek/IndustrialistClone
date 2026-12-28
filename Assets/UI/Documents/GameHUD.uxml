@@ -1,49 +1,101 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False" authoring-id="1037128463">
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/UI/Styles/GameHUD.uss?fileID=7433441132597879392&amp;guid=e9943b71063d9a14199b638461cb2b98&amp;type=3#GameHUD"/>
-    <ui:VisualElement name="hud" picking-mode="Ignore" style="transition-duration: 1s;">
-        <ui:VisualElement name="build-menu">
-            <ui:VisualElement name="menu-header">
-                <ui:Label name="menu-title" text="Construction"/>
-                <ui:Label name="count"/>
-                <ui:Button name="close-button" text="Close  ×" style="-unity-font-definition: url(&quot;project://database/Assets/UI/Fonts/ttf/ChakraPetch-Bold.ttf?fileID=12800000&amp;guid=2e873a2af52300440ae14d05c3ffc48e&amp;type=3#ChakraPetch-Bold&quot;);"/>
+    <ui:VisualElement name="hud" picking-mode="Ignore">
+        <ui:VisualElement name="view-sign" picking-mode="Ignore">
+            <ui:Label name="view-key" text="Tab" picking-mode="Ignore"/>
+            <ui:Label name="view-label" text="Construction mode" picking-mode="Ignore"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="pins" picking-mode="Ignore"/>
+        <ui:VisualElement name="build-menu" class="panel">
+            <ui:VisualElement name="categories">
+                <ui:Button name="power-tab" class="category">
+                    <ui:VisualElement class="category-icon" picking-mode="Ignore"/>
+                    <ui:Label text="Power" picking-mode="Ignore"/>
+                </ui:Button>
+                <ui:Button name="factory-tab" class="category">
+                    <ui:VisualElement class="category-icon" picking-mode="Ignore"/>
+                    <ui:Label text="Factory" picking-mode="Ignore"/>
+                </ui:Button>
+                <ui:Button name="extractor-tab" class="category">
+                    <ui:VisualElement class="category-icon" picking-mode="Ignore"/>
+                    <ui:Label text="Extractor" picking-mode="Ignore"/>
+                </ui:Button>
+                <ui:Button name="logistics-tab" class="category">
+                    <ui:VisualElement class="category-icon" picking-mode="Ignore"/>
+                    <ui:Label text="Logistics" picking-mode="Ignore"/>
+                </ui:Button>
             </ui:VisualElement>
-            <ui:VisualElement name="build-tabs">
-                <ui:ScrollView name="build-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
-                    <ui:VisualElement name="build-container"/>
-                </ui:ScrollView>
-                <ui:VisualElement name="categories">
-                    <ui:Button name="power-tab" text="Power" class="category selected">
-                        <ui:VisualElement picking-mode="Ignore" class="line"/>
-                    </ui:Button>
-                    <ui:Button name="factory-tab" text="Factory" class="category">
-                        <ui:VisualElement picking-mode="Ignore" class="line"/>
-                    </ui:Button>
-                    <ui:Button name="extractor-tab" text="Extractor" class="category">
-                        <ui:VisualElement picking-mode="Ignore" class="line"/>
-                    </ui:Button>
+            <ui:VisualElement name="build-board" class="board">
+                <ui:VisualElement class="board-head">
+                    <ui:Label text="Build" class="board-title"/>
+                    <ui:TextField name="build-search" class="search" placeholder-text="Type a machine, or what it makes"/>
+                    <ui:Button name="close-button" text="Close" class="close"/>
+                </ui:VisualElement>
+                <ui:ScrollView name="build-list" mode="Vertical" horizontal-scroller-visibility="Hidden"/>
+                <ui:VisualElement name="detail">
+                    <ui:Label name="detail-name"/>
+                    <ui:Label name="detail-size"/>
+                    <ui:Label name="detail-hint"/>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:Label name="status" picking-mode="Ignore"/>
-        <ui:VisualElement name="pipe-bar">
-            <ui:Button name="item-pipe-button" text="Item" class="pipe-tier"/>
-            <ui:Button name="fluid-pipe-button" text="Fluid" class="pipe-tier pipe-kind-last"/>
-            <ui:Button name="tier1-button" text="Tier 1" class="pipe-tier"/>
-            <ui:Button name="tier2-button" text="Tier 2" class="pipe-tier"/>
+        <ui:VisualElement name="recipe-book" class="panel">
+            <ui:VisualElement class="board">
+                <ui:VisualElement class="board-head">
+                    <ui:Label text="Recipes" class="board-title"/>
+                    <ui:TextField name="recipe-search" class="search" placeholder-text="Type an item"/>
+                    <ui:Button name="close-book-button" text="Close" class="close"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="book-body">
+                    <ui:ScrollView name="item-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+                        <ui:VisualElement name="item-list"/>
+                    </ui:ScrollView>
+                    <ui:ScrollView name="recipe-page" mode="Vertical" horizontal-scroller-visibility="Hidden">
+                        <ui:VisualElement name="trail"/>
+                        <ui:VisualElement name="page-body"/>
+                    </ui:ScrollView>
+                </ui:VisualElement>
+            </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement name="toolbar">
-            <ui:Button name="build-button" text="Build" class="mode-button" style="color: rgb(252, 255, 192);">
-                <ui:Label text="1" picking-mode="Ignore"/>
-            </ui:Button>
-            <ui:Button name="wiring-button" text="Wire" class="mode-button" style="color: rgb(238, 156, 93);">
-                <ui:Label text="2" picking-mode="Ignore"/>
-            </ui:Button>
-            <ui:Button name="piping-button" text="Pipe" class="mode-button" style="color: rgb(110, 184, 168);">
-                <ui:Label text="3" picking-mode="Ignore"/>
-            </ui:Button>
-            <ui:Button name="delete-button" text="Delete" class="mode-button" style="color: rgb(198, 80, 90);">
-                <ui:Label text="4" picking-mode="Ignore"/>
-            </ui:Button>
+        <ui:VisualElement name="inspect" picking-mode="Ignore"/>
+        <ui:VisualElement name="bottom" picking-mode="Ignore">
+            <ui:VisualElement name="status" picking-mode="Ignore">
+                <ui:Label name="status-name" picking-mode="Ignore"/>
+                <ui:Label name="status-hint" picking-mode="Ignore"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="pipe-bar" picking-mode="Ignore">
+                <ui:Button name="item-pipe-button" text="Item" class="pipe-option"/>
+                <ui:Button name="fluid-pipe-button" text="Fluid" class="pipe-option pipe-kind-last"/>
+                <ui:Button name="tier1-button" text="Tier 1" class="pipe-option"/>
+                <ui:Button name="tier2-button" text="Tier 2" class="pipe-option"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="toolbar" picking-mode="Ignore">
+                <ui:Button name="build-button" class="mode-button">
+                    <ui:VisualElement class="mode-icon" picking-mode="Ignore"/>
+                    <ui:Label text="Build" class="mode-name" picking-mode="Ignore"/>
+                    <ui:Label text="1" class="mode-key" picking-mode="Ignore"/>
+                </ui:Button>
+                <ui:Button name="wiring-button" class="mode-button">
+                    <ui:VisualElement class="mode-icon" picking-mode="Ignore"/>
+                    <ui:Label text="Wire" class="mode-name" picking-mode="Ignore"/>
+                    <ui:Label text="2" class="mode-key" picking-mode="Ignore"/>
+                </ui:Button>
+                <ui:Button name="piping-button" class="mode-button">
+                    <ui:VisualElement class="mode-icon" picking-mode="Ignore"/>
+                    <ui:Label text="Pipe" class="mode-name" picking-mode="Ignore"/>
+                    <ui:Label text="3" class="mode-key" picking-mode="Ignore"/>
+                </ui:Button>
+                <ui:Button name="delete-button" class="mode-button">
+                    <ui:VisualElement class="mode-icon" picking-mode="Ignore"/>
+                    <ui:Label text="Delete" class="mode-name" picking-mode="Ignore"/>
+                    <ui:Label text="4" class="mode-key" picking-mode="Ignore"/>
+                </ui:Button>
+                <ui:Button name="recipes-button" class="mode-button">
+                    <ui:VisualElement class="mode-icon" picking-mode="Ignore"/>
+                    <ui:Label text="Recipes" class="mode-name" picking-mode="Ignore"/>
+                    <ui:Label text="5" class="mode-key" picking-mode="Ignore"/>
+                </ui:Button>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

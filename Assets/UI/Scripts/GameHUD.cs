@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -5,51 +6,40 @@ using Cursor = UnityEngine.Cursor;
 
 public enum ConstructionMode { None, Build, Wiring, Piping, Delete }
 
+// Owns the construction mode and the input, and shows the signs, the build menu and the recipe book.
+// The recipe book is not a mode: it opens in both views, on top of whatever is going on.
 [RequireComponent(typeof(PanelRenderer))]
 public class GameHUD : MonoBehaviour
 {
-    public enum Category {Power, Factory, Extractor, Pipe }
-    [System.Serializable]
-    public struct BuildingEntry
-    {
-        public BuildDefinition definition;
-        public Category category;
-        public Sprite icon;
-    }
-
     [SerializeField] private BuildingSystemController buildingSystem;
     [SerializeField] private PlayerInput playerInput;
-    [Tooltip("Optional imported TTF or OTF to override the runtime theme font.")]
-    [SerializeField] private Font hudFont;
-    [Tooltip("Existing buildings default to Factory unless listed in Entries.")]
-    public BuildDefinition[] definitions;
-    [SerializeField] private BuildingEntry[] entries;
 
     public ConstructionMode CurrentMode { get; private set; }
     public BuildDefinition SelectedBuild { get; private set; }
-    public bool IsMenuOpen { get; private set; }
+    public bool IsMenuOpen { get; private set; }   // stays true while the recipe book is on top of it
+    public bool IsBookOpen { get; private set; }
     public int PipeTier { get; private set; } = 1;
     public ResourceKind PipeKind { get; private set; } = ResourceKind.Item;
-    public bool CanUseWorld => isActiveAndEnabled && !IsMenuOpen &&
+    public bool IsPanelOpen => IsMenuOpen || IsBookOpen;
+    public bool CanUseWorld => isActiveAndEnabled && !IsPanelOpen &&
         Time.frameCount > lastChange && (CurrentMode == ConstructionMode.Delete ||
         (CurrentMode == ConstructionMode.Build && SelectedBuild != null));
 
     private PanelRenderer panel;
-    private VisualElement hud, menu, grid, pipeBar;
-    private Button build, piping, delete, close, tier1, tier2, itemPipe, fluidPipe;
-    private Label status, count;
-    private ScrollView scroll;
-    private readonly Button[] tabs = new Button[3];
-    private readonly System.Collections.Generic.List<BuildingEntry> items = new();
-    private InputActionMap playerMap;
-    private InputAction buildKey, pipeKey, deleteKey, cancelKey, look;
-    private bool ownBuild, ownPipe, ownDelete, ownCancel, restoreLook, oldVisible;
-    private CursorLockMode oldLock;
-    private int version = -1, columns = 4, lastChange = -1;
-    private Category category = Category.Factory;
-    private bool initialized;
-    private IVisualElementScheduledItem hideMenuTask;
+    private VisualElement hud, toolbar, pipeBar, status, viewSign;
+    private Button build, wiring, piping, delete, recipes, tier1, tier2, itemPipe, fluidPipe;
+    private Label statusName, statusHint, viewKey, viewLabel;
+    private HUDPanel menuPanel, bookPanel;
+    private BuildMenuView menu;
+    private RecipeBookView book;
+    private InspectView inspect;
 
+    private InputActionMap playerMap;
+    private InputAction buildKey, pipeKey, deleteKey, recipeKey, cancelKey;
+    private readonly System.Collections.Generic.List<InputAction> enabledHere = new();
+    private int version = -1, lastChange = -1;
+    private bool initialized;
+    private bool wasTopDown;
 
     private void Awake()
     {
@@ -60,21 +50,15 @@ public class GameHUD : MonoBehaviour
 
     private void Start()
     {
-        if (playerInput == null || playerInput.actions == null)
+        InputActionAsset actions = playerInput.actions;
+        buildKey = actions.FindAction("Construction/BuildMode");
+        pipeKey = actions.FindAction("Construction/PipingMode");
+        deleteKey = actions.FindAction("Construction/DeleteMode");
+        recipeKey = actions.FindAction("UI/RecipeBook");
+        cancelKey = actions.FindAction("UI/Cancel");
+        if (buildKey == null || pipeKey == null || deleteKey == null || recipeKey == null || cancelKey == null)
         {
-            Debug.LogError("GameHUD needs a PlayerInput with an actions asset.", this);
-            enabled = false;
-            return;
-        }
-        var actions = playerInput.actions;
-        buildKey = actions.FindAction("UI/BuildMode") ?? actions.FindAction("Construction/BuildMode");
-        pipeKey = actions.FindAction("UI/PipingMode") ?? actions.FindAction("Construction/PipingMode");
-        deleteKey = actions.FindAction("UI/DeleteMode") ?? actions.FindAction("Construction/DeleteMode");
-        cancelKey = actions.FindAction("Construction/Cancel") ?? actions.FindAction("UI/Cancel");
-        look = actions.FindAction("Player/Look");
-        if (buildKey == null || pipeKey == null || deleteKey == null || cancelKey == null || look == null)
-        {
-            Debug.LogError("Check BuildMode, PipingMode, DeleteMode, Cancel and Player/Look actions.", this);
+            Debug.LogError("Check the BuildMode, PipingMode, DeleteMode, RecipeBook and Cancel actions.", this);
             enabled = false;
             return;
         }
@@ -91,196 +75,96 @@ public class GameHUD : MonoBehaviour
 
     private void EnableShortcuts()
     {
-        ownBuild = !buildKey.enabled;
-        ownPipe = !pipeKey.enabled;
-        ownDelete = !deleteKey.enabled;
-        ownCancel = !cancelKey.enabled;
-        buildKey.Enable();
-        pipeKey.Enable();
-        deleteKey.Enable();
-        cancelKey.Enable();
+        enabledHere.Clear();
+        foreach (InputAction key in new[] { buildKey, pipeKey, deleteKey, recipeKey, cancelKey })
+        {
+            if (key.enabled) continue;
+            key.Enable();
+            enabledHere.Add(key);
+        }
     }
 
     private void Bind(PanelRenderer sender, VisualElement root, int currentVersion)
     {
         if (version == currentVersion) return;
-        Unbind();
         version = currentVersion;
         hud = root.Q("hud");
-        menu = root.Q("build-menu");
-        grid = root.Q("build-container");
-        scroll = root.Q<ScrollView>("build-scroll");
-        status = root.Q<Label>("status");
-        count = root.Q<Label>("count");
-        build = root.Q<Button>("build-button");
-        delete = root.Q<Button>("delete-button");
-        close = root.Q<Button>("close-button");
-        root.Q<Button>("wiring-button").SetEnabled(false);
-        piping = root.Q<Button>("piping-button");
+        toolbar = root.Q("toolbar");
         pipeBar = root.Q("pipe-bar");
-        tier1 = root.Q<Button>("tier1-button");
-        tier2 = root.Q<Button>("tier2-button");
-        itemPipe = root.Q<Button>("item-pipe-button");
-        fluidPipe = root.Q<Button>("fluid-pipe-button");
-        tabs[0] = root.Q<Button>("power-tab");
-        tabs[1] = root.Q<Button>("factory-tab");
-        tabs[2] = root.Q<Button>("extractor-tab");
-        tabs[0].clicked += Power;
-        tabs[1].clicked += Factory;
-        tabs[2].clicked += Extractor;
-        build.clicked += ToggleBuild;
-        piping.clicked += TogglePiping;
-        tier1.clicked += UseTier1;
-        tier2.clicked += UseTier2;
-        itemPipe.clicked += UseItemPipe;
-        fluidPipe.clicked += UseFluidPipe;
-        delete.clicked += ToggleDelete;
-        close.clicked += Cancel;
-        hud.Query<Button>().ForEach(button => { button.focusable = false; });
-        scroll.focusable = false;
-        ApplyFont(hud);
-        hud.RegisterCallback<GeometryChangedEvent>(ResizeHUD);
-        grid.RegisterCallback<GeometryChangedEvent>(ResizeGrid);
-        RefreshBuildings();
+        status = root.Q("status");
+        statusName = root.Q<Label>("status-name");
+        statusHint = root.Q<Label>("status-hint");
+        viewSign = root.Q("view-sign");
+        inspect = new InspectView(root.Q("inspect"));
+        viewKey = root.Q<Label>("view-key");
+        viewLabel = root.Q<Label>("view-label");
+
+        build = BindButton("build-button", ToggleBuild);
+        wiring = root.Q<Button>("wiring-button");
+        wiring.SetEnabled(false);
+        piping = BindButton("piping-button", TogglePiping);
+        delete = BindButton("delete-button", ToggleDelete);
+        recipes = BindButton("recipes-button", ToggleBook);
+        tier1 = BindButton("tier1-button", () => SetTier(1));
+        tier2 = BindButton("tier2-button", () => SetTier(2));
+        itemPipe = BindButton("item-pipe-button", () => SetPipeKind(ResourceKind.Item));
+        fluidPipe = BindButton("fluid-pipe-button", () => SetPipeKind(ResourceKind.Fluid));
+        BindButton("close-button", Cancel);
+        BindButton("close-book-button", ToggleBook);
+        hud.Query<Button>().ForEach(button => button.focusable = false);
+        hud.Query<ScrollView>().ForEach(scroll => scroll.focusable = false);
+
+        BuildRegistry registry = buildingSystem.Registry;
+        RecipeBook recipeBook = new(registry.Definitions);
+        VisualElement menuRoot = root.Q("build-menu"), bookRoot = root.Q("recipe-book");
+        menuPanel = new HUDPanel(menuRoot);
+        bookPanel = new HUDPanel(bookRoot);
+        menu = new BuildMenuView(menuRoot, registry.Definitions, recipeBook);
+        menu.Chosen += Select;
+        menu.RecipesWanted += building =>
+        {
+            book.OpenFresh(building);
+            SetBook(true);
+        };
+        book = new RecipeBookView(bookRoot, root.Q("pins"), recipeBook);
+        book.BuildWanted += Select;
+        book.OpenWanted += () => SetBook(true);
         Refresh();
-    }
 
-    private void ApplyFont(VisualElement parent)
-    {
-        if (hudFont == null) return;
-        var font = FontDefinition.FromFont(hudFont);
-        parent.Query<TextElement>().ForEach(text => {
-            text.style.unityFontDefinition = new StyleFontDefinition(font);
-        });
-    }
-
-    private void AnimateMenu(bool open)
-    {
-        bool wasOpen = menu.ClassListContains("menu-open");
-
-        menu.SetEnabled(open);
-
-        if (wasOpen == open)
-            return;
-
-        hideMenuTask?.Pause();
-
-        if (open)
+        Button BindButton(string name, Action clicked)
         {
-            menu.style.visibility = Visibility.Visible;
-            menu.AddToClassList("menu-open");
-        }
-        else
-        {
-            menu.RemoveFromClassList("menu-open");
-
-            VisualElement closingMenu = menu;
-
-            hideMenuTask = closingMenu.schedule.Execute(() =>
-            {
-                closingMenu.style.visibility = Visibility.Hidden;
-            }).StartingIn(200);
+            Button button = root.Q<Button>(name);
+            button.clicked += clicked;
+            return button;
         }
     }
-
-    private void ResizeHUD(GeometryChangedEvent evt)
-    {
-        hud.EnableInClassList("compact", evt.newRect.width < 720f);
-    }
-
-    private void ResizeGrid(GeometryChangedEvent evt)
-    {
-        if (evt.newRect.width <= 0f) return;
-        int n = Mathf.Max(1, Mathf.FloorToInt(evt.newRect.width / 152f));
-        if (columns == n) return;
-        columns = n;
-        foreach (var child in grid.Children())
-            if (child.ClassListContains("cell"))
-                child.style.width = Length.Percent(100f / columns);
-    }
-
-    public void RefreshBuildings()
-    {
-        if (grid == null) return;
-        items.Clear();
-        if (entries != null)
-            foreach (var entry in entries) AddUnique(entry);
-        if (definitions != null)
-            foreach (var def in definitions)
-                AddUnique(new BuildingEntry { definition = def, category = Category.Factory });
-        if (items.Count > 0 && !items.Exists(e => e.category == category))
-            category = items[0].category;
-        ShowCategory(category);
-    }
-
-    private void AddUnique(BuildingEntry entry)
-    {
-        if (entry.definition == null) return;
-        foreach (var existing in items)
-            if (existing.definition == entry.definition) return;
-        items.Add(entry);
-    }
-
-    private void Power() => ShowCategory(Category.Power);
-    private void Factory() => ShowCategory(Category.Factory);
-    private void Extractor() => ShowCategory(Category.Extractor);
-
-    private void ShowCategory(Category next)
-    {
-        category = next;
-        for (int i = 0; i < tabs.Length; i++)
-            tabs[i].EnableInClassList("selected", i == (int)next);
-        grid.Clear();
-        scroll.scrollOffset = Vector2.zero;
-        int total = 0;
-        foreach (var item in items)
-        {
-            if (item.category != next || item.definition == null) continue;
-            var def = item.definition;
-            var cell = new VisualElement();
-            cell.AddToClassList("cell");
-            cell.style.width = Length.Percent(100f / columns);
-            var card = new Button(() => Select(def)) { tooltip = Title(def) };
-            card.AddToClassList("build-option");
-            if (item.icon != null)
-            {
-                var image = new Image { sprite = item.icon, scaleMode = ScaleMode.ScaleToFit,
-                    pickingMode = PickingMode.Ignore };
-                image.AddToClassList("build-icon");
-                card.Add(image);
-            }
-            var label = new Label(Title(def)) { pickingMode = PickingMode.Ignore };
-            label.AddToClassList("build-name");
-            card.Add(label);
-            cell.Add(card);
-            card.focusable = false;
-            ApplyFont(cell);
-            grid.Add(cell);
-            total++;
-        }
-        count.text = total == 1 ? "1 building" : total + " buildings";
-        if (total == 0)
-        {
-            var empty = new Label("No buildings available in this category.");
-            empty.AddToClassList("empty");
-            grid.Add(empty);
-            ApplyFont(grid);
-        }
-    }
-
-    private static string Title(BuildDefinition def) =>
-        string.IsNullOrWhiteSpace(def.DisplayName) ? def.name : def.DisplayName;
 
     private void Update()
     {
         if (!initialized || hud == null) return;
+        if (wasTopDown != CameraController.IsTopDown)
+        {
+            wasTopDown = CameraController.IsTopDown;
+            if (!wasTopDown) Cancel();   // construction ends when the player lands
+            Refresh();
+        }
+
+        if (IsBookOpen) book.Search.KeepFocus();
+        else if (IsMenuOpen) menu.Search.KeepFocus();
+
         buildingSystem.PointerOverHUD = IsPointerOverHUD();
-        if (cancelKey.WasPressedThisFrame()) Cancel();
+        Build build = null;
+        Pipe pipe = null;
+        if (CurrentMode == ConstructionMode.None && !IsPanelOpen) buildingSystem.TryGetPointedAt(out build, out pipe);
+        inspect.Show(build, pipe);
+
+        if (cancelKey.WasPressedThisFrame()) GoBack();
+        else if (recipeKey.WasPressedThisFrame()) ToggleBook();
         else if (buildKey.WasPressedThisFrame()) ToggleBuild();
         else if (pipeKey.WasPressedThisFrame()) TogglePiping();
         else if (deleteKey.WasPressedThisFrame()) ToggleDelete();
-        // The cursor is locked in first person, so the pipe bar needs keys too.
-        else if (CurrentMode == ConstructionMode.Piping && Keyboard.current != null)
+        // Shortcuts for the pipe bar
+        else if (CurrentMode == ConstructionMode.Piping && !IsPanelOpen && Keyboard.current != null)
         {
             if (Keyboard.current.tKey.wasPressedThisFrame) SetTier(PipeTier == 1 ? 2 : 1);
             if (Keyboard.current.fKey.wasPressedThisFrame)
@@ -290,21 +174,24 @@ public class GameHUD : MonoBehaviour
 
     private bool IsPointerOverHUD()
     {
+        if (IsPanelOpen) return true;
         if (Cursor.lockState == CursorLockMode.Locked || Mouse.current == null || hud.panel == null) return false;
         Vector2 position = Mouse.current.position.ReadValue();
         position.y = Screen.height - position.y;   // panels count from the top
         position = RuntimePanelUtils.ScreenToPanel(hud.panel, position);
         // Not Pick(): that also finds the cards of the closed build menu
-        return IsMenuOpen || build.parent.worldBound.Contains(position) ||
-            (CurrentMode == ConstructionMode.Piping && pipeBar.worldBound.Contains(position));
+        return IsOverChild(toolbar, position) || IsOverChild(book.Pins, position) ||
+            (CurrentMode == ConstructionMode.Piping && IsOverChild(pipeBar, position));
     }
 
-    private void ToggleBuild()
+    private static bool IsOverChild(VisualElement parent, Vector2 position)
     {
-        if (IsMenuOpen) Cancel();
-        else Change(ConstructionMode.Build, null, true);
+        foreach (VisualElement child in parent.Children())
+            if (child.worldBound.Contains(position)) return true;
+        return false;
     }
 
+    // The keyboard belongs to the search field while a panel is open, and the mouse to the panel
     private void SetPlayerInput(bool active)
     {
         if (active)
@@ -318,11 +205,33 @@ public class GameHUD : MonoBehaviour
 
         Cursor.visible = !active || CameraController.IsTopDown;
     }
-    
+
+    private void ToggleBuild()
+    {
+        if (IsMenuOpen && !IsBookOpen) Cancel();
+        else Change(ConstructionMode.Build, null, true);
+    }
+
     private void TogglePiping() => Change(CurrentMode == ConstructionMode.Piping
         ? ConstructionMode.None : ConstructionMode.Piping, null, false);
-    private void UseTier1() => SetTier(1);
-    private void UseTier2() => SetTier(2);
+
+    private void ToggleDelete() => Change(CurrentMode == ConstructionMode.Delete
+        ? ConstructionMode.None : ConstructionMode.Delete, null, false);
+
+    private void ToggleBook() => SetBook(!IsBookOpen);
+
+    private void Select(BuildDefinition building) => Change(ConstructionMode.Build, building, false);
+
+    private void Cancel() => Change(ConstructionMode.None, null, false);
+
+    // Escape takes one step back: the search, then the recipe book, then the rest
+    private void GoBack()
+    {
+        HUDSearch search = IsBookOpen ? book.Search : IsMenuOpen ? menu.Search : null;
+        if (search != null && search.Query.Length > 0) search.Set("");
+        else if (IsBookOpen) SetBook(false);
+        else Cancel();
+    }
 
     private void SetTier(int tier)
     {
@@ -331,9 +240,6 @@ public class GameHUD : MonoBehaviour
         Refresh();
     }
 
-    private void UseItemPipe() => SetPipeKind(ResourceKind.Item);
-    private void UseFluidPipe() => SetPipeKind(ResourceKind.Fluid);
-
     private void SetPipeKind(ResourceKind kind)
     {
         PipeKind = kind;
@@ -341,123 +247,109 @@ public class GameHUD : MonoBehaviour
         Refresh();
     }
 
-    private void ToggleDelete() => Change(CurrentMode == ConstructionMode.Delete
-        ? ConstructionMode.None : ConstructionMode.Delete, null, false);
-    private void Cancel() => Change(ConstructionMode.None, null, false);
-    private void Select(BuildDefinition def)
-    {
-       Change(ConstructionMode.Build, def, false);
-    } 
-
-    private void Change(ConstructionMode mode, BuildDefinition def, bool open)
+    // Leaves the mode and the tool alone, so building carries on when the book closes
+    private void SetBook(bool open)
     {
         if (!initialized || !isActiveAndEnabled) return;
+        IsBookOpen = open;
+        ApplyPanels();
+    }
+
+    private void Change(ConstructionMode mode, BuildDefinition building, bool openMenu)
+    {
+        if (!initialized || !isActiveAndEnabled) return;
+        if (mode != ConstructionMode.None && !CameraController.IsTopDown) return;   // no building in first person
         CurrentMode = mode;
-        SelectedBuild = def;
-        lastChange = Time.frameCount;
-        if (open && !IsMenuOpen)
-        {
-            oldLock = Cursor.lockState;
-            oldVisible = Cursor.visible;
-            restoreLook = look.enabled;
-            look.Disable();
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-            IsMenuOpen = true;
-        }
-        else if (!open) ReleaseMenu();
-        SetPlayerInput(!IsMenuOpen);
-        Refresh();
+        SelectedBuild = building;
+        IsMenuOpen = openMenu;
+        IsBookOpen = false;
+        ApplyPanels();
 
         switch (mode)
         {
             case ConstructionMode.Build:
-            if(def != null) buildingSystem.StartBuildPreview(def);
-            else buildingSystem.StopAll();   // the menu is open, so clicks belong to it
-            break;
+                if (building != null) buildingSystem.StartBuildPreview(building);
+                else buildingSystem.StopAll();   // the menu is open, so clicks belong to it
+                break;
             case ConstructionMode.Piping:
-            buildingSystem.SetPipe(PipeKind, PipeTier);
-            buildingSystem.StartPiping();
-            break;
-            case ConstructionMode.Wiring:
-
-            break;
+                buildingSystem.SetPipe(PipeKind, PipeTier);
+                buildingSystem.StartPiping();
+                break;
             case ConstructionMode.Delete:
-            buildingSystem.StartDeleting();
-            break;
+                buildingSystem.StartDeleting();
+                break;
             default:
-            buildingSystem.StopAll();
-            break;
+                buildingSystem.StopAll();
+                break;
         }
     }
 
-    private void ReleaseMenu()
+    private void ApplyPanels()
     {
-        if (!IsMenuOpen) return;
-        IsMenuOpen = false;
-        if (restoreLook && playerInput != null && playerInput.isActiveAndEnabled &&
-            look.actionMap.enabled) look.Enable();
-        Cursor.lockState = oldLock;
-        Cursor.visible = oldVisible;
+        lastChange = Time.frameCount;
+        if (menu != null)
+        {
+            menu.Search.Set("");
+            book.Search.Set("");
+            if (!IsMenuOpen || IsBookOpen) menu.Search.Blur();
+            if (!IsBookOpen) book.Search.Blur();
+        }
+        buildingSystem.Paused = IsPanelOpen;
+        SetPlayerInput(!IsPanelOpen);
+        Refresh();
     }
 
     private void Refresh()
     {
         if (hud == null) return;
-        hud.style.display = isActiveAndEnabled && initialized ? DisplayStyle.Flex : DisplayStyle.None;
-        AnimateMenu(IsMenuOpen);
-        build.EnableInClassList("selected", CurrentMode == ConstructionMode.Build);
-        delete.EnableInClassList("selected", CurrentMode == ConstructionMode.Delete);
+        bool isTopDown = CameraController.IsTopDown;
         bool isPiping = CurrentMode == ConstructionMode.Piping;
+        hud.style.display = isActiveAndEnabled && initialized ? DisplayStyle.Flex : DisplayStyle.None;
+        hud.EnableInClassList("first-person", !isTopDown);   // hides what only works from above
+
+        menuPanel.SetOpen(IsMenuOpen && !IsBookOpen);
+        bookPanel.SetOpen(IsBookOpen);
+
+        build.EnableInClassList("selected", CurrentMode == ConstructionMode.Build && !IsBookOpen);
         piping.EnableInClassList("selected", isPiping);
-        pipeBar.EnableInClassList("open", isPiping);
+        delete.EnableInClassList("selected", CurrentMode == ConstructionMode.Delete);
+        recipes.EnableInClassList("selected", IsBookOpen);
+
+        pipeBar.EnableInClassList("shown", isPiping && !IsPanelOpen);
         tier1.EnableInClassList("selected", PipeTier == 1);
         tier2.EnableInClassList("selected", PipeTier == 2);
         itemPipe.EnableInClassList("selected", PipeKind == ResourceKind.Item);
         fluidPipe.EnableInClassList("selected", PipeKind == ResourceKind.Fluid);
-        status.text = SelectedBuild != null ? Title(SelectedBuild) :
-            CurrentMode == ConstructionMode.Delete ? "Delete mode" : "";
-        status.style.display = status.text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-        // A locked FPS cursor uses shortcuts. Avoid accidental UI submits during play.
 
-        if (!IsMenuOpen) { build.Blur(); piping.Blur(); delete.Blur(); }
+        bool isDeleting = CurrentMode == ConstructionMode.Delete;
+        statusName.text = SelectedBuild != null ? SelectedBuild.Title : isDeleting ? "Delete mode" : "";
+        statusHint.text = isDeleting ? "Click what you want to remove" : "R to rotate";
+        status.EnableInClassList("shown", statusName.text.Length > 0 && !IsPanelOpen);
+        status.EnableInClassList("deleting", isDeleting);
+
+        // The sign says what the key switches to, not where you are
+        InputAction switchView = playerMap.FindAction("SwitchCamera");
+        if (switchView != null) viewKey.text = switchView.GetBindingDisplayString(0);
+        viewLabel.text = isTopDown ? "Operate mode" : "Construction mode";
+        viewSign.EnableInClassList("hidden", IsPanelOpen);   // the key is off while a panel is open
     }
 
     private void OnDisable()
     {
-        ReleaseMenu();
-        if (buildingSystem) buildingSystem.StopAll();
-        if (ownBuild) buildKey.Disable();
-        if (ownPipe) pipeKey.Disable();
-        if (ownDelete) deleteKey.Disable();
-        if (ownCancel) cancelKey.Disable();
+        bool wasOpen = IsPanelOpen;
         CurrentMode = ConstructionMode.None;
         SelectedBuild = null;
+        IsMenuOpen = IsBookOpen = false;
+        if (wasOpen && playerInput != null && playerInput.isActiveAndEnabled) SetPlayerInput(true);
+        if (buildingSystem)
+        {
+            buildingSystem.Paused = false;
+            buildingSystem.StopAll();
+        }
+        foreach (InputAction key in enabledHere) key.Disable();
+        enabledHere.Clear();
         Refresh();
     }
 
-    private void Unbind()
-    {
-        if (hud == null) return;
-        build.clicked -= ToggleBuild;
-        piping.clicked -= TogglePiping;
-        tier1.clicked -= UseTier1;
-        tier2.clicked -= UseTier2;
-        itemPipe.clicked -= UseItemPipe;
-        fluidPipe.clicked -= UseFluidPipe;
-        delete.clicked -= ToggleDelete;
-        close.clicked -= Cancel;
-        tabs[0].clicked -= Power;
-        tabs[1].clicked -= Factory;
-        tabs[2].clicked -= Extractor;
-        hud.UnregisterCallback<GeometryChangedEvent>(ResizeHUD);
-        grid.UnregisterCallback<GeometryChangedEvent>(ResizeGrid);
-        grid.Clear();
-    }
-
-    private void OnDestroy()
-    {
-        panel.UnregisterUIReloadCallback(Bind);
-        Unbind();
-    }
+    private void OnDestroy() => panel.UnregisterUIReloadCallback(Bind);
 }

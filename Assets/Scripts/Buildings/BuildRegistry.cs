@@ -20,6 +20,8 @@ public class BuildRegistry : ScriptableObject
 
     public int Count => definitions.Length;
 
+    public IReadOnlyList<BuildDefinition> Definitions => definitions;
+
     public void Initialize()
     {
         byID = new BuildDefinition[definitions.Length + 1];
@@ -83,7 +85,7 @@ public class BuildRegistry : ScriptableObject
     #if UNITY_EDITOR
 
     [ContextMenu("Refresh Definitions")]
-    private void RefreshDefinitions()
+    public void RefreshDefinitions()
     {
         string[] guids = UnityEditor.AssetDatabase.FindAssets(
             "t:BuildDefinition",
