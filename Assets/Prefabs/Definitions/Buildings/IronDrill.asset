@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: IronDrill
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: irondrill
+  <DisplayName>k__BackingField: Basic Iron Drill
+  <Prefab>k__BackingField: {fileID: 6477715488372256384, guid: 04b4646f54da79f4f97b5768cf98799a, type: 3}
+  <Size>k__BackingField: {x: 5, y: 3}
+  Nodes:
+  - Direction: 1
+    Kind: 0
+    Capacity: 52
+    PipeCell: {x: 5, y: 1}
+  Recipes:
+  - {fileID: 11400000, guid: 8d9cf451f9806de489cecab52b2b0227, type: 2}

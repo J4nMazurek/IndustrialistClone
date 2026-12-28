@@ -10,7 +10,9 @@ Shader "Custom/PlacementPreview"
         _LineSpeed ("Scanline Speed", Float) = 0.5
         _LineStrength ("Scanline Strength", Range(0,1)) = 0.1
         _PulseSpeed ("Pulse Speed", Float) = 3
-        _OutlineWidth ("Outline Width (px at 1080p)", Range(0, 128)) = 6
+        _OutlineMeters ("Outline Width (meters)", Range(0, 1)) = 0.25
+        _OutlineMinPixels ("Outline Min (px at 1080p)", Range(0, 128)) = 3
+        _OutlineMaxPixels ("Outline Max (px at 1080p)", Range(0, 128)) = 32
         _OutlineAlpha ("Outline Alpha", Range(0,1)) = 1
     }
 
@@ -25,7 +27,7 @@ Shader "Custom/PlacementPreview"
             half4 _Color;
             half  _FillAlpha, _RimPower, _RimStrength;
             half  _LineDensity, _LineSpeed, _LineStrength, _PulseSpeed;
-            half  _OutlineWidth, _OutlineAlpha;
+            half  _OutlineMeters, _OutlineMinPixels, _OutlineMaxPixels, _OutlineAlpha;
         CBUFFER_END
         ENDHLSL
 
@@ -196,15 +198,16 @@ Shader "Custom/PlacementPreview"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
+            float _OutlinePixels;   // from PlacementOutlinePass.cs, depends on the camera distance
+
             half4 frag (Varyings i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float2 size  = _BlitTexture_TexelSize.zw;
                 float  dist  = length(LOAD_TEXTURE2D_X(_BlitTexture, int2(i.texcoord * size)).rg);
-                float  width = _OutlineWidth * size.y / 1080.0;
 
                 // Outside only, the fill already covers the inside
-                float line01 = dist < 0.5 ? 0 : saturate(width + 0.5 - dist);
+                float line01 = dist < 0.5 ? 0 : saturate(_OutlinePixels + 0.5 - dist);
                 return half4(_Color.rgb, line01 * _OutlineAlpha * _Color.a);
             }
             ENDHLSL

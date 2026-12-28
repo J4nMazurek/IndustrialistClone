@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: LargeTurbine
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: largeturbine
+  <DisplayName>k__BackingField: Large Turbine
+  <Prefab>k__BackingField: {fileID: 1357799912887082084, guid: 699d310e2593582479aa683de67cf6fe, type: 3}
+  <Size>k__BackingField: {x: 12, y: 6}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 240
+    PipeCell: {x: 12, y: 3}
+  - Direction: 1
+    Kind: 1
+    Capacity: 240
+    PipeCell: {x: -1, y: 4}
+  Recipes:
+  - {fileID: 11400000, guid: 63aaeac515e95e244a92b3c8733f5e67, type: 2}

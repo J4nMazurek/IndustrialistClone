@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: Shredder
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: shredder
+  <DisplayName>k__BackingField: Shredder
+  <Prefab>k__BackingField: {fileID: 7919791126989535675, guid: d5832b4e271bef648a9710ec7ade9699, type: 3}
+  <Size>k__BackingField: {x: 5, y: 5}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 32
+    PipeCell: {x: 5, y: 2}
+  - Direction: 1
+    Kind: 0
+    Capacity: 120
+    PipeCell: {x: -1, y: 2}
+  Recipes:
+  - {fileID: 11400000, guid: d64a1462f33838544b8f068981319333, type: 2}
+  - {fileID: 11400000, guid: ac4308df90fe687468c9872e42ec2670, type: 2}

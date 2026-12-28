@@ -1,4 +1,4 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False" authoring-id="1037128463">
     <Style src="project://database/Assets/UI/Styles/GameHUD.uss?fileID=7433441132597879392&amp;guid=e9943b71063d9a14199b638461cb2b98&amp;type=3#GameHUD"/>
     <ui:VisualElement name="hud" picking-mode="Ignore" style="transition-duration: 1s;">
         <ui:VisualElement name="build-menu">
@@ -25,6 +25,12 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:Label name="status" picking-mode="Ignore"/>
+        <ui:VisualElement name="pipe-bar">
+            <ui:Button name="item-pipe-button" text="Item" class="pipe-tier"/>
+            <ui:Button name="fluid-pipe-button" text="Fluid" class="pipe-tier pipe-kind-last"/>
+            <ui:Button name="tier1-button" text="Tier 1" class="pipe-tier"/>
+            <ui:Button name="tier2-button" text="Tier 2" class="pipe-tier"/>
+        </ui:VisualElement>
         <ui:VisualElement name="toolbar">
             <ui:Button name="build-button" text="Build" class="mode-button" style="color: rgb(252, 255, 192);">
                 <ui:Label text="1" picking-mode="Ignore"/>

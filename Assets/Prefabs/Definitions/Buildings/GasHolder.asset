@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: GasHolder
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: gasholder
+  <DisplayName>k__BackingField: Gas Holder
+  <Prefab>k__BackingField: {fileID: 7809137692493546577, guid: db33b80be19648e4ca3c4f34fc6f08cf, type: 3}
+  <Size>k__BackingField: {x: 12, y: 12}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 40000
+    PipeCell: {x: 12, y: 6}
+  - Direction: 1
+    Kind: 1
+    Capacity: 40000
+    PipeCell: {x: -1, y: 5}
+  Recipes: []

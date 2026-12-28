@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: CoolingTower
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: coolingtower
+  <DisplayName>k__BackingField: Cooling Tower
+  <Prefab>k__BackingField: {fileID: 4755562481601580466, guid: 58639d90b8a567949b148fb6b8c8de5d, type: 3}
+  <Size>k__BackingField: {x: 14, y: 14}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 480
+    PipeCell: {x: 14, y: 7}
+  - Direction: 1
+    Kind: 1
+    Capacity: 460
+    PipeCell: {x: -1, y: 6}
+  Recipes:
+  - {fileID: 11400000, guid: 7ee5288d7ed270d43906adab9c078621, type: 2}

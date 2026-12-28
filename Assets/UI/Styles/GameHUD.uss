@@ -54,14 +54,13 @@
 }
 
 #build-menu {
-    opacity: 0;
     translate: 0 24px;
     scale: 0.98 0.98;
     transform-origin: 50% 100%;
-    visibility: hidden;
     transition-property: opacity, translate, scale;
     transition-duration: 180ms;
     transition-timing-function: ease-out;
+    visibility: hidden;
 }
 
 #build-menu.menu-open {
@@ -222,37 +221,24 @@
     margin: 3px;
     height: 78px;
     font-size: 45px;
-
     -unity-font-style: bold;
     -unity-text-align: lower-left;
-
     padding: 0 0 9px 14px;
-
-    border-bottom-width: 0px;
+    border-bottom-width: 0;
     border-bottom-color: rgb(48, 48, 48);
-
     border-bottom-left-radius: 5px;
     border-bottom-right-radius: 5px;
-
-    transition-property:
-        background-color,
-        border-bottom-color,
-        border-bottom-width,
-        border-bottom-left-radius,
-        border-bottom-right-radius;
-
+    transition-property: background-color, border-bottom-color, border-bottom-width, border-bottom-left-radius, border-bottom-right-radius;
     transition-duration: 180ms;
     transition-timing-function: ease-out;
 }
 
 #hud .mode-button.selected {
     background-color: rgb(57, 50, 56);
-
     border-bottom-color: rgb(162, 162, 162);
     border-bottom-width: 3px;
-
-    border-bottom-left-radius: 0px;
-    border-bottom-right-radius: 0px;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
 }
 
 .mode-button > Label {
@@ -296,4 +282,38 @@
 
 #hud.compact #count {
     display: none;
+}
+
+#pipe-bar {
+    display: none;
+    flex-direction: row;
+    flex-shrink: 0;
+    padding: 4px;
+    margin-bottom: 8px;
+    background-color: var(--panel);
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: var(--edge);
+}
+
+#pipe-bar.open {
+    display: flex;
+}
+
+#hud .pipe-tier {
+    width: 110px;
+    height: 40px;
+    margin: 3px;
+    font-size: 34px;
+    color: var(--muted);
+    -unity-font-definition: url("project://database/Assets/UI/Fonts/ttf/ChakraPetch-BoldItalic.ttf?fileID=12800000&guid=58f5cbda52fc2ff4f8ca7cc45d5309ee&type=3#ChakraPetch-BoldItalic");
+}
+
+#hud .pipe-kind-last {
+    margin-right: 18px;
+}
+
+#hud .pipe-tier.selected {
+    background-color: rgb(40, 72, 68);
+    color: rgb(110, 184, 168);
 }

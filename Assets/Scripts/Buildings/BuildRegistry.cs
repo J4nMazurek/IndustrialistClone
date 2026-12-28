@@ -11,6 +11,9 @@ public class BuildRegistry : ScriptableObject
     [SerializeField]
     private BuildDefinition[] definitions;
 
+    [SerializeField]
+    private PipeDefinition[] pipes;
+
     private BuildDefinition[] byID;
 
     private Dictionary<string, BuildDefinition> byKey;
@@ -60,6 +63,16 @@ public class BuildRegistry : ScriptableObject
     public BuildDefinition Get(string key)
     {
         return byKey[key];
+    }
+
+    // Null if there is no such pipe
+    public PipeDefinition GetPipe(ResourceKind kind, int tier)
+    {
+        foreach (PipeDefinition pipe in pipes)
+            if (pipe != null && pipe.Kind == kind && pipe.Tier == tier)
+                return pipe;
+
+        return null;
     }
 
     public bool TryGet(string key, out BuildDefinition definition)

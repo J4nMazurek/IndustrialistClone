@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: PlasticFactory
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: plasticfactory
+  <DisplayName>k__BackingField: Plastic Factory
+  <Prefab>k__BackingField: {fileID: 360291684492137722, guid: d5692079940dc7448853eb13547c403b, type: 3}
+  <Size>k__BackingField: {x: 9, y: 6}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 40
+    PipeCell: {x: 9, y: 2}
+  - Direction: 1
+    Kind: 0
+    Capacity: 20
+    PipeCell: {x: -1, y: 4}
+  Recipes:
+  - {fileID: 11400000, guid: a5e399b45b187194b97722810e917339, type: 2}

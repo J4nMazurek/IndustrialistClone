@@ -13,11 +13,17 @@ public class PlacementOutlinePass : ScriptableRenderPass
     readonly Material material;
     readonly int initPass, stepPass, outlinePass;
 
-    static readonly int WidthId = Shader.PropertyToID("_OutlineWidth");
+    static readonly int MetersId = Shader.PropertyToID("_OutlineMeters");
+    static readonly int MinPixelsId = Shader.PropertyToID("_OutlineMinPixels");
+    static readonly int MaxPixelsId = Shader.PropertyToID("_OutlineMaxPixels");
+    static readonly int PixelsId = Shader.PropertyToID("_OutlinePixels");
     static readonly int StepId = Shader.PropertyToID("_OutlineStep");
 
+    // Middle of the outlined model. Its distance to the camera decides how thick the outline is.
+    public Vector3 Center { get; set; }
+
     class MaskData { public RendererListHandle renderers; }
-    class BlitData { public TextureHandle source; public Material material; public int pass; public float step; }
+    class BlitData { public TextureHandle source; public Material material; public int pass; public float step, width; }
 
     public PlacementOutlinePass(Material material)
     {
@@ -38,8 +44,7 @@ public class PlacementOutlinePass : ScriptableRenderPass
         var cameraData = frameData.Get<UniversalCameraData>();
         var lightData = frameData.Get<UniversalLightData>();
 
-        // The shader does the same scaling, so the outline is equally thick at every resolution
-        float width = material.GetFloat(WidthId) * cameraData.cameraTargetDescriptor.height / 1080f;
+        float width = GetPixelWidth(cameraData.camera, cameraData.cameraTargetDescriptor.height);
         if (width <= 0f) return;
 
         // Same size and MSAA as the camera color, so the camera depth can be used for occlusion
@@ -78,27 +83,44 @@ public class PlacementOutlinePass : ScriptableRenderPass
         for (int step = Mathf.NextPowerOfTwo(Mathf.CeilToInt(width) + 2) / 2; step >= 1; step /= 2)
         {
             TextureHandle next = graph.CreateTexture(floodDesc);
-            AddBlit(graph, "Placement Outline Flood", flood, next, stepPass, step);
+            AddBlit(graph, "Placement Outline Flood", flood, next, stepPass, step: step);
             flood = next;
         }
 
-        AddBlit(graph, "Placement Outline", flood, resources.activeColorTexture, outlinePass);
+        AddBlit(graph, "Placement Outline", flood, resources.activeColorTexture, outlinePass, width: width);
     }
 
-    void AddBlit(RenderGraph graph, string name, TextureHandle source, TextureHandle target, int pass, float step = 0f)
+    // The outline has a fixed width in the world, so it keeps its proportion to the model at every
+    // distance and zoom. The limits keep it visible from far away and out of the way up close.
+    float GetPixelWidth(Camera camera, float screenHeight)
+    {
+        float pixelsPerMeter = screenHeight * 0.5f * camera.projectionMatrix.m11;
+        if (!camera.orthographic)
+            pixelsPerMeter /= Mathf.Max(0.1f, Vector3.Distance(camera.transform.position, Center));
+
+        float resolution = screenHeight / 1080f;   // same look at every resolution
+        float min = material.GetFloat(MinPixelsId) * resolution;
+        float max = Mathf.Max(min, material.GetFloat(MaxPixelsId) * resolution);
+        float meters = material.GetFloat(MetersId);
+        return meters <= 0f ? 0f : Mathf.Clamp(meters * pixelsPerMeter, min, max);
+    }
+
+    void AddBlit(RenderGraph graph, string name, TextureHandle source, TextureHandle target, int pass, float step = 0f, float width = 0f)
     {
         using var builder = graph.AddRasterRenderPass<BlitData>(name, out var data);
         data.source = source;
         data.material = material;
         data.pass = pass;
         data.step = step;
+        data.width = width;
 
         builder.UseTexture(source);
         builder.SetRenderAttachment(target, 0);
-        builder.AllowGlobalStateModification(true);   // for the step size
+        builder.AllowGlobalStateModification(true);   // for the step size and width
         builder.SetRenderFunc(static (BlitData d, RasterGraphContext ctx) =>
         {
             ctx.cmd.SetGlobalFloat(StepId, d.step);
+            ctx.cmd.SetGlobalFloat(PixelsId, d.width);
             Blitter.BlitTexture(ctx.cmd, d.source, new Vector4(1f, 1f, 0f, 0f), d.material, d.pass);
         });
     }

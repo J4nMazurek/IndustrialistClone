@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7598bd7152dca54bb1ad6501dbc7364, type: 3}
+  m_Name: CircuitFactory
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeDefinition
+  Key: circuitfactory
+  Inputs:
+  - Resource: {fileID: 11400000, guid: d9fdb273d940bdd42983c679d7273e80, type: 2}
+    Amount: 4
+  - Resource: {fileID: 11400000, guid: c9ce38f4a1f2ca54e86b53ffbff3caec, type: 2}
+    Amount: 4
+  Outputs:
+  - Resource: {fileID: 11400000, guid: 5063d8fd3e6857e41985ff1a41d32979, type: 2}
+    Amount: 2
+  Duration: 14

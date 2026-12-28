@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: CoalFurnace
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: coalfurnace
+  <DisplayName>k__BackingField: Coal Furnace
+  <Prefab>k__BackingField: {fileID: 3464230005735055162, guid: f75331799202e6645a5de115fe3343a0, type: 3}
+  <Size>k__BackingField: {x: 5, y: 4}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 24
+    PipeCell: {x: 5, y: 1}
+  - Direction: 0
+    Kind: 0
+    Capacity: 20
+    PipeCell: {x: -1, y: 1}
+  - Direction: 1
+    Kind: 1
+    Capacity: 240
+    PipeCell: {x: 1, y: 4}
+  Recipes:
+  - {fileID: 11400000, guid: e0d6905e5fb76f14baf047369529fe7a, type: 2}
+  - {fileID: 11400000, guid: c8477f57c4b2af74b9dfc5e5c2c69615, type: 2}

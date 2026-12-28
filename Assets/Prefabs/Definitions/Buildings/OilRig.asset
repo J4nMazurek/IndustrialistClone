@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: OilRig
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: oilrig
+  <DisplayName>k__BackingField: Oil Rig
+  <Prefab>k__BackingField: {fileID: 3170544573433066822, guid: 3b19c31d208fc0742a44b6ba047e5bd6, type: 3}
+  <Size>k__BackingField: {x: 8, y: 3}
+  Nodes:
+  - Direction: 1
+    Kind: 1
+    Capacity: 100
+    PipeCell: {x: -1, y: 1}
+  Recipes:
+  - {fileID: 11400000, guid: 05089aab28f5f7a4bbad723da3f705d1, type: 2}

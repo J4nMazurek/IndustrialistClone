@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: IngotMolder
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: ingotmolder
+  <DisplayName>k__BackingField: Ingot Molder
+  <Prefab>k__BackingField: {fileID: 4187515590018311130, guid: e0ef98f369f73df4bb89f2ed6619b444, type: 3}
+  <Size>k__BackingField: {x: 6, y: 5}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 400
+    PipeCell: {x: 6, y: 1}
+  - Direction: 1
+    Kind: 0
+    Capacity: 40
+    PipeCell: {x: -1, y: 3}
+  Recipes:
+  - {fileID: 11400000, guid: 656ed1084d864534b942df4eb160f27a, type: 2}
+  - {fileID: 11400000, guid: 9b5f808212c3107438c50c4e5fa353e9, type: 2}
+  - {fileID: 11400000, guid: 418e6b36ab25a95469a5207cb57ffd3d, type: 2}

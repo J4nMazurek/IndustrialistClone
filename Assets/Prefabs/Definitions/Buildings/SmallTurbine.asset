@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: SmallTurbine
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: smallturbine
+  <DisplayName>k__BackingField: Small Turbine
+  <Prefab>k__BackingField: {fileID: 7829117160643110998, guid: a5c7660956775184ea16ba1885f0ec37, type: 3}
+  <Size>k__BackingField: {x: 5, y: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 40
+    PipeCell: {x: 5, y: 1}
+  - Direction: 1
+    Kind: 1
+    Capacity: 40
+    PipeCell: {x: -1, y: 2}
+  Recipes:
+  - {fileID: 11400000, guid: e8b23ab646221184c87c8a69a10ebbe9, type: 2}

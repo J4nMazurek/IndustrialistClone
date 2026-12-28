@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: IndustrialElectricFurnace
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: industrialelectricfurnace
+  <DisplayName>k__BackingField: Industrial Electric Furnace
+  <Prefab>k__BackingField: {fileID: 7565304104830362665, guid: 44a77e014b75b00459380c33115b2d78, type: 3}
+  <Size>k__BackingField: {x: 10, y: 8}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 160
+    PipeCell: {x: 10, y: 4}
+  - Direction: 0
+    Kind: 0
+    Capacity: 40
+    PipeCell: {x: 10, y: 2}
+  - Direction: 1
+    Kind: 1
+    Capacity: 1600
+    PipeCell: {x: -1, y: 4}
+  Recipes:
+  - {fileID: 11400000, guid: ffed0c4c07dbd6c4285aa7a10c3b7941, type: 2}

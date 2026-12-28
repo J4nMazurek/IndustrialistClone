@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27fb350da5079ae4f9778bcbb8e50382, type: 3}
+  m_Name: FluidPipe2
+  m_EditorClassIdentifier: Assembly-CSharp::PipeDefinition
+  Key: fluidpipe2
+  DisplayName: Fluid Pipe Tier 2
+  Kind: 1
+  Tier: 2
+  Straight:
+    Mid: {fileID: 919132149155446097, guid: ae7145d6a95abae409bbdc01dfc8b89a, type: 3}
+    PortMetal: {fileID: 919132149155446097, guid: a05e31ac4e62456469a1d983f6a93c49, type: 3}
+    PortPort: {fileID: 919132149155446097, guid: 5e21882057852ef498df343bc0cfe53f, type: 3}
+  Turn:
+    Mid: {fileID: 919132149155446097, guid: c007c5a58ef55ae4ebd57daa59e9a281, type: 3}
+    PortMetal: {fileID: 919132149155446097, guid: 272dfa34fde0f0c4fb3a95f179a66e0a, type: 3}
+    PortPort: {fileID: 919132149155446097, guid: d0a21c1b2a3a7d34f8478c0054c9e3f5, type: 3}
+  Tee:
+    Mid: {fileID: 919132149155446097, guid: 55c291d933d22f341a390042625c17aa, type: 3}
+    PortMetal: {fileID: 919132149155446097, guid: 8ae2a1a65c4e1f64a9ec4c80d02c030d, type: 3}
+    PortPort: {fileID: 919132149155446097, guid: a9dd1cb1bab792949ab44f03b4941d21, type: 3}
+  Junction:
+    Mid: {fileID: 919132149155446097, guid: 50ad10c8b97b75b41ad5e2b999344b4f, type: 3}
+    PortMetal: {fileID: 919132149155446097, guid: ee8d79283b6a9724893a28387d8da18f, type: 3}
+    PortPort: {fileID: 919132149155446097, guid: 4a2ad27e61fd7ac4d95d9a0eeb69c4ed, type: 3}

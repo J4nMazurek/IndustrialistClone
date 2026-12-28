@@ -56,12 +56,6 @@ public class BuildDefinition : ScriptableObject
             }
         }
         if (!found) return;
-
-        Vector2Int modelSize = new(Mathf.RoundToInt(bounds.size.x), Mathf.RoundToInt(bounds.size.z));
-        if (modelSize != Size)
-            Debug.LogWarning($"{name}: Size is {Size} but the model is about {modelSize} (X by Z). " +
-                (modelSize == new Vector2Int(Size.y, Size.x) ? "They are swapped. " : "") +
-                "Placement checks use Size, so they won't match what you see.", this);
     }
 #endif
 }

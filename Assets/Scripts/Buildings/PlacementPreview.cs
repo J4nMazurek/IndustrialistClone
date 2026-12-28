@@ -13,6 +13,8 @@ public class PlacementPreview : MonoBehaviour
     static readonly int ColorId = Shader.PropertyToID("_Color");
 
     GameObject ghost;
+    readonly List<(GameObject model, GameObject ghost)> pipeGhosts = new();        // showing now
+    readonly Dictionary<GameObject, Stack<GameObject>> sparePipeGhosts = new();   // hidden, by model
     Material runtimeMat;
     bool? lastValid;
 
@@ -20,6 +22,7 @@ public class PlacementPreview : MonoBehaviour
     readonly List<(Renderer renderer, Material[] materials)> originals = new();
 
     PlacementOutlinePass outlinePass;
+    Vector3 localCenter;   // middle of the ghost or highlighted model, relative to its root
 
     void Awake()
     {
@@ -35,33 +38,87 @@ public class PlacementPreview : MonoBehaviour
     // Only costs anything while a ghost or a delete highlight is showing
     void AddOutline(ScriptableRenderContext context, Camera cam)
     {
-        if (!ghost && !highlighted) return;
+        if (!ghost && !highlighted && pipeGhosts.Count == 0) return;
         if (cam.cameraType != CameraType.Game && cam.cameraType != CameraType.SceneView) return;
+        // A line of pipes uses its last piece, which is the one under the cursor
+        outlinePass.Center = pipeGhosts.Count > 0
+            ? pipeGhosts[pipeGhosts.Count - 1].ghost.transform.position + Vector3.up * 0.5f
+            : (ghost ? ghost : highlighted).transform.TransformPoint(localCenter);
         cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(outlinePass);
     }
 
     public void Show(BuildDefinition build)
     {
         Hide();
-        ghost = Instantiate(build.Prefab);
-        foreach (var c in ghost.GetComponentsInChildren<Collider>()) c.enabled = false;   // don't block raycasts
-        foreach (var r in ghost.GetComponentsInChildren<Renderer>())
+        ghost = CreateGhost(build.Prefab);
+        localCenter = GetLocalCenter(ghost);
+        lastValid = null;
+    }
+
+    GameObject CreateGhost(GameObject prefab)
+    {
+        var model = Instantiate(prefab);
+        foreach (var c in model.GetComponentsInChildren<Collider>()) c.enabled = false;   // don't block raycasts
+        foreach (var r in model.GetComponentsInChildren<Renderer>())
         {
             UsePreviewMaterial(r);
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
-        lastValid = null;
+        return model;
+    }
+
+    static Vector3 GetLocalCenter(GameObject model)
+    {
+        var renderers = model.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return Vector3.zero;
+
+        Bounds bounds = renderers[0].bounds;
+        foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+        return model.transform.InverseTransformPoint(bounds.center);
     }
 
     public void UpdatePreview(Pose pose, bool canPlace)
     {
         if (!ghost) return;
         ghost.transform.SetPositionAndRotation(pose.position, pose.rotation);
-        if (lastValid != canPlace)
+        SetValid(canPlace);
+    }
+
+    void SetValid(bool valid)
+    {
+        if (lastValid == valid) return;
+        runtimeMat.SetColor(ColorId, valid ? validColor : invalidColor);
+        lastValid = valid;
+    }
+
+    // Shows a whole line of pipes. The last one should be the one under the cursor.
+    // Reuses the ghosts of the line before, because this changes with every cell the cursor moves.
+    public void UpdatePipePreview(IReadOnlyList<(Vector2Int cell, PipePiece piece)> pipes, bool canPlace)
+    {
+        if (ghost || highlighted) Hide();
+
+        foreach (var (model, pipe) in pipeGhosts)
         {
-            runtimeMat.SetColor(ColorId, canPlace ? validColor : invalidColor);
-            lastValid = canPlace;
+            if (!sparePipeGhosts.TryGetValue(model, out var spares))
+                sparePipeGhosts[model] = spares = new Stack<GameObject>();
+            spares.Push(pipe);
         }
+        pipeGhosts.Clear();
+
+        foreach (var (cell, piece) in pipes)
+        {
+            GameObject pipe = sparePipeGhosts.TryGetValue(piece.Model, out var spares) && spares.Count > 0
+                ? spares.Pop() : CreateGhost(piece.Model);
+            Pose pose = piece.GetPose(cell);
+            pipe.transform.SetPositionAndRotation(pose.position, pose.rotation);
+            pipe.transform.localScale = piece.Scale;
+            pipe.SetActive(true);
+            pipeGhosts.Add((piece.Model, pipe));
+        }
+
+        foreach (var spares in sparePipeGhosts.Values)
+            foreach (var pipe in spares) pipe.SetActive(false);
+        SetValid(canPlace);
     }
 
     // Tints a placed model with the invalid color to mark it for deletion. Pass null to clear.
@@ -72,6 +129,7 @@ public class PlacementPreview : MonoBehaviour
         if (!model) return;
 
         highlighted = model;
+        localCenter = GetLocalCenter(model);
         runtimeMat.SetColor(ColorId, deleteColor);
         foreach (var r in model.GetComponentsInChildren<Renderer>())
         {
@@ -96,5 +154,12 @@ public class PlacementPreview : MonoBehaviour
 
         if (ghost) Destroy(ghost);
         ghost = null;
+
+        foreach (var (_, pipe) in pipeGhosts) Destroy(pipe);
+        foreach (var spares in sparePipeGhosts.Values)
+            foreach (var pipe in spares) Destroy(pipe);
+        pipeGhosts.Clear();
+        sparePipeGhosts.Clear();
+        lastValid = null;
     }
 }

@@ -8,7 +8,7 @@ public enum ConstructionMode { None, Build, Wiring, Piping, Delete }
 [RequireComponent(typeof(PanelRenderer))]
 public class GameHUD : MonoBehaviour
 {
-    public enum Category { Power, Factory, Extractor }
+    public enum Category {Power, Factory, Extractor, Pipe }
     [System.Serializable]
     public struct BuildingEntry
     {
@@ -28,20 +28,22 @@ public class GameHUD : MonoBehaviour
     public ConstructionMode CurrentMode { get; private set; }
     public BuildDefinition SelectedBuild { get; private set; }
     public bool IsMenuOpen { get; private set; }
+    public int PipeTier { get; private set; } = 1;
+    public ResourceKind PipeKind { get; private set; } = ResourceKind.Item;
     public bool CanUseWorld => isActiveAndEnabled && !IsMenuOpen &&
         Time.frameCount > lastChange && (CurrentMode == ConstructionMode.Delete ||
         (CurrentMode == ConstructionMode.Build && SelectedBuild != null));
 
     private PanelRenderer panel;
-    private VisualElement hud, menu, grid;
-    private Button build, delete, close;
+    private VisualElement hud, menu, grid, pipeBar;
+    private Button build, piping, delete, close, tier1, tier2, itemPipe, fluidPipe;
     private Label status, count;
     private ScrollView scroll;
     private readonly Button[] tabs = new Button[3];
     private readonly System.Collections.Generic.List<BuildingEntry> items = new();
     private InputActionMap playerMap;
-    private InputAction buildKey, deleteKey, cancelKey, look;
-    private bool ownBuild, ownDelete, ownCancel, restoreLook, oldVisible;
+    private InputAction buildKey, pipeKey, deleteKey, cancelKey, look;
+    private bool ownBuild, ownPipe, ownDelete, ownCancel, restoreLook, oldVisible;
     private CursorLockMode oldLock;
     private int version = -1, columns = 4, lastChange = -1;
     private Category category = Category.Factory;
@@ -66,12 +68,13 @@ public class GameHUD : MonoBehaviour
         }
         var actions = playerInput.actions;
         buildKey = actions.FindAction("UI/BuildMode") ?? actions.FindAction("Construction/BuildMode");
+        pipeKey = actions.FindAction("UI/PipingMode") ?? actions.FindAction("Construction/PipingMode");
         deleteKey = actions.FindAction("UI/DeleteMode") ?? actions.FindAction("Construction/DeleteMode");
         cancelKey = actions.FindAction("Construction/Cancel") ?? actions.FindAction("UI/Cancel");
         look = actions.FindAction("Player/Look");
-        if (buildKey == null || deleteKey == null || cancelKey == null || look == null)
+        if (buildKey == null || pipeKey == null || deleteKey == null || cancelKey == null || look == null)
         {
-            Debug.LogError("Check BuildMode, DeleteMode, Cancel and Player/Look actions.", this);
+            Debug.LogError("Check BuildMode, PipingMode, DeleteMode, Cancel and Player/Look actions.", this);
             enabled = false;
             return;
         }
@@ -89,9 +92,11 @@ public class GameHUD : MonoBehaviour
     private void EnableShortcuts()
     {
         ownBuild = !buildKey.enabled;
+        ownPipe = !pipeKey.enabled;
         ownDelete = !deleteKey.enabled;
         ownCancel = !cancelKey.enabled;
         buildKey.Enable();
+        pipeKey.Enable();
         deleteKey.Enable();
         cancelKey.Enable();
     }
@@ -111,7 +116,12 @@ public class GameHUD : MonoBehaviour
         delete = root.Q<Button>("delete-button");
         close = root.Q<Button>("close-button");
         root.Q<Button>("wiring-button").SetEnabled(false);
-        root.Q<Button>("piping-button").SetEnabled(false);
+        piping = root.Q<Button>("piping-button");
+        pipeBar = root.Q("pipe-bar");
+        tier1 = root.Q<Button>("tier1-button");
+        tier2 = root.Q<Button>("tier2-button");
+        itemPipe = root.Q<Button>("item-pipe-button");
+        fluidPipe = root.Q<Button>("fluid-pipe-button");
         tabs[0] = root.Q<Button>("power-tab");
         tabs[1] = root.Q<Button>("factory-tab");
         tabs[2] = root.Q<Button>("extractor-tab");
@@ -119,6 +129,11 @@ public class GameHUD : MonoBehaviour
         tabs[1].clicked += Factory;
         tabs[2].clicked += Extractor;
         build.clicked += ToggleBuild;
+        piping.clicked += TogglePiping;
+        tier1.clicked += UseTier1;
+        tier2.clicked += UseTier2;
+        itemPipe.clicked += UseItemPipe;
+        fluidPipe.clicked += UseFluidPipe;
         delete.clicked += ToggleDelete;
         close.clicked += Cancel;
         hud.Query<Button>().ForEach(button => { button.focusable = false; });
@@ -259,9 +274,29 @@ public class GameHUD : MonoBehaviour
     private void Update()
     {
         if (!initialized || hud == null) return;
+        buildingSystem.PointerOverHUD = IsPointerOverHUD();
         if (cancelKey.WasPressedThisFrame()) Cancel();
         else if (buildKey.WasPressedThisFrame()) ToggleBuild();
+        else if (pipeKey.WasPressedThisFrame()) TogglePiping();
         else if (deleteKey.WasPressedThisFrame()) ToggleDelete();
+        // The cursor is locked in first person, so the pipe bar needs keys too.
+        else if (CurrentMode == ConstructionMode.Piping && Keyboard.current != null)
+        {
+            if (Keyboard.current.tKey.wasPressedThisFrame) SetTier(PipeTier == 1 ? 2 : 1);
+            if (Keyboard.current.fKey.wasPressedThisFrame)
+                SetPipeKind(PipeKind == ResourceKind.Item ? ResourceKind.Fluid : ResourceKind.Item);
+        }
+    }
+
+    private bool IsPointerOverHUD()
+    {
+        if (Cursor.lockState == CursorLockMode.Locked || Mouse.current == null || hud.panel == null) return false;
+        Vector2 position = Mouse.current.position.ReadValue();
+        position.y = Screen.height - position.y;   // panels count from the top
+        position = RuntimePanelUtils.ScreenToPanel(hud.panel, position);
+        // Not Pick(): that also finds the cards of the closed build menu
+        return IsMenuOpen || build.parent.worldBound.Contains(position) ||
+            (CurrentMode == ConstructionMode.Piping && pipeBar.worldBound.Contains(position));
     }
 
     private void ToggleBuild()
@@ -278,12 +313,34 @@ public class GameHUD : MonoBehaviour
             playerMap.Disable();
 
         Cursor.lockState = active
-            ? CursorLockMode.Locked
+            ? CameraController.IsTopDown ? CursorLockMode.Confined : CursorLockMode.Locked
             : CursorLockMode.None;
 
-        Cursor.visible = !active;
+        Cursor.visible = !active || CameraController.IsTopDown;
     }
     
+    private void TogglePiping() => Change(CurrentMode == ConstructionMode.Piping
+        ? ConstructionMode.None : ConstructionMode.Piping, null, false);
+    private void UseTier1() => SetTier(1);
+    private void UseTier2() => SetTier(2);
+
+    private void SetTier(int tier)
+    {
+        PipeTier = tier;
+        buildingSystem.SetPipe(PipeKind, PipeTier);
+        Refresh();
+    }
+
+    private void UseItemPipe() => SetPipeKind(ResourceKind.Item);
+    private void UseFluidPipe() => SetPipeKind(ResourceKind.Fluid);
+
+    private void SetPipeKind(ResourceKind kind)
+    {
+        PipeKind = kind;
+        buildingSystem.SetPipe(PipeKind, PipeTier);
+        Refresh();
+    }
+
     private void ToggleDelete() => Change(CurrentMode == ConstructionMode.Delete
         ? ConstructionMode.None : ConstructionMode.Delete, null, false);
     private void Cancel() => Change(ConstructionMode.None, null, false);
@@ -312,9 +369,26 @@ public class GameHUD : MonoBehaviour
         SetPlayerInput(!IsMenuOpen);
         Refresh();
 
-        if (mode == ConstructionMode.Build && def != null) buildingSystem.StartBuildPreview(def);
-        else if (mode == ConstructionMode.Delete) buildingSystem.StartDeleting();
-        else buildingSystem.StopBuildPreview();
+        switch (mode)
+        {
+            case ConstructionMode.Build:
+            if(def != null) buildingSystem.StartBuildPreview(def);
+            else buildingSystem.StopAll();   // the menu is open, so clicks belong to it
+            break;
+            case ConstructionMode.Piping:
+            buildingSystem.SetPipe(PipeKind, PipeTier);
+            buildingSystem.StartPiping();
+            break;
+            case ConstructionMode.Wiring:
+
+            break;
+            case ConstructionMode.Delete:
+            buildingSystem.StartDeleting();
+            break;
+            default:
+            buildingSystem.StopAll();
+            break;
+        }
     }
 
     private void ReleaseMenu()
@@ -334,19 +408,27 @@ public class GameHUD : MonoBehaviour
         AnimateMenu(IsMenuOpen);
         build.EnableInClassList("selected", CurrentMode == ConstructionMode.Build);
         delete.EnableInClassList("selected", CurrentMode == ConstructionMode.Delete);
+        bool isPiping = CurrentMode == ConstructionMode.Piping;
+        piping.EnableInClassList("selected", isPiping);
+        pipeBar.EnableInClassList("open", isPiping);
+        tier1.EnableInClassList("selected", PipeTier == 1);
+        tier2.EnableInClassList("selected", PipeTier == 2);
+        itemPipe.EnableInClassList("selected", PipeKind == ResourceKind.Item);
+        fluidPipe.EnableInClassList("selected", PipeKind == ResourceKind.Fluid);
         status.text = SelectedBuild != null ? Title(SelectedBuild) :
             CurrentMode == ConstructionMode.Delete ? "Delete mode" : "";
         status.style.display = status.text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         // A locked FPS cursor uses shortcuts. Avoid accidental UI submits during play.
 
-        if (!IsMenuOpen) { build.Blur(); delete.Blur(); }
+        if (!IsMenuOpen) { build.Blur(); piping.Blur(); delete.Blur(); }
     }
 
     private void OnDisable()
     {
         ReleaseMenu();
-        if (buildingSystem) buildingSystem.StopBuildPreview();
+        if (buildingSystem) buildingSystem.StopAll();
         if (ownBuild) buildKey.Disable();
+        if (ownPipe) pipeKey.Disable();
         if (ownDelete) deleteKey.Disable();
         if (ownCancel) cancelKey.Disable();
         CurrentMode = ConstructionMode.None;
@@ -358,6 +440,11 @@ public class GameHUD : MonoBehaviour
     {
         if (hud == null) return;
         build.clicked -= ToggleBuild;
+        piping.clicked -= TogglePiping;
+        tier1.clicked -= UseTier1;
+        tier2.clicked -= UseTier2;
+        itemPipe.clicked -= UseItemPipe;
+        fluidPipe.clicked -= UseFluidPipe;
         delete.clicked -= ToggleDelete;
         close.clicked -= Cancel;
         tabs[0].clicked -= Power;

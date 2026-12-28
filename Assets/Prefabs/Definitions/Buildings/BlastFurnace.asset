@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: BlastFurnace
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: blastfurnace
+  <DisplayName>k__BackingField: Blast Furnace
+  <Prefab>k__BackingField: {fileID: 8982182950608788761, guid: f2ad92ff10171ed49b29e45d4e09a282, type: 3}
+  <Size>k__BackingField: {x: 12, y: 12}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 320
+    PipeCell: {x: 12, y: 6}
+  - Direction: 0
+    Kind: 0
+    Capacity: 120
+    PipeCell: {x: 12, y: 7}
+  - Direction: 1
+    Kind: 1
+    Capacity: 4000
+    PipeCell: {x: 4, y: 12}
+  - Direction: 1
+    Kind: 0
+    Capacity: 80
+    PipeCell: {x: -1, y: 8}
+  Recipes:
+  - {fileID: 11400000, guid: d30dc64f377f81b409cbbf8feaf75ece, type: 2}

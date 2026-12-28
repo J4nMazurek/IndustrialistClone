@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7598bd7152dca54bb1ad6501dbc7364, type: 3}
+  m_Name: WaterTreatment
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeDefinition
+  Key: watertreatment
+  Inputs:
+  - Resource: {fileID: 11400000, guid: 8d84dbd509f770548b8377c6a60e3134, type: 2}
+    Amount: 80
+  Outputs:
+  - Resource: {fileID: 11400000, guid: 46c23c0c761846d469bb2dbf47325b33, type: 2}
+    Amount: 75
+  - Resource: {fileID: 11400000, guid: f0a693229cc6950478867dd74fbcfa16, type: 2}
+    Amount: 1
+  Duration: 4

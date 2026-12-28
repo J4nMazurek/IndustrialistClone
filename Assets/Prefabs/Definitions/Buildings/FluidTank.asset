@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: FluidTank
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: fluidtank
+  <DisplayName>k__BackingField: Fluid Tank
+  <Prefab>k__BackingField: {fileID: 2265807453048550504, guid: 675f0c5288415dc4998ef5a349b7c86b, type: 3}
+  <Size>k__BackingField: {x: 4, y: 4}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 2000
+    PipeCell: {x: 4, y: 1}
+  - Direction: 1
+    Kind: 1
+    Capacity: 2000
+    PipeCell: {x: -1, y: 2}
+  Recipes: []

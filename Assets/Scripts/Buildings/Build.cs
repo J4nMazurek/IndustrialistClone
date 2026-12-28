@@ -44,6 +44,24 @@ public class Build
             SetRecipe(definition.Recipes[0]);
     }
 
+    // The cell a pipe needs to be in to reach this node, with the building's rotation applied
+    public Vector2Int GetPipeCell(int nodeIndex) => ToWorldCell(Definition.Nodes[nodeIndex].PipeCell);
+
+    // The building's own cell behind that node
+    public Vector2Int GetNodeCell(int nodeIndex) =>
+        ToWorldCell(Definition.Nodes[nodeIndex].GetCell(Definition.Size));
+
+    private Vector2Int ToWorldCell(Vector2Int cell)
+    {
+        Vector2Int size = Definition.Size;
+        for (int i = 0; i < Rotation; i++)
+        {
+            cell = new Vector2Int(cell.y, size.x - 1 - cell.x);
+            size = new Vector2Int(size.y, size.x);
+        }
+        return Position + cell;
+    }
+
     // Changing the recipe empties the machine. Pass null to clear it.
     public void SetRecipe(RecipeDefinition recipe)
     {

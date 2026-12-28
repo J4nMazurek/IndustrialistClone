@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: LiquidBoiler
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: liquidboiler
+  <DisplayName>k__BackingField: Heat Exchanger Boiler
+  <Prefab>k__BackingField: {fileID: 3737631860474647831, guid: 2ca542dadcdf91b41b2f3b3f4a3a630f, type: 3}
+  <Size>k__BackingField: {x: 7, y: 5}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 160
+    PipeCell: {x: 7, y: 3}
+  - Direction: 1
+    Kind: 1
+    Capacity: 160
+    PipeCell: {x: 7, y: 1}
+  - Direction: 0
+    Kind: 1
+    Capacity: 400
+    PipeCell: {x: -1, y: 1}
+  - Direction: 1
+    Kind: 1
+    Capacity: 400
+    PipeCell: {x: -1, y: 3}
+  Recipes:
+  - {fileID: 11400000, guid: 5ab655f64a352744c83bee9fe21dc0ec, type: 2}
