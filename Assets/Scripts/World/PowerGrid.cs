@@ -2,23 +2,20 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Everything that is joined by wires. Each step it hands out power: first to the machines, starting with the ones
-// closest to a generator or battery, and then into the batteries. Generators keep a little of what is left, the rest
+// closest to a generator or battery, and then into the batteries. A machine that gets less than it needs runs slower,
+// so a battery only fills up when there is more than everybody uses. Generators keep a little of what is left, the rest
 // is lost. Power passes through every building on the way, and each lets only so much through (PowerDefinition.PassesOn).
 public class PowerGrid
 {
-    // A machine that lost its power only starts again if it could keep going this long, so it doesn't flicker
-    private const float RunTime = 5f;      // seconds
-    private const float Surplus = 0.99f;   // part of what it needs that has to be there for that
-    private const float RetryTime = 1f;    // seconds until it tries again if a full building is in the way
-
     private const float FullTime = 1f;     // seconds a building still counts as full, so the sign doesn't flicker
     private const int MaxBlockSearches = 5;   // per step
     private const float Tiny = 0.0001f;    // kJ
-    private const float Enough = 0.999f;   // rounding errors shouldn't stop a machine
+    private const float Least = 0.01f;     // part of what it needs, with less than this a machine stands still
+    private const float Enough = 0.999f;   // rounding errors shouldn't slow a machine down
 
     // Where a search leads to. The last two don't lead anywhere, they only need a place in Node.Way and Node.Seen.
-    private enum Goal { Generators, Batteries, Lasting, Charging, Blockers, Mending }
-    private const int GoalCount = 6;
+    private enum Goal { Generators, Batteries, Charging, Blockers, Mending }
+    private const int GoalCount = 5;
 
     private class Node
     {
@@ -27,18 +24,15 @@ public class PowerGrid
         public Link[] Links;
         public float Pass;       // kJ that may still pass through in this step
         public float Own;        // kJ that may still go in or out of a battery in this step. No limit for a generator.
-        public float Lasting;    // kJ a generator or battery can give in every step for the next RunTime
-        public float Uses;       // kJ a machine needs in this step to keep running, 0 if it isn't running
         public float Into;       // kJ that went into a battery in this step, negative = out of it
         public float Distance = float.MaxValue;   // of wire to the closest generator or battery
-        public float Wait;       // see RetryTime
         public float Full;       // seconds it still counts as full
         public Node Blocker;     // see FindBlocker
+        public bool IsDry;       // nothing more to get here in this step, see Take
 
         // For every Goal: the way to the closest end, and which round of the search found it
         public readonly Link[] Way = new Link[GoalCount];
         public readonly int[] Seen = new int[GoalCount];
-        public readonly float[] Reach = new float[GoalCount];   // kJ it gets at most in this step, see TryTake
 
         public float Supply => Mathf.Min(Build.Stored, Own);                 // kJ it can give right now
         public float Room => Mathf.Min(Power.Capacity - Build.Stored, Own);  // kJ a battery can take right now
@@ -67,7 +61,6 @@ public class PowerGrid
         public Goal Goal;
         public List<Node> Ends;   // everybody that can be one
         public bool IsValid;
-        public bool IsPartial;    // looked while a machine had taken a part already, so not right after Undo
         public int Round;
 
         // kJ, 0 for everybody that isn't an end
@@ -75,7 +68,6 @@ public class PowerGrid
         {
             Goal.Generators => node.Power.Role == PowerRole.Generator ? node.Supply : 0f,
             Goal.Batteries => node.Power.Role == PowerRole.Battery ? node.Supply : 0f,
-            Goal.Lasting => node.Lasting,
             _ => node.Power.Role == PowerRole.Battery ? node.Room : 0f
         };
     }
@@ -86,19 +78,13 @@ public class PowerGrid
     private readonly List<Node> givers = new();   // generators and batteries
     private readonly List<Line> lines = new();
     private readonly Search[] sources;   // where a machine gets its power, in this order
-    private readonly Search[] test;      // only to find out if it could keep going
     private readonly Search charging;
     private int blockRound, blockSearches, mendRound;
 
-    // All in kJ for one step. Doubles, because many small amounts are taken from big sums.
-    private double supply;    // what all generators and batteries can still give right now
-    private double made;      // what the generators make, without what closer machines use. Below 0 if they use more.
-    private double lasting;   // what the batteries can give in every step for the next RunTime
-    private double charge, output;   // the same, but only limited by what they hold, and by what they can give
-    private double running;   // what the machines further away use that are running
+    // kJ all generators and batteries can still give in this step. A double, because many small amounts are taken from it.
+    private double supply;
 
     private readonly List<Node> open = new();
-    private readonly List<(Node node, float passed, float given, Line line, float moved)> undo = new();
 
     // builds is everything that is joined by wires
     public PowerGrid(IReadOnlyList<Build> builds)
@@ -145,7 +131,6 @@ public class PowerGrid
             new Search { Goal = Goal.Generators, Ends = generators },
             new Search { Goal = Goal.Batteries, Ends = batteries }
         };
-        test = new[] { new Search { Goal = Goal.Lasting, Ends = givers } };
         charging = new Search { Goal = Goal.Charging, Ends = batteries };
         SortUsers();
     }
@@ -155,36 +140,16 @@ public class PowerGrid
         foreach (Node node in all)
         {
             node.Pass = node.Power.PassesOn * deltaTime;
-            System.Array.Fill(node.Reach, float.MaxValue);
+            node.IsDry = false;
         }
-        foreach (Node generator in generators)
-        {
-            generator.Own = float.MaxValue;
-            generator.Lasting = generator.Build.PowerSteady * deltaTime;
-        }
-        foreach (Node battery in batteries)
-        {
-            battery.Own = battery.Power.Power * deltaTime;
-            battery.Lasting = Mathf.Min(battery.Power.Power, battery.Build.Stored / RunTime) * deltaTime;
-        }
+        foreach (Node generator in generators) generator.Own = float.MaxValue;
+        foreach (Node battery in batteries) battery.Own = battery.Power.Power * deltaTime;
 
-        supply = made = lasting = charge = output = running = 0.0;
+        supply = 0.0;
         foreach (Node giver in givers) supply += giver.Supply;
-        foreach (Node generator in generators) made += generator.Lasting;
-        foreach (Node battery in batteries)
-        {
-            lasting += battery.Lasting;
-            charge += battery.Build.Stored / RunTime * deltaTime;
-            output += battery.Own;
-        }
-        foreach (Node user in users)
-        {
-            user.Uses = user.Build.PowerState == PowerState.On && user.Build.WantsPower ? user.Power.Power * deltaTime : 0f;
-            running += user.Uses;
-        }
 
         foreach (Search search in sources) search.IsValid = false;
-        test[0].IsValid = charging.IsValid = false;
+        charging.IsValid = false;
         blockSearches = 0;
 
         foreach (Node user in users) Feed(user, deltaTime);
@@ -213,108 +178,49 @@ public class PowerGrid
     private void Feed(Node user, float deltaTime)
     {
         Build build = user.Build;
-        user.Wait -= deltaTime;
-        running -= user.Uses;
         if (!build.WantsPower)
         {
-            build.HasPower = build.PowerState != PowerState.Lost;
             build.BlockedBy = null;
             return;
         }
 
         float amount = user.Power.Power * deltaTime;
-        build.HasPower = TryFeed(user, amount);
-        if (build.HasPower)
+        float taken = supply > Tiny && !user.IsDry ? Take(user, amount) : 0f;
+        supply -= taken;
+        bool isEnough = taken >= amount * Enough;
+        build.SetPower(isEnough ? 1f : taken < amount * Least ? 0f : taken / amount, deltaTime);
+
+        if (isEnough || supply <= Tiny)
         {
-            build.PowerState = PowerState.On;
-            supply -= amount;
-            made -= amount;
+            build.BlockedBy = null;
             return;
         }
-        if (build.PowerState == PowerState.On) build.PowerState = PowerState.Lost;
-        build.PowerLeft = Mathf.Max(0f, (float)System.Math.Min(supply, made + lasting) / deltaTime);
+
+        // There is more, so something in between is full
+        Node blocker = FindBlocker(user);
+        if (blocker == null) return;
+        build.BlockedBy = blocker.Build;
+        blocker.Full = FullTime;
     }
 
-    private bool TryFeed(Node user, float amount)
+    // Takes as much as it can get, from generators first. Returns how much that was.
+    private float Take(Node user, float amount)
     {
-        Build build = user.Build;
-        bool isLost = build.PowerState == PowerState.Lost;
-        if (supply < amount * Enough || (isLost && !CanLast(amount * Surplus)))
-        {
-            build.BlockedBy = null;
-            return false;
-        }
-        if (isLost && user.Wait > 0f) return false;
-
-        if ((!isLost || CanReach(user, amount * Surplus)) && TryTake(user, sources, amount))
-        {
-            build.BlockedBy = null;
-            user.Wait = 0f;
-            return true;
-        }
-
-        // There is enough, so something in between is full
-        user.Wait = RetryTime;
-        return false;
-    }
-
-    // Is there enough to run for RunTime? If that takes a battery, the machines further away empty it as well.
-    // Without that last part the closest machine would start, stop and start again every few steps.
-    private bool CanLast(float amount) => made >= amount || (made + lasting >= amount &&
-        charge >= System.Math.Min(output, amount + running - made));
-
-    // Tries it with only what the sources can keep giving, and puts it all back
-    private bool CanReach(Node user, float amount)
-    {
-        if (!TryTake(user, test, amount)) return false;
-        Undo(test);
-        return true;
-    }
-
-    // All or nothing: a machine that can't get everything it needs leaves it for the others
-    private bool TryTake(Node user, Search[] from, float amount)
-    {
-        undo.Clear();
-        foreach (Search search in from) search.IsPartial = false;
-
-        Search last = from[from.Length - 1];
-        int index = (int)last.Goal;
         float missing = amount;
-        foreach (Search search in from)
-            while (missing > amount * (1f - Enough) && user.Reach[index] >= amount * Enough)
+        foreach (Search search in sources)
+            while (missing > amount * (1f - Enough))
             {
                 float moved = Move(user, search, missing);
                 if (moved <= 0f) break;
                 missing -= moved;
             }
-        if (missing <= amount * (1f - Enough)) return true;
+        if (missing <= amount * (1f - Enough) || missing == amount) return amount - missing;
 
-        // Everybody it can still get to is behind the same full buildings and empty sources, so they can't get
-        // more than this either. Without it a lot of machines behind one weak pole would all search for nothing.
-        if (undo.Count > 0)
-        {
-            Mend(user, last, int.MaxValue);
-            foreach (Node node in open) node.Reach[index] = Mathf.Min(node.Reach[index], amount - missing);
-        }
-
-        Node blocker = FindBlocker(user, last);
-        user.Build.BlockedBy = blocker?.Build;
-        if (blocker != null) blocker.Full = RetryTime + FullTime;   // until the machine tries again
-        Undo(from);
-        return false;
-    }
-
-    private void Undo(Search[] from)
-    {
-        foreach ((Node node, float passed, float given, Line line, float moved) in undo)
-        {
-            node.Pass += passed;
-            Give(node, -given, from[0].Goal);
-            line.Moved -= moved;
-        }
-        undo.Clear();
-        foreach (Search search in from)
-            if (search.IsPartial) search.IsValid = false;   // there is more again than what it saw
+        // Everybody it can still get to is behind the same full buildings and empty sources, so there is nothing left
+        // for them either. Without it a lot of machines behind one weak pole would all search for nothing.
+        Mend(user, sources[sources.Length - 1], int.MaxValue);
+        foreach (Node node in open) node.IsDry = true;
+        return amount - missing;
     }
 
     // Puts what the generators have left into batteries, starting with the closest
@@ -324,7 +230,6 @@ public class PowerGrid
         foreach (Node generator in generators)
             while (generator.Build.Stored > Tiny)
             {
-                undo.Clear();
                 float moved = Move(generator, charging, generator.Build.Stored);
                 if (moved <= 0f) break;
                 generator.Build.Stored -= moved;
@@ -353,10 +258,8 @@ public class PowerGrid
                 return possible;
             }
 
-            // With a part taken already, looking for everybody would be for nothing if that is undone
-            int limit = undo.Count > 0 ? int.MaxValue : MendSize;
-            if (Mend(start, search, limit)) continue;
-            if (open.Count < limit) return 0f;   // it has seen everything there is
+            if (Mend(start, search, MendSize)) continue;
+            if (open.Count < MendSize) return 0f;   // it has seen everything there is
             search.IsValid = false;
         }
         return 0f;
@@ -406,23 +309,16 @@ public class PowerGrid
             node = link.To;
 
             // What a battery or generator gives or takes itself doesn't count as passing through
-            bool isEnd = node.Way[index] == null;
-            float passed = isEnd ? 0f : amount, given = isEnd ? amount : 0f;
-            float moved = amount * (isCharging ? link.Sign : -link.Sign);
-            node.Pass -= passed;
-            Give(node, given, search.Goal);
-            link.Line.Moved += moved;
-            undo.Add((node, passed, given, link.Line, moved));
+            if (node.Way[index] == null) Give(node, isCharging ? amount : -amount);
+            else node.Pass -= amount;
+            link.Line.Moved += amount * (isCharging ? link.Sign : -link.Sign);
         }
     }
 
-    // Out of a generator or battery, or into a battery when charging. A negative amount undoes it.
-    private static void Give(Node node, float amount, Goal goal)
+    // Into a battery, or out of a generator or battery if it's negative
+    private static void Give(Node node, float into)
     {
-        node.Lasting -= amount;
-        if (goal == Goal.Lasting) return;   // only a test, see CanReach
-        node.Own -= amount;
-        float into = goal == Goal.Charging ? amount : -amount;
+        node.Own -= Mathf.Abs(into);
         node.Into += into;
         node.Build.Stored += into;
     }
@@ -431,7 +327,6 @@ public class PowerGrid
     {
         int index = (int)search.Goal, round = ++search.Round;
         search.IsValid = true;
-        search.IsPartial = undo.Count > 0;
         open.Clear();
         foreach (Node end in search.Ends)
         {
@@ -453,19 +348,19 @@ public class PowerGrid
     }
 
     // The full building that keeps power from getting to a machine, or null if it can't be told
-    private Node FindBlocker(Node user, Search search)
+    private Node FindBlocker(Node user)
     {
-        if (blockSearches == 0) LookForBlockers(search);
+        if (blockSearches == 0) LookForBlockers();
         Node found = GetBlocker(user);
         if (found != null || blockSearches >= MaxBlockSearches) return found;
-        LookForBlockers(search);   // the last bit of room may just have been used
+        LookForBlockers();   // the last bit of room may just have been used
         return GetBlocker(user);
     }
 
     private Node GetBlocker(Node user) => user.Seen[(int)Goal.Blockers] == blockRound ? user.Blocker : null;
 
     // Like Look, but it goes on through the full ones and remembers the last of them
-    private void LookForBlockers(Search search)
+    private void LookForBlockers()
     {
         const int Blockers = (int)Goal.Blockers;
         blockSearches++;
@@ -473,7 +368,7 @@ public class PowerGrid
         open.Clear();
         foreach (Node giver in givers)
         {
-            if ((search.Goal == Goal.Lasting ? giver.Lasting : giver.Supply) <= Tiny) continue;
+            if (giver.Supply <= Tiny) continue;
             giver.Seen[Blockers] = round;
             giver.Blocker = null;
             open.Add(giver);

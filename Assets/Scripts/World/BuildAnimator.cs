@@ -8,7 +8,7 @@ public class BuildAnimator
     private enum Phase { Off, Starting, Running, Stopping }
 
     private const float OffDelay = 1.5f;     // seconds without work before it slows down, because steam comes in bursts
-    private const float SlowestWind = 0.35f; // speed of a wind turbine without any wind
+    private const float Slowest = 0.35f; // speed of a wind turbine without any wind
     private const float LevelSpeed = 0.5f;   // how much of a battery's bar can change per second
     private const float DayTime = 8f;        // seconds a solar panel would take from sunrise to sunset
     private const float Noon = 0.5f;
@@ -88,7 +88,7 @@ public class BuildAnimator
         if (goal < time) goal = 1f;   // the machine is done already, so finish this cycle first
 
         float behind = (goal - time) * jobTime;
-        float speed = 1f + Mathf.Clamp01(behind - 0.15f);
+        float speed = Mathf.Max(GetSpeed(), 0.1f) + Mathf.Clamp01(behind - 0.15f);
         float next = Mathf.MoveTowards(time, goal, deltaTime * speed / jobTime);
         ShowPart(clips.Cycle, next >= 1f ? 0f : next);
     }
@@ -111,7 +111,7 @@ public class BuildAnimator
 
         AnimationClip current = GetClip();
         bool isWind = build.IsGenerator && build.Definition.Power.Source == PowerSource.Wind;
-        time += deltaTime * (isWind ? Mathf.Lerp(SlowestWind, 1f, weather.Wind) : 1f);
+        time += deltaTime * Mathf.Lerp(Slowest, 1f, isWind ? weather.Wind : GetSpeed());
 
         if (time >= current.length)
         {
@@ -135,6 +135,8 @@ public class BuildAnimator
         phase = next;
         time = 0f;
     }
+
+    private float GetSpeed() => build.NeedsPower ? build.Speed : 1f;
 
     private AnimationClip GetClip() => phase switch
     {

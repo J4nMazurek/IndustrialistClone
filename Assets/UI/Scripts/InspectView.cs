@@ -38,7 +38,7 @@ public class InspectView
         root.Add(Text(build.Definition.Title, "inspect-name"));
         BuildStatus status = build.GetStatus(out int slot);
         bool isProblem = status is BuildStatus.TooCold or BuildStatus.TooHot or BuildStatus.OutputFull or BuildStatus.NoPower ||
-            (build.Definition.Power.Role == PowerRole.Pole && (build.IsFull || !build.HasSource));
+            (build.Definition.Power.Role == PowerRole.Pole && (build.IsFull || !build.HasSource)) || IsSlow(build);
         root.Add(Text(build.Definition.Power.Role is PowerRole.None or PowerRole.User || build.ActiveRecipe != null
             ? Describe(build, status, slot) : DescribePowerBuilding(build, weather),
             isProblem ? "inspect-state problem" : "inspect-state"));
@@ -59,7 +59,7 @@ public class InspectView
         {
             case PowerRole.User when power.Power > 0f:
                 Add(build.Wires.Count == 0 ? "Not connected" : build.HasSource ? "Uses power" : "No power source",
-                    Power(power.Power));
+                    IsSlow(build) ? $"{Power(power.Power * build.Speed)} of {Power(power.Power)}" : Power(power.Power));
                 break;
             case PowerRole.Generator:
                 Add($"Makes {Power(build.PowerMade)}", build.Wires.Count == 0 ? "Not connected"
@@ -150,12 +150,16 @@ public class InspectView
                 return build.Wires.Count == 0 ? "Needs a wire to a power source"
                     : !build.HasSource ? "Its wires don't lead to a power source"
                     : build.BlockedBy != null ? $"Not enough power gets through the {build.BlockedBy.Definition.Title}"
-                    : build.PowerLeft >= build.Definition.Power.Power * 0.99f ? "Waiting for the batteries to charge"
-                    : $"Needs {Power(build.Definition.Power.Power)}, only {Power(Mathf.Floor(build.PowerLeft))} available";
+                    : "No power left, machines closer to the source get it first";
             case BuildStatus.OutputFull:
                 return $"No room for more {recipe.Outputs[slot].Name}";
             default:
-                return "Working";
+                return !IsSlow(build) ? "Working"
+                    : $"Only {build.Speed:0%} speed, " + (build.BlockedBy != null
+                        ? $"no more power gets through the {build.BlockedBy.Definition.Title}" : "there is too little power");
         }
     }
+
+    private static bool IsSlow(Build build) => build.NeedsPower && build.Speed < 0.985f &&
+        build.GetStatus(out _) == BuildStatus.Working;
 }

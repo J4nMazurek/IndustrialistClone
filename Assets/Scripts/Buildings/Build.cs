@@ -5,9 +5,6 @@ using UnityEngine;
 // What a machine is doing, or why it isn't
 public enum BuildStatus { NoRecipe, Working, Ready, MissingInput, TooCold, TooHot, OutputFull, NoPower }
 
-// New = it never had power yet, Lost = it ran and then didn't get enough anymore
-public enum PowerState { New, On, Lost }
-
 public class Build
 {
     public int InstanceID { get; }
@@ -29,9 +26,8 @@ public class Build
     public float ProductionProgress { get; private set; }   // 0 to 1
 
     public List<Wire> Wires { get; } = new();
-    public bool HasPower { get; set; }       // set by the PowerGrid before every step
-    public PowerState PowerState { get; set; }   // kept here, so it survives when the wires change
-    public float PowerLeft { get; set; }     // kW there was for a machine that didn't get enough
+    public bool HasPower => dryTime < DryTime;
+    public float Speed { get; private set; } = 1f;   // 0 to 1 over the last second, a machine with too little power is slower
     public float Stored { get; set; }        // kJ, in generators and batteries
     public float PowerFlow { get; set; }     // kW that goes into a battery, negative = out of it
     public float PowerPassed { get; set; }   // kW that goes through to other buildings, for every building
@@ -39,7 +35,6 @@ public class Build
     public bool HasSource { get; set; }      // joined to a generator or battery by wires
     public Build BlockedBy { get; set; }     // the full building that keeps power from getting here, or null
     public float PowerMade { get; private set; }   // kW, over the last second if it runs on a recipe
-    public float PowerSteady { get; private set; }  // kW it can be counted on for, over the last two seconds
     public float PowerLost { get; private set; }   // kW nobody could use or store, over the last second
 
     public bool IsGenerator => Definition.Power.Role == PowerRole.Generator;
@@ -50,6 +45,7 @@ public class Build
     public bool TakesFromGround => ActiveRecipe != null && ActiveRecipe.Inputs.Length == 0;
 
     private const int StepsPerSecond = 10;   // see WorldController
+    private const float DryTime = 1f;        // seconds without any power until it counts as having none, so it doesn't flicker
 
     private readonly int[] inputNodes;
     private readonly int[] outputNodes;
@@ -58,6 +54,8 @@ public class Build
     private float passProgress;     // 0 to 1, see PassOn
     private readonly List<Vector3>[] wirePoints = new List<Vector3>[3];   // by Voltage
     private readonly Vector3?[] wireCenters = new Vector3?[3];
+    private float powerShare = 1f;  // part of the power it needs that it gets in this step
+    private float dryTime = DryTime;   // seconds since it last got some
     private float crankTime;        // seconds a hand crank keeps turning
     private readonly float[] lastMade, lastLost;   // kW in each of the last steps, only for generators
     private int lastStep;
@@ -75,8 +73,8 @@ public class Build
 
         if (IsGenerator)
         {
-            lastMade = new float[StepsPerSecond * 2];
-            lastLost = new float[StepsPerSecond * 2];
+            lastMade = new float[StepsPerSecond];
+            lastLost = new float[StepsPerSecond];
         }
 
         inputNodes = FindNodes(NodeDirection.Input);
@@ -134,6 +132,18 @@ public class Build
         if (IsGenerator) MakePower(deltaTime, worked, weather);
     }
 
+    // The PowerGrid calls this before every step the machine wants to run. share is 0 to 1.
+    public void SetPower(float share, float deltaTime)
+    {
+        bool hadPower = HasPower;
+        powerShare = share;
+        dryTime = share > 0f ? 0f : dryTime + deltaTime;
+        Speed = hadPower ? Mathf.Lerp(Speed, share, deltaTime * 3f) : share;
+    }
+
+    // For a machine without wires
+    public void LosePower() => dryTime = DryTime;
+
     // Keeps a hand crank turning. Call it every frame.
     public void Crank() => crankTime = 0.3f;
 
@@ -158,16 +168,15 @@ public class Build
         lastMade[lastStep] = made;
         lastLost[lastStep] = lost / deltaTime;
         bool isBursty = power.Source == PowerSource.Recipe;   // steam doesn't arrive evenly
-        PowerMade = isBursty ? GetAverage(lastMade, StepsPerSecond) : made;
-        PowerSteady = isBursty ? GetAverage(lastMade, lastMade.Length) : made;
-        PowerLost = GetAverage(lastLost, StepsPerSecond);
+        PowerMade = isBursty ? GetAverage(lastMade) : made;
+        PowerLost = GetAverage(lastLost);
     }
 
-    private float GetAverage(float[] steps, int count)
+    private static float GetAverage(float[] steps)
     {
         float sum = 0f;
-        for (int i = 0; i < count; i++) sum += steps[(lastStep - i + steps.Length) % steps.Length];
-        return sum / count;
+        foreach (float step in steps) sum += step;
+        return sum / steps.Length;
     }
 
     // True if the machine ran
@@ -196,7 +205,7 @@ public class Build
             IsWorking = true;
         }
 
-        ProductionProgress += deltaTime / ActiveRecipe.Duration;
+        ProductionProgress += deltaTime * (NeedsPower ? powerShare : 1f) / ActiveRecipe.Duration;
 
         if (ProductionProgress < 0.9999f)   // many small steps don't add up to exactly 1
             return true;

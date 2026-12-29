@@ -439,8 +439,9 @@ public class World
         {
             if (first.Wires.Count == 0)
             {
-                first.HasPower = first.HasSource = first.IsFull = false;
-                first.PowerFlow = first.PowerPassed = first.PowerLeft = 0f;
+                first.LosePower();
+                first.HasSource = first.IsFull = false;
+                first.PowerFlow = first.PowerPassed = 0f;
                 first.BlockedBy = null;
                 continue;
             }
