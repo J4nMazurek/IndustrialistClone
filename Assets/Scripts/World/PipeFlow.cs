@@ -7,6 +7,7 @@ using UnityEngine;
 // The game itself doesn't need this, because joined pipes share their contents.
 //
 // It only looks at the pipes and the machine ports, never at what is inside, so arrows don't flicker.
+// PipeContents works out what is inside and how fast that goes.
 // All cells of a network are put in one order and every arrow goes from the lower cell to the higher one.
 // So every joined pair has an arrow, and they can't go round in circles.
 public class PipeFlow
@@ -17,10 +18,13 @@ public class PipeFlow
     {
         public Pipe Pipe;
         public PipeSides Ports;      // sides with a machine's port
+        public PipeSides Outputs;    // the ones of those that are a machine's output
         public PipeSides Out;        // sides where things leave for the next pipe
+        public PipeSides MovesIn, MovesOut;   // the way through, ports included. None in a dead end: nothing moves there.
         public float Order;          // goes up along the arrows, by 1 per cell where it can
         public int Group;            // pipes that are joined have the same one
         public bool IsStart, IsEnd;  // at a machine's output, at a machine's input
+        public bool FromOutput, ToInput;   // the arrows lead here from an output, and on to an input
 
         public readonly Cell[] Beside = new Cell[4];   // pipes of the same kind by side, null = none
         public readonly Cell[] Next = new Cell[4];     // only the ones it is joined to
@@ -34,7 +38,7 @@ public class PipeFlow
         public void Reset(Pipe pipe)
         {
             Pipe = pipe;
-            Ports = Out = PipeSides.None;
+            Ports = Outputs = Out = MovesIn = MovesOut = PipeSides.None;
             Order = 0f;
             Group = -1;
             IsStart = IsEnd = IsNearInput = IsCounted = false;
@@ -109,9 +113,14 @@ public class PipeFlow
             if (cell.Group >= 0) continue;
             FindGroup(cell);
             open.Sort(ByPosition);
-            if (!PutInOrder()) continue;   // no ports, so nothing goes anywhere
+            if (!PutInOrder())   // no ports, so nothing goes anywhere
+            {
+                foreach (Cell still in open) still.Order = still.Pipe.Position.x + still.Pipe.Position.y;
+                continue;
+            }
             PointArrows();
             Count();
+            FindMoving();
         }
     }
 
@@ -125,8 +134,13 @@ public class PipeFlow
                 if (!world.TryGetPipe(position, out Pipe pipe) || pipe.Kind != node.Kind) continue;
 
                 Cell cell = cellsByID[pipe.InstanceID];
-                cell.Ports |= position.Towards(build.GetNodeCell(i));
-                if (node.Direction == NodeDirection.Output) cell.IsStart = true;
+                PipeSides side = position.Towards(build.GetNodeCell(i));
+                cell.Ports |= side;
+                if (node.Direction == NodeDirection.Output)
+                {
+                    cell.IsStart = true;
+                    cell.Outputs |= side;
+                }
                 else cell.IsEnd = true;
             }
     }
@@ -351,5 +365,43 @@ public class PipeFlow
             foreach (Cell next in cell.Next)
                 if (next != null && next.Place > cell.Place)
                     next.Order = Mathf.Max(next.Order, cell.Order + 1f);
+    }
+
+    // The cells on a way from an output to an input, following the arrows. What is in the others stands still.
+    // With only outputs or only inputs it fills up or runs empty, so then everything moves.
+    private void FindMoving()
+    {
+        bool hasStart = false, hasEnd = false;
+        foreach (Cell cell in open)
+        {
+            hasStart |= cell.IsStart;
+            hasEnd |= cell.IsEnd;
+        }
+        foreach (Cell cell in open)
+        {
+            cell.FromOutput = cell.IsStart || !hasStart;
+            cell.ToInput = cell.IsEnd || !hasEnd;
+        }
+        for (Cell cell = first.Above; cell != last; cell = cell.Above)
+            foreach (Cell next in cell.Next)
+                if (next != null && next.Place > cell.Place) next.FromOutput |= cell.FromOutput;
+        for (Cell cell = last.Below; cell != first; cell = cell.Below)
+            foreach (Cell next in cell.Next)
+                if (next != null && next.Place > cell.Place) cell.ToInput |= next.ToInput;
+
+        foreach (Cell cell in open)
+        {
+            if (!cell.FromOutput || !cell.ToInput) continue;
+            cell.MovesIn = cell.Outputs;
+            cell.MovesOut = cell.Ports & ~cell.Outputs;
+            for (int i = 0; i < 4; i++)
+            {
+                Cell next = cell.Next[i];
+                if (next == null || !next.FromOutput || !next.ToInput) continue;
+                PipeSides side = PipeSidesExtensions.Each[i];
+                if (cell.Out.Has(side)) cell.MovesOut |= side;
+                else cell.MovesIn |= side;
+            }
+        }
     }
 }

@@ -240,10 +240,15 @@
 
 /* ---- The sign for the other view ---- */
 
-#view-sign {
+#top-signs {
     position: absolute;
     left: 28px;
     top: 26px;
+    flex-direction: row;
+    align-items: center;
+}
+
+#view-sign {
     flex-direction: row;
     align-items: center;
     padding: 7px 18px 7px 8px;
@@ -253,7 +258,24 @@
     border-radius: 12px;
 }
 
-#view-sign.hidden { display: none; }
+#view-sign.hidden,
+#weather-sign.hidden { display: none; }
+
+/* ---- The weather and the time ---- */
+
+#weather-sign {
+    flex-direction: row;
+    align-items: center;
+    margin-left: 10px;
+    padding: 6px 12px 3px 12px;
+    background-color: var(--white);
+    border-width: 4px;
+    border-color: var(--black);
+    border-radius: 10px;
+}
+
+#hud #weather-name { padding-top: 3px; font-size: 18px; }
+#hud #weather-time { padding-top: 3px; margin-left: 10px; font-size: 18px; color: rgb(68, 68, 68); }
 
 #hud #view-key {
     padding: 6px 11px 1px 11px;

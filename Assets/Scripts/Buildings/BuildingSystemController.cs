@@ -95,6 +95,7 @@ public partial class BuildingSystemController : MonoBehaviour
     void Update()
     {
         Blueprint.Update(CameraController.IsTopDown, Focus);
+        worldController.Effects.InXRay = CameraController.IsTopDown && Blueprint.IsEnabled;
         if (paused) return;
         if (IsDeleting) UpdateDelete();
         if (IsBuilding) UpdateBuilding();

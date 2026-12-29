@@ -25,6 +25,19 @@ public class BuildRegistry : ScriptableObject
     [field: SerializeField]
     public Material BlueprintMaterial { get; private set; }   // the x-ray look
 
+    [field: Header("Look")]
+    [field: SerializeField]
+    public DaylightDefinition Daylight { get; private set; }   // sun, sky and fog
+
+    [field: SerializeField]
+    public FeelDefinition Feel { get; private set; }   // sounds, dust and trembling
+
+    [field: SerializeField]
+    public Material SmokeMaterial { get; private set; }   // also steam and dust
+
+    [field: SerializeField]
+    public Material SparkMaterial { get; private set; }
+
     private BuildDefinition[] byID;
 
     private Dictionary<string, BuildDefinition> byKey;

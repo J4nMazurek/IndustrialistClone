@@ -95,7 +95,7 @@ public class InspectView
         if (power.Role == PowerRole.Generator)
             return power.Source switch
             {
-                PowerSource.Sun => $"{weather.Kind}, {weather.Sun:0%} sun",
+                PowerSource.Sun => $"{(weather.Clock.IsNight ? "Night" : weather.Title)}, {weather.Sun:0%} sun",
                 PowerSource.Wind => $"{weather.Kind}, {weather.Wind:0%} wind",
                 _ => CameraController.IsTopDown ? "Turn it by hand in operate mode" : $"Hold {interactKey} to turn it"
             };

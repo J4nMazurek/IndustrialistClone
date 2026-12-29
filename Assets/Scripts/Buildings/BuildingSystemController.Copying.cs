@@ -195,7 +195,12 @@ public partial class BuildingSystemController
 
         if (!pressedInWorld || !leftClick.WasReleasedThisFrame()) return;
         pressedInWorld = false;
-        if (PointerOverHUD || lastPaste != null || !pastePlan.Fits) return;
+        if (PointerOverHUD || lastPaste != null) return;
+        if (!pastePlan.Fits)
+        {
+            worldController.Effects.Refuse();
+            return;
+        }
 
         if (IsOldPlace(origin)) StartSelecting();
         else if (isMoving) Move(origin);

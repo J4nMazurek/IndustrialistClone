@@ -1,9 +1,15 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/UI/Styles/GameHUD.uss?fileID=7433441132597879392&amp;guid=e9943b71063d9a14199b638461cb2b98&amp;type=3#GameHUD"/>
     <ui:VisualElement name="hud" picking-mode="Ignore">
-        <ui:VisualElement name="view-sign" picking-mode="Ignore">
-            <ui:Label name="view-key" text="Tab" picking-mode="Ignore"/>
-            <ui:Label name="view-label" text="Construction mode" picking-mode="Ignore"/>
+        <ui:VisualElement name="top-signs" picking-mode="Ignore">
+            <ui:VisualElement name="view-sign" picking-mode="Ignore">
+                <ui:Label name="view-key" text="Tab" picking-mode="Ignore"/>
+                <ui:Label name="view-label" text="Construction mode" picking-mode="Ignore"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="weather-sign" picking-mode="Ignore">
+                <ui:Label name="weather-name" text="Sunny" picking-mode="Ignore"/>
+                <ui:Label name="weather-time" text="08:00" picking-mode="Ignore"/>
+            </ui:VisualElement>
         </ui:VisualElement>
         <ui:Button name="xray-sign">
             <ui:VisualElement name="xray-head" picking-mode="Ignore">

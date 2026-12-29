@@ -17,13 +17,20 @@ public class WorldController : MonoBehaviour
     private readonly Dictionary<int, PipePiece> pipePieces = new();   // what each pipe currently shows
     private readonly HashSet<Vector2Int> changedPipes = new();        // cells that may need another model
     private readonly Dictionary<int, BuildAnimator> animators = new();
+    private readonly DarkMaterials darkMaterials = new();
     private NoPowerSigns noPowerSigns;
+    private BuildEffects machineEffects;   // smoke, sparks and light
+    private Daylight daylight;
+    public PlacementEffects Effects { get; private set; }   // sounds and dust
 
     private void Awake()
     {
         buildRegistry.Initialize();
         world = new World();
         noPowerSigns = new NoPowerSigns(buildRegistry.NoPowerSign);
+        machineEffects = new BuildEffects(buildRegistry.SmokeMaterial, buildRegistry.SparkMaterial);
+        Effects = new PlacementEffects(buildRegistry, transform);
+        daylight = new Daylight(buildRegistry.Daylight, world.Weather);
     }
 
     private void Update()
@@ -34,9 +41,22 @@ public class WorldController : MonoBehaviour
         foreach (BuildAnimator animator in animators.Values) animator.Update(Time.deltaTime, world.Weather);
     }
 
+    private void LateUpdate()
+    {
+        Effects.Update(Time.deltaTime);
+        Camera camera = Camera.main;
+        if (camera == null) return;
+        daylight.Update(camera);
+        machineEffects.Update(Time.deltaTime, camera, CameraController.IsTopDown, world.Weather.Wind);
+    }
+
     private void OnDestroy()
     {
         foreach (BuildAnimator animator in animators.Values) animator.Destroy();
+        darkMaterials.Destroy();
+        machineEffects?.Destroy();
+        Effects?.Destroy();
+        daylight?.Destroy();
     }
 
     public bool CanPlace(BuildDefinition definition, int rotation, Vector2Int position)
@@ -115,8 +135,10 @@ public class WorldController : MonoBehaviour
     {
         if (!world.Remove(build.InstanceID)) return;
         noPowerSigns.Remove(build.InstanceID);
+        machineEffects.Remove(build.InstanceID);
         if (animators.Remove(build.InstanceID, out BuildAnimator animator)) animator.Destroy();
         DestroyModel(build.InstanceID);
+        Effects.Removed(build);
         MarkPipesAround(build);
     }
 
@@ -125,13 +147,15 @@ public class WorldController : MonoBehaviour
         if (!world.RemovePipe(pipe.InstanceID)) return;
         pipePieces.Remove(pipe.InstanceID);
         DestroyModel(pipe.InstanceID);
+        Effects.Removed(pipe);
         MarkPipesAround(pipe);
     }
 
     private void Take(Wire wire)
     {
-        if (world.RemoveWire(wire.InstanceID) && models.Remove(wire.InstanceID, out GameObject model))
-            WireModels.Destroy(model);
+        if (!world.RemoveWire(wire.InstanceID) || !models.Remove(wire.InstanceID, out GameObject model)) return;
+        WireModels.Destroy(model);
+        Effects.Removed(wire);
     }
 
     private void Put(Build build)
@@ -144,6 +168,7 @@ public class WorldController : MonoBehaviour
     private void Put(Pipe pipe)
     {
         if (!world.Restore(pipe)) return;
+        Effects.PlacedPipes();
         changedPipes.Add(pipe.Position);
         MarkPipesAround(pipe);
     }
@@ -191,6 +216,7 @@ public class WorldController : MonoBehaviour
                 ? new PlannedPipe(pipe.Definition, pipe.Connections) : default));
 
         world.PlacePipes(plan);
+        Effects.PlacedPipes();
 
         List<(Pipe pipe, PlannedPipe before, PlannedPipe after)> changes = new();
         int added = 0;
@@ -208,6 +234,7 @@ public class WorldController : MonoBehaviour
 
     private void TakeBack(List<(Pipe pipe, PlannedPipe before, PlannedPipe after)> changes)
     {
+        if (!changes.Exists(change => change.before.Definition == null)) Effects.PlacedPipes();   // only an upgrade
         foreach ((Pipe pipe, PlannedPipe before, _) in changes)
         {
             if (before.Definition == null) Take(pipe);
@@ -219,6 +246,7 @@ public class WorldController : MonoBehaviour
 
     private void PlaceAgain(List<(Pipe pipe, PlannedPipe before, PlannedPipe after)> changes)
     {
+        Effects.PlacedPipes();
         foreach ((Pipe pipe, PlannedPipe before, _) in changes)
             if (before.Definition == null) Put(pipe);
         foreach ((Pipe pipe, _, PlannedPipe after) in changes)
@@ -288,8 +316,11 @@ public class WorldController : MonoBehaviour
         Destroy(model);
     }
 
-    private void SpawnModel(Wire wire) =>
+    private void SpawnModel(Wire wire)
+    {
         models.Add(wire.InstanceID, WireModels.Create(wire, buildRegistry.WireMaterial));
+        Effects.Placed(wire);
+    }
 
     private void SpawnModel(Build build)
     {
@@ -302,7 +333,9 @@ public class WorldController : MonoBehaviour
         models.Add(build.InstanceID, model);
         modelIDs.Add(model.transform, build.InstanceID);
 
-        BuildAnimator animator = BuildAnimator.Create(build, moving);
+        BuildAnimator animator = BuildAnimator.Create(build, moving, darkMaterials);
         if (animator != null) animators.Add(build.InstanceID, animator);
+        machineEffects.Add(build, moving, animator);
+        Effects.Placed(build, model.transform);
     }
 }

@@ -1,0 +1,88 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38bb0339252390703a7fbf8bb51a171a, type: 3}
+  m_Name: Feel
+  m_EditorClassIdentifier: Assembly-CSharp::FeelDefinition
+  <Volume>k__BackingField: 0.8
+  <ThudLight>k__BackingField:
+    Clip: {fileID: 8300000, guid: 299628338a07f3cdc0a2a8ef6b32478c, type: 3}
+    Volume: 0.9
+  <ThudHeavy>k__BackingField:
+    Clip: {fileID: 8300000, guid: 0aa7705bd84762463e46f8aa0b6cdaf7, type: 3}
+    Volume: 1
+  <Clank>k__BackingField:
+    Clip: {fileID: 8300000, guid: ad9b9a5b3ac61dac01de3cb085672b8a, type: 3}
+    Volume: 0.4
+  <Click>k__BackingField:
+    Clip: {fileID: 8300000, guid: 3609d21d0f69834accf814e0a0266fdf, type: 3}
+    Volume: 0.55
+  <Remove>k__BackingField:
+    Clip: {fileID: 8300000, guid: af770c3d31d94a7b7efc56932e4857c9, type: 3}
+    Volume: 0.9
+  <Refuse>k__BackingField:
+    Clip: {fileID: 8300000, guid: bb7471fe4cba4e3cf98d3fee33e82cf3, type: 3}
+    Volume: 0.6
+  <SettleTime>k__BackingField: 0.15
+  <SettleHeight>k__BackingField: {x: 0.04, y: 0.1}
+  <DustPerMetre>k__BackingField: 1.4
+  <MostDust>k__BackingField: 220
+  <DustOpacity>k__BackingField: 0.55
+  <DustColor>k__BackingField: {r: 0.45, g: 0.425, b: 0.385, a: 1}
+  <DustInXRay>k__BackingField: 0.7
+  <ShakeReach>k__BackingField: 6
+  <HeavyMachines>k__BackingField:
+  - Definition: {fileID: 11400000, guid: 4fa733eb79667f34cbddaf16441b66a7, type: 2}
+    Strength: 1
+  - Definition: {fileID: 11400000, guid: a7b58e4e4eb20f347a6674fc7cea4f37, type: 2}
+    Strength: 1
+  - Definition: {fileID: 11400000, guid: 130b90a21fc90f042850aae76b2ad0dc, type: 2}
+    Strength: 1
+  - Definition: {fileID: 11400000, guid: 7f9212ea6e923394d98f8091750d1285, type: 2}
+    Strength: 0.8
+  - Definition: {fileID: 11400000, guid: 96177f6fa41dedf41a7d1837cdc908ea, type: 2}
+    Strength: 0.7
+  - Definition: {fileID: 11400000, guid: eb34e1f0e102fa345925bb033358d064, type: 2}
+    Strength: 0.8
+  - Definition: {fileID: 11400000, guid: aab5d4cd0d9813c4ba9ad4984303ef51, type: 2}
+    Strength: 0.7
+  - Definition: {fileID: 11400000, guid: 916e3d9723e01d840886fe8bc683f3d7, type: 2}
+    Strength: 0.7
+  - Definition: {fileID: 11400000, guid: d15f815a173f04f4e83dd7be6e7ab2b7, type: 2}
+    Strength: 0.7
+  - Definition: {fileID: 11400000, guid: 47c43072d0473994182f477887d909e5, type: 2}
+    Strength: 0.8
+  - Definition: {fileID: 11400000, guid: b251c2790718aaf45b623bd9868bcd31, type: 2}
+    Strength: 0.7
+  - Definition: {fileID: 11400000, guid: 91ac20d96735652418d057dafd4a58f7, type: 2}
+    Strength: 0.6
+  - Definition: {fileID: 11400000, guid: 96540ba4b5e77fd40b2217f00433a77b, type: 2}
+    Strength: 0.6
+  - Definition: {fileID: 11400000, guid: 7dc89f37a65d5234ba470cfab4eea60c, type: 2}
+    Strength: 0.5
+  - Definition: {fileID: 11400000, guid: 30301bdcc27c83c48b31d07168ef07c6, type: 2}
+    Strength: 0.5
+  - Definition: {fileID: 11400000, guid: ff793289dd51066409fa024e662f6fa0, type: 2}
+    Strength: 0.4
+  - Definition: {fileID: 11400000, guid: eb77177be8142a24082fdcbd213357eb, type: 2}
+    Strength: 0.4
+  - Definition: {fileID: 11400000, guid: 3c0f70bcb2f4a37469cc17ca9e8dd3b1, type: 2}
+    Strength: 0.4
+  - Definition: {fileID: 11400000, guid: 545617ecdecd91a46955754e2e2f569d, type: 2}
+    Strength: 0.35
+  - Definition: {fileID: 11400000, guid: 4f969bff15282354b94b11de4977b050, type: 2}
+    Strength: 0.3
+  - Definition: {fileID: 11400000, guid: 2f5e7ab998d771a4ebbf19537107eb8a, type: 2}
+    Strength: 0.2
+  - Definition: {fileID: 11400000, guid: 2f16d2a51c9a5c244b7463a1c728df98, type: 2}
+    Strength: 0.2
+  - Definition: {fileID: 11400000, guid: df55a29167ed1b34d8267e96e680499b, type: 2}
+    Strength: 0.2

@@ -59,6 +59,7 @@ public partial class BuildingSystemController
         ShowWiring(target, problem, atStart, atTarget);
         Hint = DescribeWiring(target, unwired, problem, press is Press.Started or Press.Held);
 
+        if (press == Press.Started && target == null && unwired != null) worldController.Effects.Refuse();
         if (press != Press.Released || wireStart == null || target == null) return;   // a drag that missed keeps its start
         if (pressPickedStart && target == wireStart) return;                          // that was the first click
         if (target != justWired) Connect(target, problem);
@@ -73,7 +74,11 @@ public partial class BuildingSystemController
         }
 
         if (problem == WireProblem.AlreadyConnected) worldController.Remove(GetWireTo(target).InstanceID);
-        else if (problem != WireProblem.None || !worldController.TryConnect(wireStart, target)) return;
+        else if (problem != WireProblem.None || !worldController.TryConnect(wireStart, target))
+        {
+            worldController.Effects.Refuse();
+            return;
+        }
         justWired = target;
 
         // Several machines on one pole is as common as a line of poles, so a pole keeps the wire for the

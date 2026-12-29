@@ -59,6 +59,7 @@ public partial class BuildingSystemController
                 isDrawing = true;
                 pressTime = Time.unscaledTime;
             }
+            else if (pressed) worldController.Effects.Refuse();
         }
         else if (isDrawing)
         {
@@ -279,7 +280,7 @@ public partial class BuildingSystemController
     {
         if (!valid)
         {
-            Debug.Log("Couldn't place pipes");
+            worldController.Effects.Refuse();
             return;   // keeps the start, so another end can be picked
         }
 

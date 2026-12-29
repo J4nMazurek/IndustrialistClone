@@ -276,14 +276,17 @@ public partial class BuildingSystemController
     private void PlaceRow(Vector2Int pull, bool chain)
     {
         Build previous = GetRowLink(pull, chain);
+        bool fits = row.Count == 0;   // then it is only a wire
         foreach (Vector2Int origin in row)
         {
             if (!worldController.TryPlace(current, rotation, origin, out Build placed)) continue;
+            fits = true;
             if (previous != null) worldController.TryConnect(previous, placed);
             previous = IsPole || chain ? placed : null;
             lastPlaced = placed;
         }
         if (rowTarget != null && previous != null) worldController.TryConnect(previous, rowTarget);
+        if (!fits) worldController.Effects.Refuse();
     }
 
     private void HideRow()

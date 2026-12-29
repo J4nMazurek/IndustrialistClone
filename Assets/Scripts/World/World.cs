@@ -11,7 +11,7 @@ public class World
     public Dictionary<int, Pipe> Pipes { get; } = new();     // their cells are in Buildings too
 
     public Dictionary<int, Wire> Wires { get; } = new();
-    public Weather Weather { get; } = new();
+    public Weather Weather { get; } = new();   // and the time of day
 
     private readonly List<PipeNetwork> networks = new();
     private bool networksChanged;

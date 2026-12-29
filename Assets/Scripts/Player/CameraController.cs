@@ -21,6 +21,11 @@ public class CameraController : MonoBehaviour
     [Tooltip("How far around the view centre to look for free ground to land on.")]
     [SerializeField, Min(0f)] private float landingSearchRadius = 100f;
 
+    [Header("Shake")]
+    [Tooltip("How much the view trembles next to heavy machines that are working. 0 turns it off.")]
+    [SerializeField, Range(0f, 1f)] private float machineShake = 1f;
+    private MachineShake shake;
+
     private FirstPersonCameraMovement Fcam;
     private FirstPersonPlayerMovement Fplayer;
     private TopDownCameraMovement Tcam;
@@ -59,7 +64,12 @@ public class CameraController : MonoBehaviour
         Tcam.enabled = false;
 
         switchCamera = playerInput.actions.FindAction("Player/SwitchCamera");
+        shake = new MachineShake(cam, FindAnyObjectByType<WorldController>());
     }
+
+    void OnDestroy() => shake?.Dispose();
+
+    void LateUpdate() => shake?.Update(machineShake, isFirstPerson && !transitioning, Time.deltaTime);
 
     void Update()
     {

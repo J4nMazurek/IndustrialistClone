@@ -45,6 +45,10 @@ public class BuildDefinition : ScriptableObject
     [field: SerializeField]
     public BuildClips Clips { get; private set; } = new();
 
+    [field: Tooltip("Smoke, steam, sparks and light while it works.")]
+    [field: SerializeField]
+    public BuildEffect[] Effects { get; private set; } = System.Array.Empty<BuildEffect>();
+
     public string Title => string.IsNullOrWhiteSpace(DisplayName) ? name : DisplayName;
 
     public Vector2Int GetSize(int rotation) => rotation % 2 == 0

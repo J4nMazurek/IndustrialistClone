@@ -19,6 +19,12 @@ public class PipeNetwork
     public int Capacity { get; private set; }
     public float Speed { get; private set; } = float.MaxValue;   // per port. The slowest pipe decides.
 
+    // Everything machines ever put in and took out, for PipeContents to see how much is on its way
+    public long PutIn { get; private set; }
+    public long TakenOut { get; private set; }
+    public bool HasSources => sources.Count > 0;
+    public bool HasTargets => targets.Count > 0;
+
     private readonly List<Port> sources = new();   // machine outputs
     private readonly List<Port> targets = new();   // machine inputs
     private int turn;   // who goes first, so everyone gets a share when there isn't enough
@@ -90,6 +96,7 @@ public class PipeNetwork
             int taken = port.Build.Extract(port.Node, allowed, out ResourceDefinition resource, out float temperature);
             Put(resource, taken, temperature);
             port.Allowance -= taken;
+            PutIn += taken;
         }
     }
 
@@ -106,6 +113,7 @@ public class PipeNetwork
                 content.Remove(given);
                 port.Allowance -= given;
                 allowed -= given;
+                TakenOut += given;
             }
         }
     }

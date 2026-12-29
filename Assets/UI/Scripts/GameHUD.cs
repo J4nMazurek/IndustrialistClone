@@ -28,9 +28,9 @@ public class GameHUD : MonoBehaviour
         (CurrentMode == ConstructionMode.Build && SelectedBuild != null));
 
     private PanelRenderer panel;
-    private VisualElement hud, toolbar, pipeBar, status, viewSign, xrayLegend, undoSigns;
+    private VisualElement hud, toolbar, pipeBar, status, viewSign, weatherSign, xrayLegend, undoSigns;
     private Button build, wiring, piping, delete, copy, recipes, tier1, tier2, itemPipe, fluidPipe, xraySign, undo, redo;
-    private Label statusName, statusHint, viewKey, viewLabel, xrayLabel;
+    private Label statusName, statusHint, viewKey, viewLabel, xrayLabel, weatherName, weatherTime;
     private HUDPanel menuPanel, bookPanel;
     private BuildMenuView menu;
     private RecipeBookView book;
@@ -42,7 +42,8 @@ public class GameHUD : MonoBehaviour
     private int version = -1, lastChange = -1;
     private bool initialized;
     private bool wasTopDown;
-    private string shownHint;
+    private string shownHint, shownWeather;
+    private int shownTime = -1;      // in steps of ten minutes
     private string notice = "";      // what undo just did, shown in the status sign for a moment
     private float noticeEnd;
     private bool showsNotice, couldUndo, couldRedo;
@@ -104,6 +105,11 @@ public class GameHUD : MonoBehaviour
         statusHint = root.Q<Label>("status-hint");
         shownHint = null;
         viewSign = root.Q("view-sign");
+        weatherSign = root.Q("weather-sign");
+        weatherName = root.Q<Label>("weather-name");
+        weatherTime = root.Q<Label>("weather-time");
+        shownWeather = null;
+        shownTime = -1;
         InputAction interact = playerMap.FindAction("Interact");
         inspect = new InspectView(root.Q("inspect"), interact != null ? interact.GetBindingDisplayString(0) : "E");
         viewKey = root.Q<Label>("view-key");
@@ -173,6 +179,7 @@ public class GameHUD : MonoBehaviour
         Pipe pipe = null;
         if (CurrentMode == ConstructionMode.None && !IsPanelOpen) buildingSystem.TryGetPointedAt(out build, out pipe);
         inspect.Show(build, pipe, buildingSystem.Weather);
+        ShowWeather(buildingSystem.Weather);
 
         if (cancelKey.WasPressedThisFrame()) GoBack();
         else if (recipeKey.WasPressedThisFrame()) ToggleBook();
@@ -181,6 +188,19 @@ public class GameHUD : MonoBehaviour
         else if (pipeKey.WasPressedThisFrame()) TogglePiping();
         else if (deleteKey.WasPressedThisFrame()) ToggleDelete();
         else if (Keyboard.current != null && CameraController.IsTopDown && !IsPanelOpen) UseKeys(Keyboard.current);
+    }
+
+    // The time goes in steps of ten minutes, which is a new text every ten seconds or so
+    private void ShowWeather(Weather weather)
+    {
+        string title = weather.Title;
+        if (title != shownWeather) weatherName.text = shownWeather = title;
+
+        int time = weather.Clock.IsRunning ? (int)(weather.Clock.Hour * 6f) : -2;   // it is always noon without a clock
+        if (time == shownTime) return;
+        shownTime = time;
+        weatherTime.style.display = time < 0 ? DisplayStyle.None : DisplayStyle.Flex;
+        weatherTime.text = $"{time / 6:00}:{time % 6 * 10:00}";
     }
 
     // Shortcuts that only work from above, and never while the keyboard belongs to a search field
@@ -454,6 +474,7 @@ public class GameHUD : MonoBehaviour
         InputAction switchView = playerMap.FindAction("SwitchCamera");
         if (switchView != null) viewKey.text = switchView.GetBindingDisplayString(0);
         viewLabel.text = isTopDown ? "Operate mode" : "Construction mode";
+        weatherSign.EnableInClassList("hidden", IsPanelOpen);
         viewSign.EnableInClassList("hidden", IsPanelOpen);   // the key is off while a panel is open
 
         bool hasXRay = buildingSystem.Blueprint == null || buildingSystem.Blueprint.IsEnabled;

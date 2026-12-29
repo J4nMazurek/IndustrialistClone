@@ -48,6 +48,8 @@ public class BlueprintView
     private static readonly int FadeId = Shader.PropertyToID("_BlueprintFade");
     private static readonly int LayerAlphaId = Shader.PropertyToID("_LayerAlpha");
     private static readonly int StatesId = Shader.PropertyToID("_BlueprintStates");
+    private static readonly int ContentsId = Shader.PropertyToID("_BlueprintContents");
+    private static readonly int PicturesId = Shader.PropertyToID("_Pictures");
 
     // The pulses that run through a wire
     private class WirePulse
@@ -61,6 +63,8 @@ public class BlueprintView
     // Guides and lit nodes stay, because those belong to the tool in their hand.
     public bool IsEnabled { get; set; } = true;
 
+    private static readonly int XRayId = Shader.PropertyToID("_XRayView");   // 0 to 1, for every shader
+
     private readonly World world;
     private readonly Material material;
     private readonly BlueprintMesh factory = new(), tool = new();
@@ -72,8 +76,15 @@ public class BlueprintView
 
     private readonly List<WirePulse> pulses = new();
     private readonly Dictionary<int, WirePulse> pulsesByID = new();
-    private Vector2[] states = new Vector2[64];   // nothing, then the wires, then the pipe networks
-    private GraphicsBuffer stateBuffer;
+    private readonly List<PipeContents> contents = new();   // the same order as the groups of PipeFlow
+    private readonly Dictionary<int, (PipeContents contents, float order)> contentsByPipe = new();
+    private readonly List<(PipeContents contents, float cells)> shifts = new();
+    private readonly ResourcePictures pictures;
+    private bool contentsSkipped;
+
+    private Vector4[] states = new Vector4[64];   // nothing, then the wires, then the pipe networks
+    private Vector4[] contentValues = new Vector4[256];
+    private GraphicsBuffer stateBuffer, contentBuffer;
 
     private readonly List<BuildGuide> guides = new();
     private readonly List<(Build build, NodeLight light)> lights = new();
@@ -84,6 +95,8 @@ public class BlueprintView
         world = worldController.world;
         if (worldController.buildRegistry.BlueprintMaterial == null) return;
         material = new Material(worldController.buildRegistry.BlueprintMaterial);
+        pictures = new ResourcePictures(material);
+        material.SetTexture(PicturesId, pictures.Texture);
 
         // Under the ghosts and warning signs, and the tool's own markers over them
         factoryPass = new BlueprintPass(material, factory, RenderPassEvent.BeforeRenderingTransparents) { Darkens = true };
@@ -97,11 +110,20 @@ public class BlueprintView
         float step = Time.unscaledDeltaTime / FadeTime;
         viewFade = Mathf.MoveTowards(viewFade, isTopDown ? 1f : 0f, step);
         factoryFade = Mathf.MoveTowards(factoryFade, isTopDown && IsEnabled ? 1f : 0f, step);
-        if (factoryFade <= 0f) return;
+        Shader.SetGlobalFloat(XRayId, factoryFade);   // smoke gets out of the way
+        if (factoryFade <= 0f)
+        {
+            if (!contentsSkipped)
+                foreach (PipeContents inside in contents) inside.Skip();
+            contentsSkipped = true;
+            return;
+        }
+        contentsSkipped = false;
 
         pipesAlpha = Mathf.MoveTowards(pipesAlpha, focus == BlueprintFocus.Power ? Faded : 1f, step);
         powerAlpha = Mathf.MoveTowards(powerAlpha, focus == BlueprintFocus.Pipes ? Faded : 1f, step);
         MovePulses(Time.deltaTime);
+        for (int i = 0; i < contents.Count; i++) contents[i].Update(pipes.Groups[i].First.Network, Time.deltaTime);
     }
 
     // The nodes of buildings that are about to be placed. Null or empty hides them.
@@ -135,9 +157,12 @@ public class BlueprintView
     public void Dispose()
     {
         RenderPipelineManager.beginCameraRendering -= Draw;
+        Shader.SetGlobalFloat(XRayId, 0f);
         factory.Dispose();
         tool.Dispose();
         stateBuffer?.Release();
+        contentBuffer?.Release();
+        pictures?.Dispose();
         Object.Destroy(material);
     }
 
@@ -167,10 +192,11 @@ public class BlueprintView
         factory.Clear();
         CollectPulses();
         pipes.Rebuild(world);
+        CollectContents();
 
         foreach (PipeFlow.Cell cell in pipes.Cells)
-            factory.Add(BlueprintMesh.Shape.Pipe, GetCenter(cell.Pipe.Position), Vector2.up, 0.5f,
-                (int)(cell.Pipe.Connections | cell.Ports), GetColor(cell), BlueprintMesh.Layer.Pipes);
+            factory.Add(BlueprintMesh.Shape.Pipe, GetCenter(cell.Pipe.Position), Vector2.up, 0.5f, GetNumber(cell),
+                GetColor(cell), BlueprintMesh.Layer.Pipes, 1 + pulses.Count + cell.Group);
 
         foreach (PipeFlow.Cell cell in pipes.Cells)
             foreach (PipeSides side in PipeSidesExtensions.Each)
@@ -178,7 +204,7 @@ public class BlueprintView
                 if (!cell.Out.Has(side)) continue;
                 Vector2 forward = side.Offset();
                 factory.Add(BlueprintMesh.Shape.Arrow, GetCenter(cell.Pipe.Position) + ToWorld(forward * 0.5f), forward,
-                    0.24f, cell.Order, GetColor(cell), BlueprintMesh.Layer.Pipes, 1 + pulses.Count + cell.Group);
+                    0.24f, cell.Order, GetColor(cell), BlueprintMesh.Layer.Pipes);
             }
 
         for (int i = 0; i < pulses.Count; i++) AddWire(pulses[i].Wire, 1 + i);
@@ -301,6 +327,40 @@ public class BlueprintView
         foreach (WirePulse pulse in pulses) pulsesByID.Add(pulse.Wire.InstanceID, pulse);
     }
 
+    // The same for what is inside the pipes. A network goes on with what its oldest pipe that was there before showed.
+    private void CollectContents()
+    {
+        contents.Clear();
+        foreach (PipeFlow.Group group in pipes.Groups) contents.Add(null);
+        foreach ((PipeContents old, _) in contentsByPipe.Values) old.IsTaken = false;
+
+        foreach (PipeFlow.Cell cell in pipes.Cells)
+        {
+            if (contents[cell.Group] != null ||
+                !contentsByPipe.TryGetValue(cell.Pipe.InstanceID, out (PipeContents contents, float order) before)) continue;
+            PipeContents inside = before.contents.IsTaken ? new PipeContents(before.contents) : before.contents;
+            inside.IsTaken = true;
+            contents[cell.Group] = inside;
+            shifts.Add((inside, cell.Order - before.order));
+        }
+        // Only now, because the copies are made from what hasn't moved yet
+        foreach ((PipeContents inside, float cells) in shifts) inside.Shift(cells);
+        shifts.Clear();
+
+        contentsByPipe.Clear();
+        foreach (PipeFlow.Cell cell in pipes.Cells)
+        {
+            contents[cell.Group] ??= new PipeContents(cell.Pipe.Kind);
+            contentsByPipe.Add(cell.Pipe.InstanceID, (contents[cell.Group], cell.Order));
+        }
+    }
+
+    // What the shader has to know about a pipe, as bits: the open sides, the sides things come in and go out,
+    // its place along the arrows and whether it's for fluids
+    private static int GetNumber(PipeFlow.Cell cell) =>
+        (int)(cell.Pipe.Connections | cell.Ports) | (int)cell.MovesIn << 4 | (int)cell.MovesOut << 8 |
+        ((int)cell.Order & (PipeContents.Places - 1)) << 12 | (cell.Pipe.Kind == ResourceKind.Fluid ? 1 << 16 : 0);
+
     private void MovePulses(float deltaTime)
     {
         float blend = 1f - Mathf.Exp(-6f * deltaTime);
@@ -324,21 +384,35 @@ public class BlueprintView
 
     private void UploadStates()
     {
-        int count = 1 + pulses.Count + pipes.Groups.Count;
-        if (count > states.Length) states = new Vector2[Mathf.NextPowerOfTwo(count)];
-        if (stateBuffer == null || stateBuffer.count < states.Length)
-        {
-            stateBuffer?.Release();
-            stateBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, states.Length, 8);
-            material.SetBuffer(StatesId, stateBuffer);
-        }
+        int count = 1 + pulses.Count + contents.Count, slots = 0;
+        foreach (PipeContents inside in contents) slots += inside.Slots;
+        if (count > states.Length) states = new Vector4[Mathf.NextPowerOfTwo(count)];
+        if (slots > contentValues.Length) contentValues = new Vector4[Mathf.NextPowerOfTwo(slots)];
 
         int next = 1;
         foreach (WirePulse pulse in pulses)
-            states[next++] = new Vector2(pulse.Phase, GetStrength(pulse.Flow) * (pulse.Flow < 0f ? -1f : 1f));
-        foreach (PipeFlow.Group group in pipes.Groups)
-            states[next++] = new Vector2(0f, group.First.Network != null && group.First.Network.Amount > 0 ? 1f : 0f);
-        stateBuffer.SetData(states, 0, 0, count);
+            states[next++] = new Vector4(pulse.Phase, GetStrength(pulse.Flow) * (pulse.Flow < 0f ? -1f : 1f));
+        slots = 0;
+        foreach (PipeContents inside in contents)
+        {
+            states[next++] = new Vector4(inside.Phase, inside.Strength, slots);
+            inside.Write(contentValues, slots, pictures);
+            slots += inside.Slots;
+        }
+        Upload(ref stateBuffer, StatesId, states, count);
+        Upload(ref contentBuffer, ContentsId, contentValues, slots);
+        pictures.Update();
+    }
+
+    private void Upload(ref GraphicsBuffer buffer, int id, Vector4[] values, int count)
+    {
+        if (buffer == null || buffer.count < values.Length)
+        {
+            buffer?.Release();
+            buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, values.Length, 16);
+            material.SetBuffer(id, buffer);
+        }
+        buffer.SetData(values, 0, 0, count);
     }
 
     private Color32 GetColor(PipeFlow.Cell cell) =>

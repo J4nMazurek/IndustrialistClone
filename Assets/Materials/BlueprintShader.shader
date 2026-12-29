@@ -6,6 +6,7 @@ Shader "Custom/Blueprint"
     {
         _Darken ("Darken", Color) = (0.36, 0.43, 0.56, 1)
         _GridColor ("Grid", Color) = (0.55, 0.75, 1, 0.1)
+        [HideInInspector] _MainTex ("Icon to copy", 2D) = "black" {}   // Graphics.Blit only fills it if it's listed
     }
 
     SubShader
@@ -79,6 +80,36 @@ Shader "Custom/Blueprint"
             ENDHLSL
         }
 
+        // Copies an icon into the array of pictures. Dark edges would show up when it gets small, hence the alpha.
+        Pass
+        {
+            Name "BlueprintPicture"
+            ZTest Always
+            Blend Off
+
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
+
+            Varyings vert (float4 position : POSITION, float2 uv : TEXCOORD0)
+            {
+                Varyings o;
+                o.positionCS = TransformObjectToHClip(position.xyz);
+                o.uv = uv;
+                return o;
+            }
+
+            half4 frag (Varyings i) : SV_Target
+            {
+                half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
+                return half4(color.rgb * color.a, color.a);
+            }
+            ENDHLSL
+        }
+
         // All the lines and markers
         Pass
         {
@@ -103,9 +134,14 @@ Shader "Custom/Blueprint"
 
             #define REACH 1.6         // how far a quad goes past its shape, for the glow
             #define WIRE_SPACING 3.0  // metres between two pulses, the same as in BlueprintView.cs
+            #define PLACES 16         // for items, the same as in PipeContents.cs
 
             float4 _LayerAlpha;       // pipes and ports, power, guides
-            StructuredBuffer<float2> _BlueprintStates;   // wires: phase and strength, negative = backwards. Pipe networks: 0 and strength.
+            // Wires: phase and strength, negative = backwards. Pipe networks: phase, strength and where their contents start.
+            StructuredBuffer<float4> _BlueprintStates;
+            StructuredBuffer<float4> _BlueprintContents;   // see PipeContents.Write
+            TEXTURE2D_ARRAY(_Pictures);
+            SAMPLER(sampler_Pictures);
 
             struct Attributes
             {
@@ -119,7 +155,9 @@ Shader "Custom/Blueprint"
                 float4 positionCS : SV_POSITION;
                 float2 local : TEXCOORD0;
                 nointerpolation float3 info : TEXCOORD1;    // shape, its number, pixels per unit of local
-                nointerpolation float2 state : TEXCOORD2;
+                nointerpolation float2 state : TEXCOORD2;   // pipes: how far things moved within a cell, and strength
+                nointerpolation float4 leaving : TEXCOORD3;    // pipes: what is on its way out of the cell
+                nointerpolation float4 entering : TEXCOORD4;   // and what is on its way in
                 half4 color : COLOR;
             };
 
@@ -127,7 +165,7 @@ Shader "Custom/Blueprint"
             {
                 int shape = (int)v.shape.w;
                 uint packed = (uint)(v.more.w + 0.5);   // never negative, and uints divide faster
-                float2 state = _BlueprintStates[packed / 4];
+                float4 state = _BlueprintStates[packed / 4];
                 float2 forward = v.more.xy;
                 float2 right = float2(forward.y, -forward.x);
 
@@ -154,7 +192,26 @@ Shader "Custom/Blueprint"
 
                 o.positionCS = TransformWorldToHClip(v.positionWS + float3(offset.x, 0, offset.y));
                 o.info = float3(shape, v.more.z, size * pixels);
-                o.state = state;
+                o.state = state.xy;
+                o.leaving = o.entering = 0;
+                if (shape == PIPE)
+                {
+                    uint number = (uint)(v.more.z + 0.5), start = (uint)(state.z + 0.5);
+                    uint order = (number >> 12) & 15, moved = (uint)state.x;
+                    if (number >> 16)
+                    {
+                        o.leaving = _BlueprintContents[start];
+                        o.state.x = order - state.x;
+                    }
+                    else
+                    {
+                        // Every item keeps its place in the list while it goes through the cells
+                        uint place = (number >> 4) & 255 ? order + PLACES - moved : order;
+                        o.leaving = _BlueprintContents[start + (place & (PLACES - 1))];
+                        o.entering = _BlueprintContents[start + ((place + PLACES - 1) & (PLACES - 1))];
+                        o.state.x = frac(state.x);
+                    }
+                }
                 o.color.rgb = SRGBToLinear(v.color.rgb);
                 o.color.a = v.color.a * _LayerAlpha[packed % 4];
                 return o;
@@ -220,6 +277,94 @@ Shader "Custom/Blueprint"
                 return half4(lerp(half3(0.005, 0.01, 0.02), color, body) * outer + light * (1 - outer), outer * 0.9);
             }
 
+            // Puts something in front, both already multiplied by their alpha
+            half4 Over (half4 front, half4 back) { return front + back * (1 - front.a); }
+
+            // The way a side goes: 1 = out of the cell, -1 = into it, 0 = nothing moves there
+            float GetWay (int side, int entries, int exits) { return exits & side ? 1 : entries & side ? -1 : 0; }
+
+            // How far along its way through the cell a point is, from -0.5 to 0.5. It runs around the corners,
+            // and fits the next cell at every edge.
+            float GetAlong (float2 p, int entries, int exits)
+            {
+                float2 a = saturate(abs(p));
+                float x = GetWay(p.x > 0 ? 2 : 8, entries, exits), y = GetWay(p.y > 0 ? 1 : 4, entries, exits);
+                if (x * y < 0)
+                {
+                    float2 q = max(1 - (x < 0 ? a : a.yx), 1e-3);   // first the way in, then the way out
+                    return atan2(q.x, q.y) / HALF_PI - 0.5;
+                }
+                return 0.5 * (x * y > 0 ? x * max(a.x, a.y) : x * a.x + y * a.y);
+            }
+
+            // A stream with soft waves in it that go along
+            half4 Fluid (Varyings i, float2 p, float middle, int entries, int exits)
+            {
+                float pixels = i.info.z, full = i.leaving.w;
+                float width = lerp(0.08, 0.36, full), across = saturate(middle / width);
+                float cover = Cover(middle - width, pixels) * saturate(full * 8);
+                float2 a = abs(p);
+                float dead = GetWay(a.x > a.y ? (p.x > 0 ? 2 : 8) : (p.y > 0 ? 1 : 4), entries, exits) == 0
+                    ? saturate((max(a.x, a.y) - 0.3) * 3) : 0;
+                if ((entries | exits) == 0) dead = 1;
+                float wave = 0.5 - 0.5 * cos(PI * (GetAlong(p, entries, exits) + i.state.x));   // every 2 cells
+                wave *= wave * i.state.y * (1 - dead);
+                half3 color = i.leaving.rgb * (1.1 - 0.5 * across * across + 0.5 * wave) + 0.1 * wave;   // round, like a tube
+                return half4(color, 1) * cover;
+            }
+
+            half4 Item (float2 p, float4 item, float pixels)
+            {
+                float size = frac(item.w);
+                if (size <= 0.01) return 0;
+                float r = max(0.5, 2.2 / pixels) * size, d = length(p) - r;
+                float body = Cover(d, pixels), outer = Cover(d - max(0.07, 1 / pixels), pixels);
+                float rim = Cover(abs(d + 0.05) - max(0.05, 0.5 / pixels), pixels);
+                half3 color = lerp(item.rgb, lerp(item.rgb, half3(1, 1, 1), 0.35), rim);
+                half4 result = half4(color * body, outer);
+
+                // Its picture, as soon as that is big enough to see
+                float2 uv = p / (r * 2.5);
+                float visible = saturate((pixels - 14) / 6) * (item.w >= 1 ? 1 : 0);
+                if (visible > 0 && max(abs(uv.x), abs(uv.y)) < 0.5)
+                {
+                    // Darker behind bright things and lighter behind dark ones like coal
+                    half3 back = lerp(0.1 + item.rgb, item.rgb * 0.4, saturate(Luminance(item.rgb) * 5));
+                    result.rgb = lerp(result.rgb, back * body, visible * (1 - 0.7 * rim));
+                    float level = log2(64 / (r * 2.5 * pixels));
+                    half4 picture = SAMPLE_TEXTURE2D_ARRAY_LOD(_Pictures, sampler_Pictures, uv + 0.5, floor(item.w) - 1, level);
+                    picture.rgb *= 1.6;
+                    result = Over(picture * visible, result);
+                }
+                return result;
+            }
+
+            // At most one item is on its way along each side
+            half4 Items (Varyings i, float2 p, int entries, int exits)
+            {
+                float moved = i.state.x;
+                if ((entries | exits) == 0) return Item(p, i.leaving, i.info.z);
+
+                const float2 sides[4] = { float2(0, 1), float2(1, 0), float2(0, -1), float2(-1, 0) };
+                float2 nearest = 9;
+                float4 item = 0;
+                for (int n = 0; n < 4; n++)
+                {
+                    int way = (int)GetWay(1 << n, entries, exits);
+                    if (way == 0) continue;
+                    float2 q = p - sides[n] * 2 * (way > 0 ? moved : 1 - moved);
+                    if (dot(q, q) >= dot(nearest, nearest)) continue;
+                    nearest = q;
+                    item = way > 0 ? i.leaving : i.entering;
+                }
+                // They grow and shrink where a line just starts or stops
+                float size = frac(item.w), change = 1;
+                if (exits == 0) change = saturate((1 - moved) * 4);
+                else if (entries == 0) change = saturate(moved * 4);
+                item.w = floor(item.w) + size * change;
+                return Item(nearest, item, i.info.z);
+            }
+
             half4 frag (Varyings i) : SV_Target
             {
                 int shape = (int)(i.info.x + 0.5);
@@ -230,27 +375,30 @@ Shader "Custom/Blueprint"
 
                 if (shape == PIPE)
                 {
-                    // number = the sides it is open to, north is up. Seen as a see-through tube.
-                    int sides = (int)(number + 0.5);
+                    // Seen as a see-through tube with its contents. north is up. See BlueprintView.GetNumber.
+                    int bits = (int)(number + 0.5), sides = bits & 15, entries = (bits >> 4) & 15, exits = (bits >> 8) & 15;
                     float d = length(p);
                     if (sides & 1) d = min(d, Segment(p, float2(0, 1.5)));
                     if (sides & 2) d = min(d, Segment(p, float2(1.5, 0)));
                     if (sides & 4) d = min(d, Segment(p, float2(0, -1.5)));
                     if (sides & 8) d = min(d, Segment(p, float2(-1.5, 0)));
+                    float middle = d;
                     d -= 0.42;
                     float wall = max(0.09, 1.3 / pixels);
                     float inside = Cover(d, pixels), rim = Cover(abs(d + wall * 0.5) - wall * 0.5, pixels);
                     float shadow = Cover(d - max(0.07, 1 / pixels), pixels);
-                    result = half4(color * max(rim, inside * 0.22), max(rim, max(inside * 0.6, shadow * 0.55)));
+                    result = half4(color * max(rim, inside * 0.05), max(rim, max(inside * 0.75, shadow * 0.55)));
+                    if (bits >> 16) result = lerp(Over(Fluid(i, p, middle, entries, exits), result), half4(color, 1), rim);
+                    else result = Over(Items(i, p, entries, exits), result);
                 }
                 else if (shape == ARROW)
                 {
-                    // Brighter where a wave runs over it, if there is something in the pipes
-                    float wave = frac(number / 5 - _Time.y * 0.9);
-                    wave = i.state.y * pow(wave, 5);
-                    float cover = Cover(Chevron(p, 0.75, max(0.2, 0.8 / pixels)), pixels);
-                    result = half4(lerp(color, half3(1, 1, 1), 0.55 + 0.45 * wave), 1) * cover;
-                    result.rgb *= 0.7 + 0.15 * i.state.y + 0.5 * wave;
+                    // It stands still, because what is in the pipes moves. The dark edge keeps it readable on top of that.
+                    float d = Chevron(p, 0.75, max(0.2, 0.8 / pixels));
+                    float cover = Cover(d, pixels), outer = Cover(d - max(0.2, 0.9 / pixels), pixels);
+                    result = half4(lerp(color, half3(1, 1, 1), 0.7) * 0.85 * cover, max(cover, outer * 0.6));
+                    // Far away every other one is enough. number = its place along the way.
+                    if (frac(number / 2) > 0.25) result *= saturate((pixels / 0.24 - 14) / 4);
                 }
                 else if (shape == WIRE)
                 {

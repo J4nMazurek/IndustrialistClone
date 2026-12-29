@@ -7,17 +7,18 @@ public class BuildAnimator
 {
     private enum Phase { Off, Starting, Running, Stopping }
 
-    private const float OffDelay = 1.5f;     // seconds without work before it slows down, because steam comes in bursts
+    private const float OffDelay = 1.5f;     // seconds without work before it slows down or goes dark, because steam comes in bursts
     private const float Slowest = 0.35f; // speed of a wind turbine without any wind
     private const float LevelSpeed = 0.5f;   // how much of a battery's bar can change per second
     private const float DayTime = 8f;        // seconds a solar panel would take from sunrise to sunset
-    private const float Noon = 0.5f;
+    private const int DaySteps = 500;        // it follows the sun in small steps, and costs nothing in between
 
     private readonly Build build;
     private readonly BuildClips clips;
     private readonly Animator animator;
     private readonly PlayableGraph graph;
     private readonly AnimationPlayableOutput output;
+    private readonly BuildGlow glow;         // null if the clips already switch its lamps
 
     private AnimationClip clip;              // the one that shows now
     private AnimationClipPlayable playable;
@@ -29,17 +30,22 @@ public class BuildAnimator
     private float offTime = OffDelay;
     private float jobTime = 1f;   // seconds of the last recipe
 
+    // For the smoke and sparks
+    public bool IsWorking => offTime < OffDelay;
+    public float Speed => GetSpeed();
+    public float JobPart => clips.Cycle != null ? time : 0f;   // 0 to 1
+
     // Null if it has nothing to show yet, like the storage and depots
-    public static BuildAnimator Create(Build build, GameObject model)
+    public static BuildAnimator Create(Build build, GameObject model, DarkMaterials darkMaterials)
     {
         BuildClips clips = build.Definition.Clips;
         bool moves = clips.CanRun || clips.Day != null ||
             clips.Level != null && build.Definition.Power.Role == PowerRole.Battery ||
             clips.Cycle != null && (build.Definition.Recipes.Length > 0 || build.IsGenerator);
-        return moves ? new BuildAnimator(build, clips, model) : null;
+        return moves ? new BuildAnimator(build, clips, model, darkMaterials) : null;
     }
 
-    private BuildAnimator(Build build, BuildClips clips, GameObject model)
+    private BuildAnimator(Build build, BuildClips clips, GameObject model, DarkMaterials darkMaterials)
     {
         this.build = build;
         this.clips = clips;
@@ -49,6 +55,8 @@ public class BuildAnimator
         animator.cullingMode = AnimatorCullingMode.CullCompletely;
         graph = PlayableGraph.Create(model.name);
         output = AnimationPlayableOutput.Create(graph, "Model", animator);
+
+        if (!clips.CanRun && clips.Day == null && clips.Level == null) glow = new BuildGlow(model, darkMaterials);
 
         // Something that comes back with undo carries on where it was
         if (!clips.CanRun) time = clips.Level != null ? GetLevel() : build.ProductionProgress;
@@ -62,11 +70,21 @@ public class BuildAnimator
     // Call it every frame
     public void Update(float deltaTime, Weather weather)
     {
+        offTime = IsOn() ? 0f : offTime + deltaTime;
+        glow?.Set(offTime < OffDelay);
+
         if (clips.CanRun) UpdateRunning(deltaTime, weather);
-        else if (clips.Day != null) ShowPart(clips.Day, Mathf.MoveTowards(time, Noon, deltaTime / DayTime));
+        else if (clips.Day != null) ShowPart(clips.Day, Mathf.MoveTowards(time, GetSunPath(weather), deltaTime / DayTime));
         else if (clips.Level != null) ShowPart(clips.Level, Mathf.MoveTowards(time, GetLevel(), deltaTime * LevelSpeed));
         else if (build.ActiveRecipe == null && build.IsGenerator) UpdateCrank(deltaTime);
         else UpdateJob(deltaTime);
+    }
+
+    // Not all panels take a step in the same frame
+    private float GetSunPath(Weather weather)
+    {
+        float offset = build.InstanceID % 16 / 16f;
+        return Mathf.Clamp01((Mathf.Floor(weather.Clock.SunPath * DaySteps + offset) - offset) / DaySteps);
     }
 
     private float GetLevel() => build.Stored / build.Definition.Power.Capacity;
@@ -96,7 +114,6 @@ public class BuildAnimator
     // Start, Run and Stop only fit together at their ends, so it always finishes the one it's in
     private void UpdateRunning(float deltaTime, Weather weather)
     {
-        offTime = IsOn() ? 0f : offTime + deltaTime;
         bool isOn = offTime < OffDelay;
 
         if (phase == Phase.Off)

@@ -21,6 +21,8 @@ public class ResourceDefinition : ScriptableObject {
     public ResourceKind Kind;
     public ResourceGroup Group;
     public int MenuOrder;   // within its group
+    [Tooltip("What it looks like inside the pipes in the x-ray view. A bit brighter than the real thing.")]
+    public Color PipeColor = Color.white;
 
     [Header("Temperature in °C, only for fluids")]
     [Tooltip("What it is when it's made, unless the recipe says otherwise.")]
@@ -28,6 +30,7 @@ public class ResourceDefinition : ScriptableObject {
     [Tooltip("What it's called when it is hot, like Hot Water. Empty = the same name.")]
     public string HotName;
     public Sprite HotIcon;
+    public Color HotPipeColor = Color.white;
 
     public bool IsHot(float temperature) =>
         Kind == ResourceKind.Fluid && !string.IsNullOrEmpty(HotName) && temperature >= Heat.HotFrom;

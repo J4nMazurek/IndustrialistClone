@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f18b59504914ed4393cfd11ab0ce5f3, type: 3}
+  m_Name: Daylight
+  m_EditorClassIdentifier: Assembly-CSharp::DaylightDefinition
+  <SunDirection>k__BackingField: 300
+  <SunHeight>k__BackingField: 42
+  <SunColor>k__BackingField: {r: 1, g: 0.945, b: 0.86, a: 1}
+  <SunIntensity>k__BackingField: 2.2
+  <SkyLight>k__BackingField: {r: 0.6, g: 0.66, b: 0.75, a: 1}
+  <SideLight>k__BackingField: {r: 0.58, g: 0.6, b: 0.63, a: 1}
+  <GroundLight>k__BackingField: {r: 0.36, g: 0.34, b: 0.32, a: 1}
+  <Sky>k__BackingField: {fileID: 2100000, guid: 33d648b720ec996409eef63b3c5d4bc4, type: 2}
+  <FogStart>k__BackingField: 20
+  <FogEnd>k__BackingField: 400
+  <DayMinutes>k__BackingField: 20
+  <LowSunColor>k__BackingField: {r: 1, g: 0.62, b: 0.34, a: 1}
+  <LowSun>k__BackingField:
+    Horizon: {r: 0.78, g: 0.6, b: 0.5, a: 1}
+    Zenith: {r: 0.2, g: 0.27, b: 0.44, a: 1}
+    Cloud: {r: 0.95, g: 0.68, b: 0.52, a: 1}
+    CloudShade: {r: 0.42, g: 0.38, b: 0.46, a: 1}
+    SkyLight: {r: 0.58, g: 0.57, b: 0.65, a: 1}
+    SideLight: {r: 0.57, g: 0.53, b: 0.55, a: 1}
+    GroundLight: {r: 0.34, g: 0.31, b: 0.3, a: 1}
+  <MoonColor>k__BackingField: {r: 0.72, g: 0.83, b: 1, a: 1}
+  <MoonIntensity>k__BackingField: 0.5
+  <MoonHeight>k__BackingField: 50
+  <Night>k__BackingField:
+    Horizon: {r: 0.19, g: 0.225, b: 0.29, a: 1}
+    Zenith: {r: 0.04, g: 0.06, b: 0.12, a: 1}
+    Cloud: {r: 0.26, g: 0.3, b: 0.39, a: 1}
+    CloudShade: {r: 0.12, g: 0.145, b: 0.2, a: 1}
+    SkyLight: {r: 0.33, g: 0.37, b: 0.46, a: 1}
+    SideLight: {r: 0.32, g: 0.35, b: 0.42, a: 1}
+    GroundLight: {r: 0.2, g: 0.21, b: 0.24, a: 1}
+  <Overcast>k__BackingField: {r: 0.97, g: 1, b: 1.05, a: 1}
+  <StormBrightness>k__BackingField: 0.5
+  <StormSight>k__BackingField: 0.5
+  <Rain>k__BackingField: {fileID: 2100000, guid: 729848aab7f649b9bd55532c57061d9d, type: 2}
+  <WetGround>k__BackingField: {fileID: 2100000, guid: a37fa2df727f41d1b027e5fd5dd153ca, type: 2}
