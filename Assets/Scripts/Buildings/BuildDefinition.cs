@@ -42,6 +42,9 @@ public class BuildDefinition : ScriptableObject
     [field: SerializeField]
     public PowerDefinition Power { get; private set; } = new();
 
+    [field: SerializeField]
+    public BuildClips Clips { get; private set; } = new();
+
     public string Title => string.IsNullOrWhiteSpace(DisplayName) ? name : DisplayName;
 
     public Vector2Int GetSize(int rotation) => rotation % 2 == 0

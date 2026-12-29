@@ -5,7 +5,8 @@ using UnityEngine;
 // Tools > Fill Build Menu
 // Lists every BuildDefinition in the BuildRegistry, which is what the build menu and the recipe book show,
 // and gives the ones without an icon the picture with the same name. It also reads where wires go from the
-// Node_Power_01, Node_Power_02... in the prefab. Everything else is set on the definition itself.
+// Node_Power_01, Node_Power_02... in the prefab, and which animations the model has. Everything else is set on
+// the definition itself.
 public static class BuildMenuFiller
 {
     private const string IconFolder = "Assets/Textures/Build Icons";
@@ -27,6 +28,7 @@ public static class BuildMenuFiller
         foreach (BuildDefinition definition in registry.Definitions)
         {
             FillWirePoints(definition);
+            FillClips(definition);
             if (definition.Icon != null) continue;
 
             Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>($"{IconFolder}/{definition.name}.png");
@@ -43,6 +45,24 @@ public static class BuildMenuFiller
 
         AssetDatabase.SaveAssets();
         Debug.Log($"The build menu has {registry.Count} buildings.", registry);
+    }
+
+    // CoalDrill_Cycle goes in Cycle, and so on
+    private static void FillClips(BuildDefinition definition)
+    {
+        if (definition.Prefab == null) return;
+
+        GameObject model = PrefabUtility.GetCorrespondingObjectFromOriginalSource(definition.Prefab);
+        SerializedObject target = new(definition);
+        foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(model)))
+        {
+            // Unity also keeps hidden __preview__ copies in there, which stop after a second
+            if (asset is not AnimationClip || asset.name.StartsWith("__")) continue;
+            string part = asset.name.Substring(asset.name.LastIndexOf('_') + 1);
+            SerializedProperty clip = target.FindProperty($"<{nameof(BuildDefinition.Clips)}>k__BackingField.{part}");
+            if (clip != null) clip.objectReferenceValue = asset;
+        }
+        target.ApplyModifiedProperties();
     }
 
     // Only changes the positions. New points start at the voltage of the first one.

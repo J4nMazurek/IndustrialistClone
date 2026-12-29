@@ -16,6 +16,7 @@ public class WorldController : MonoBehaviour
     private readonly Dictionary<Transform, int> modelIDs = new();   // model root to instance ID
     private readonly Dictionary<int, PipePiece> pipePieces = new();   // what each pipe currently shows
     private readonly HashSet<Vector2Int> changedPipes = new();        // cells that may need another model
+    private readonly Dictionary<int, BuildAnimator> animators = new();
     private NoPowerSigns noPowerSigns;
 
     private void Awake()
@@ -30,6 +31,12 @@ public class WorldController : MonoBehaviour
         tickTimer = Mathf.Min(tickTimer + Time.deltaTime, TickTime * MaxTicks);
         for (; tickTimer >= TickTime; tickTimer -= TickTime) world.Tick(TickTime);
         noPowerSigns.Update(world, models);
+        foreach (BuildAnimator animator in animators.Values) animator.Update(Time.deltaTime, world.Weather);
+    }
+
+    private void OnDestroy()
+    {
+        foreach (BuildAnimator animator in animators.Values) animator.Destroy();
     }
 
     public bool CanPlace(BuildDefinition definition, int rotation, Vector2Int position)
@@ -108,6 +115,7 @@ public class WorldController : MonoBehaviour
     {
         if (!world.Remove(build.InstanceID)) return;
         noPowerSigns.Remove(build.InstanceID);
+        if (animators.Remove(build.InstanceID, out BuildAnimator animator)) animator.Destroy();
         DestroyModel(build.InstanceID);
         MarkPipesAround(build);
     }
@@ -286,8 +294,15 @@ public class WorldController : MonoBehaviour
     private void SpawnModel(Build build)
     {
         Pose pose = GetBuildPose(build.Definition, build.Rotation, build.Position);
-        GameObject model = Instantiate(build.Definition.Prefab, pose.position, pose.rotation);
+        // The animations also set the position of the model itself, so its place on the grid is on a parent
+        GameObject model = new(build.Definition.name);
+        model.transform.SetPositionAndRotation(pose.position, pose.rotation);
+        GameObject moving = Instantiate(build.Definition.Prefab, model.transform);
+        moving.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
         models.Add(build.InstanceID, model);
         modelIDs.Add(model.transform, build.InstanceID);
+
+        BuildAnimator animator = BuildAnimator.Create(build, moving);
+        if (animator != null) animators.Add(build.InstanceID, animator);
     }
 }
