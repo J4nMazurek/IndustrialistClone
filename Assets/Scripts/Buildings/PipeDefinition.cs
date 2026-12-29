@@ -99,8 +99,10 @@ public class PipeDefinition : ScriptableObject
     [Tooltip("All four sides")] public Shape Junction;
 
     // connections: sides joined to another pipe. ports: sides with a machine's port in front of them.
-    public PipePiece GetPiece(PipeSides connections, PipeSides ports)
+    // thinner: joined sides where the other pipe is thinner. An open end would leave a hole there.
+    public PipePiece GetPiece(PipeSides connections, PipeSides ports, PipeSides thinner)
     {
+        ports |= thinner;
         PipeSides sides = connections | ports;
 
         // A pipe always has at least two ends. Loose ones get a port plate.
@@ -138,9 +140,9 @@ public class PipeDefinition : ScriptableObject
                 if (Turned(open) != sides) continue;
 
                 // Not every mix of ports exists as a model. A plate against another pipe looks
-                // worse than an open end against a machine, so it costs more.
+                // worse than an open end against a machine, so it costs more. A hole is the worst.
                 PipeSides plates = Turned(modelPorts);
-                int cost = (plates & ~ports).Count() * 2 + (ports & ~plates).Count();
+                int cost = (plates & ~ports).Count() * 2 + (ports & ~plates).Count() + (thinner & ~plates).Count() * 10;
                 if (cost >= bestCost) continue;
 
                 bestCost = cost;

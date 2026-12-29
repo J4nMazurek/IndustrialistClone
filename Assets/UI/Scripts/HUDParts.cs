@@ -46,6 +46,36 @@ public static class HUDParts
     public static string Degrees(float temperature) =>
         temperature.ToString("0", CultureInfo.InvariantCulture) + " °C";
 
+    // From kW to "40 kW" or "1.5 MW", and from kJ to "12 MJ"
+    public static string Power(float kilowatts) => Scale(kilowatts, "kW", "MW");
+    public static string Energy(float kilojoules) => Scale(kilojoules, "kJ", "MJ");
+
+    private static string Scale(float value, string small, string big)
+    {
+        if (Mathf.Abs(value) >= 999.5f)
+            return (value / 1000f).ToString("0.#", CultureInfo.InvariantCulture) + " " + big;
+        return value.ToString("0", CultureInfo.InvariantCulture) + " " + small;
+    }
+
+    // What a building does with power in one line. Null if it does nothing with it.
+    public static string DescribePower(PowerDefinition power) => power.Role switch
+    {
+        PowerRole.User when power.Power > 0f => $"uses {Power(power.Power)}",
+        PowerRole.Generator when power.Source is PowerSource.Sun or PowerSource.Wind =>
+            $"makes up to {Power(power.Power)}",
+        PowerRole.Generator => $"makes {Power(power.Power)}",
+        PowerRole.Battery => $"stores {Energy(power.Stores)}, gives {Power(power.Power)}",
+        PowerRole.Pole => $"carries {Power(power.Power)}, reaches {power.Range:0} m" +
+            (!power.HasHigh ? "" : power.HasNormal ? ", joins high voltage to the rest" : ", needs a Substation"),
+        _ => null
+    };
+
+    // What the wires of a building can go to
+    public static string DescribeWires(PowerDefinition power) =>
+        !power.HasHigh ? "Connects to everything except high voltage"
+        : power.HasNormal ? "Joins high voltage to everything else"
+        : "Connects to high voltage poles and Substations";
+
     public static bool Matches(string name, string query) =>
         name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
 

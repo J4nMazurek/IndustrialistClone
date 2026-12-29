@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // What a machine is doing, or why it isn't
-public enum BuildStatus { NoRecipe, Working, Ready, MissingInput, TooCold, TooHot, OutputFull }
+public enum BuildStatus { NoRecipe, Working, Ready, MissingInput, TooCold, TooHot, OutputFull, NoPower }
+
+// New = it never had power yet, Lost = it ran and then didn't get enough anymore
+public enum PowerState { New, On, Lost }
 
 public class Build
 {
@@ -25,14 +28,39 @@ public class Build
     public bool IsWorking { get; private set; }
     public float ProductionProgress { get; private set; }   // 0 to 1
 
+    public List<Wire> Wires { get; } = new();
+    public bool HasPower { get; set; }       // set by the PowerGrid before every step
+    public PowerState PowerState { get; set; }   // kept here, so it survives when the wires change
+    public float PowerLeft { get; set; }     // kW there was for a machine that didn't get enough
+    public float Stored { get; set; }        // kJ, in generators and batteries
+    public float PowerFlow { get; set; }     // kW that goes into a battery, negative = out of it
+    public float PowerPassed { get; set; }   // kW that goes through to other buildings, for every building
+    public bool IsFull { get; set; }         // passes on as much as it can, so others may get too little
+    public bool HasSource { get; set; }      // joined to a generator or battery by wires
+    public Build BlockedBy { get; set; }     // the full building that keeps power from getting here, or null
+    public float PowerMade { get; private set; }   // kW, over the last second if it runs on a recipe
+    public float PowerSteady { get; private set; }  // kW it can be counted on for, over the last two seconds
+    public float PowerLost { get; private set; }   // kW nobody could use or store, over the last second
+
+    public bool IsGenerator => Definition.Power.Role == PowerRole.Generator;
+    public bool NeedsPower => Definition.Power.Role == PowerRole.User && Definition.Power.Power > 0f;
+    public bool WantsPower => NeedsPower && GetStatus(out _) is BuildStatus.Working or BuildStatus.Ready or BuildStatus.NoPower;
+
     // True for pumps, drills and so on
     public bool TakesFromGround => ActiveRecipe != null && ActiveRecipe.Inputs.Length == 0;
+
+    private const int StepsPerSecond = 10;   // see WorldController
 
     private readonly int[] inputNodes;
     private readonly int[] outputNodes;
     private float[] takenTemperatures = Array.Empty<float>();   // of the inputs that are being worked on
     private bool picksRecipe;       // takes the recipe that fits what arrives
     private float passProgress;     // 0 to 1, see PassOn
+    private readonly List<Vector3>[] wirePoints = new List<Vector3>[3];   // by Voltage
+    private readonly Vector3?[] wireCenters = new Vector3?[3];
+    private float crankTime;        // seconds a hand crank keeps turning
+    private readonly float[] lastMade, lastLost;   // kW in each of the last steps, only for generators
+    private int lastStep;
 
     public Build(int instanceID, BuildDefinition definition, Vector2Int position, int rotation = 0)
     {
@@ -44,6 +72,12 @@ public class Build
         Nodes = new NodeState[definition.Nodes.Length];
         for (int i = 0; i < Nodes.Length; i++)
             Nodes[i] = new NodeState();
+
+        if (IsGenerator)
+        {
+            lastMade = new float[StepsPerSecond * 2];
+            lastLost = new float[StepsPerSecond * 2];
+        }
 
         inputNodes = FindNodes(NodeDirection.Input);
         outputNodes = FindNodes(NodeDirection.Output);
@@ -61,6 +95,13 @@ public class Build
     // The building's own cell behind that node
     public Vector2Int GetNodeCell(int nodeIndex) =>
         ToWorldCell(Definition.Nodes[nodeIndex].GetCell(Definition.Size));
+
+    // Buildings don't move, so this only has to be worked out once
+    public IReadOnlyList<Vector3> GetWirePoints(Voltage voltage) =>
+        wirePoints[(int)voltage] ??= Definition.GetWirePoints(voltage, Rotation, Position);
+
+    public Vector3 GetWireCenter(Voltage voltage) =>
+        wireCenters[(int)voltage] ??= Wire.GetCenter(GetWirePoints(voltage));
 
     private Vector2Int ToWorldCell(Vector2Int cell)
     {
@@ -87,19 +128,68 @@ public class Build
             node.Clear();
     }
 
-    public void Tick(float deltaTime)
+    public void Tick(float deltaTime, Weather weather = null)
+    {
+        bool worked = Work(deltaTime);
+        if (IsGenerator) MakePower(deltaTime, worked, weather);
+    }
+
+    // Keeps a hand crank turning. Call it every frame.
+    public void Crank() => crankTime = 0.3f;
+
+    // Generators never switch off. What doesn't fit in them anymore is lost.
+    private void MakePower(float deltaTime, bool worked, Weather weather)
+    {
+        PowerDefinition power = Definition.Power;
+        float strength = power.Source switch
+        {
+            PowerSource.Sun => weather?.Sun ?? 1f,
+            PowerSource.Wind => weather?.Wind ?? 1f,
+            PowerSource.Hand => crankTime > 0f ? 1f : 0f,
+            _ => worked ? 1f : 0f
+        };
+        crankTime -= deltaTime;
+
+        float made = power.Power * strength;
+        float lost = Mathf.Max(0f, Stored + made * deltaTime - power.Capacity);
+        Stored += made * deltaTime - lost;
+
+        lastStep = (lastStep + 1) % lastMade.Length;
+        lastMade[lastStep] = made;
+        lastLost[lastStep] = lost / deltaTime;
+        bool isBursty = power.Source == PowerSource.Recipe;   // steam doesn't arrive evenly
+        PowerMade = isBursty ? GetAverage(lastMade, StepsPerSecond) : made;
+        PowerSteady = isBursty ? GetAverage(lastMade, lastMade.Length) : made;
+        PowerLost = GetAverage(lastLost, StepsPerSecond);
+    }
+
+    private float GetAverage(float[] steps, int count)
+    {
+        float sum = 0f;
+        for (int i = 0; i < count; i++) sum += steps[(lastStep - i + steps.Length) % steps.Length];
+        return sum / count;
+    }
+
+    // True if the machine ran
+    private bool Work(float deltaTime)
     {
         if (ActiveRecipe == null)
-            return;
+            return false;
+
+        BuildStatus status = GetStatus(out int slot);
+        if (status == BuildStatus.NoPower)   // carries on where it was once there is power
+        {
+            CoolDown(deltaTime);
+            return false;
+        }
 
         if (!IsWorking)
         {
-            BuildStatus status = GetStatus(out int slot);
             if (status != BuildStatus.Ready)
             {
                 CoolDown(deltaTime);
                 if (status == BuildStatus.TooCold) PassOn(slot, deltaTime);
-                return;
+                return false;
             }
 
             TakeInputs();
@@ -109,11 +199,12 @@ public class Build
         ProductionProgress += deltaTime / ActiveRecipe.Duration;
 
         if (ProductionProgress < 0.9999f)   // many small steps don't add up to exactly 1
-            return;
+            return true;
 
         AddOutputs();
         IsWorking = false;
         ProductionProgress = 0f;
+        return true;
     }
 
     // slot is the input or output of the recipe that holds the machine up
@@ -121,7 +212,7 @@ public class Build
     {
         slot = 0;
         if (ActiveRecipe == null) return BuildStatus.NoRecipe;
-        if (IsWorking) return BuildStatus.Working;
+        if (IsWorking) return NeedsPower && !HasPower ? BuildStatus.NoPower : BuildStatus.Working;
 
         // Temperature first, so a fluid that is too cold can move on while something else is missing
         for (slot = 0; slot < ActiveRecipe.Inputs.Length; slot++)
@@ -141,7 +232,7 @@ public class Build
             if (!HasRoom(slot, ActiveRecipe.Outputs[slot].Amount)) return BuildStatus.OutputFull;
 
         slot = 0;
-        return BuildStatus.Ready;
+        return NeedsPower && !HasPower ? BuildStatus.NoPower : BuildStatus.Ready;
     }
 
     public NodeState GetInput(int slot) => Nodes[inputNodes[slot]];

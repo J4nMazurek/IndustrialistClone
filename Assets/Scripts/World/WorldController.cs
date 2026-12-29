@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -5,6 +6,7 @@ public class WorldController : MonoBehaviour
 {
     public World world;
     public BuildRegistry buildRegistry;
+    public History History { get; } = new();   // for undo
 
     private const float TickTime = 0.1f;   // seconds between two steps of the machines and pipes
     private const int MaxTicks = 5;        // per frame, so a hitch doesn't cause the next one
@@ -13,17 +15,21 @@ public class WorldController : MonoBehaviour
     private readonly Dictionary<int, GameObject> models = new();
     private readonly Dictionary<Transform, int> modelIDs = new();   // model root to instance ID
     private readonly Dictionary<int, PipePiece> pipePieces = new();   // what each pipe currently shows
+    private readonly HashSet<Vector2Int> changedPipes = new();        // cells that may need another model
+    private NoPowerSigns noPowerSigns;
 
     private void Awake()
     {
         buildRegistry.Initialize();
         world = new World();
+        noPowerSigns = new NoPowerSigns(buildRegistry.NoPowerSign);
     }
 
     private void Update()
     {
         tickTimer = Mathf.Min(tickTimer + Time.deltaTime, TickTime * MaxTicks);
         for (; tickTimer >= TickTime; tickTimer -= TickTime) world.Tick(TickTime);
+        noPowerSigns.Update(world, models);
     }
 
     public bool CanPlace(BuildDefinition definition, int rotation, Vector2Int position)
@@ -33,6 +39,7 @@ public class WorldController : MonoBehaviour
         return true;
     }
 
+    // Every change below goes into the history. Take and Put are the same changes without that.
     public bool TryPlace(BuildDefinition definition, int rotation, Vector2Int position, out Build build)
     {
         if (!world.TryPlace(definition, rotation, position, out build))
@@ -40,33 +47,105 @@ public class WorldController : MonoBehaviour
 
         SpawnModel(build);
         UpdatePipesAround(build);
+        Build placed = build;
+        Record(HistoryThing.Build, 1, 0, () => Take(placed), () => Put(placed));
         return true;
     }
 
+    // Removes a building with its wires, a pipe or a wire
     public bool Remove(int instanceID)
     {
-        world.BuildInstances.TryGetValue(instanceID, out Build build);
-        world.Pipes.TryGetValue(instanceID, out Pipe pipe);
-
-        if (!world.Remove(instanceID) && !world.RemovePipe(instanceID))
-            return false;
-
-        if (build != null) UpdatePipesAround(build);
-        if (pipe != null)
+        if (world.Wires.TryGetValue(instanceID, out Wire wire))
         {
-            pipePieces.Remove(instanceID);
-            foreach (PipeSides side in PipeSidesExtensions.Each)
-                UpdatePipeModel(pipe.Position + side.Offset());
+            Take(wire);
+            Record(HistoryThing.Wire, 0, 1, () => Put(wire), () => Take(wire));
         }
-
-        if (models.Remove(instanceID, out GameObject model))
+        else if (world.Pipes.TryGetValue(instanceID, out Pipe pipe))
         {
-            modelIDs.Remove(model.transform);
-            Destroy(model);
+            Take(pipe);
+            Record(HistoryThing.Pipe, 0, 1, () => Put(pipe), () => Take(pipe));
         }
+        else if (world.BuildInstances.TryGetValue(instanceID, out Build build))
+        {
+            foreach (Wire attached in build.Wires.ToArray()) Remove(attached.InstanceID);
+            Take(build);
+            Record(HistoryThing.Build, 0, 1, () => Put(build), () => Take(build));
+        }
+        else return false;
 
+        UpdateChangedPipes();
         return true;
     }
+
+    // Hangs a wire between two buildings
+    public bool TryConnect(Build a, Build b)
+    {
+        if (!world.TryConnect(a, b, out Wire wire)) return false;
+        SpawnModel(wire);
+        Record(HistoryThing.Wire, 1, 0, () => Take(wire), () => Put(wire));
+        return true;
+    }
+
+    // Both return what happened, for the player. Null if there was nothing to do.
+    public string Undo()
+    {
+        string result = History.Undo();
+        UpdateChangedPipes();
+        return result;
+    }
+
+    public string Redo()
+    {
+        string result = History.Redo();
+        UpdateChangedPipes();
+        return result;
+    }
+
+    private void Record(HistoryThing thing, int placed, int removed, Action undo, Action redo) =>
+        History.Add(Time.frameCount, thing, placed, removed, undo, redo);
+
+    private void Take(Build build)
+    {
+        if (!world.Remove(build.InstanceID)) return;
+        noPowerSigns.Remove(build.InstanceID);
+        DestroyModel(build.InstanceID);
+        MarkPipesAround(build);
+    }
+
+    private void Take(Pipe pipe)
+    {
+        if (!world.RemovePipe(pipe.InstanceID)) return;
+        pipePieces.Remove(pipe.InstanceID);
+        DestroyModel(pipe.InstanceID);
+        MarkPipesAround(pipe);
+    }
+
+    private void Take(Wire wire)
+    {
+        if (world.RemoveWire(wire.InstanceID) && models.Remove(wire.InstanceID, out GameObject model))
+            WireModels.Destroy(model);
+    }
+
+    private void Put(Build build)
+    {
+        if (!world.Restore(build)) return;
+        SpawnModel(build);
+        MarkPipesAround(build);
+    }
+
+    private void Put(Pipe pipe)
+    {
+        if (!world.Restore(pipe)) return;
+        changedPipes.Add(pipe.Position);
+        MarkPipesAround(pipe);
+    }
+
+    private void Put(Wire wire)
+    {
+        if (world.Restore(wire)) SpawnModel(wire);
+    }
+
+    public bool TryGetModel(int instanceID, out GameObject model) => models.TryGetValue(instanceID, out model);
 
     // Finds the build a raycast hit. Falls back to the grid cell when the ray slips past the colliders.
     public bool TryGetBuild(RaycastHit hit, out int instanceID, out GameObject model)
@@ -97,16 +176,73 @@ public class WorldController : MonoBehaviour
     // Places a line that World.PlanPipes accepted
     public void PlacePipes(Dictionary<Vector2Int, PlannedPipe> plan)
     {
-        world.PlacePipes(plan);
+        // What was in each cell, without a definition if there was no pipe yet
+        List<(Vector2Int cell, PlannedPipe before)> old = new();
         foreach (Vector2Int cell in plan.Keys)
-            UpdatePipeModel(cell);
+            old.Add((cell, world.TryGetPipe(cell, out Pipe pipe)
+                ? new PlannedPipe(pipe.Definition, pipe.Connections) : default));
+
+        world.PlacePipes(plan);
+
+        List<(Pipe pipe, PlannedPipe before, PlannedPipe after)> changes = new();
+        int added = 0;
+        foreach ((Vector2Int cell, PlannedPipe before) in old)
+        {
+            world.TryGetPipe(cell, out Pipe pipe);
+            changes.Add((pipe, before, plan[cell]));
+            if (before.Definition == null) added++;
+            MarkPipesAround(pipe);   // they may have to close an end against a thinner pipe
+            changedPipes.Add(cell);
+        }
+        UpdateChangedPipes();
+        Record(HistoryThing.Pipe, added, 0, () => TakeBack(changes), () => PlaceAgain(changes));
+    }
+
+    private void TakeBack(List<(Pipe pipe, PlannedPipe before, PlannedPipe after)> changes)
+    {
+        foreach ((Pipe pipe, PlannedPipe before, _) in changes)
+        {
+            if (before.Definition == null) Take(pipe);
+            else world.SetPipe(pipe, before);
+            MarkPipesAround(pipe);
+            changedPipes.Add(pipe.Position);
+        }
+    }
+
+    private void PlaceAgain(List<(Pipe pipe, PlannedPipe before, PlannedPipe after)> changes)
+    {
+        foreach ((Pipe pipe, PlannedPipe before, _) in changes)
+            if (before.Definition == null) Put(pipe);
+        foreach ((Pipe pipe, _, PlannedPipe after) in changes)
+        {
+            world.SetPipe(pipe, after);
+            MarkPipesAround(pipe);
+            changedPipes.Add(pipe.Position);
+        }
     }
 
     // Pipes put a port plate where a machine's port faces them
     private void UpdatePipesAround(Build build)
     {
-        for (int i = 0; i < build.Nodes.Length; i++)
-            UpdatePipeModel(build.GetPipeCell(i));
+        MarkPipesAround(build);
+        UpdateChangedPipes();
+    }
+
+    private void MarkPipesAround(Build build)
+    {
+        for (int i = 0; i < build.Nodes.Length; i++) changedPipes.Add(build.GetPipeCell(i));
+    }
+
+    private void MarkPipesAround(Pipe pipe)
+    {
+        foreach (PipeSides side in PipeSidesExtensions.Each) changedPipes.Add(pipe.Position + side.Offset());
+    }
+
+    // At the end of a step, so a pipe doesn't get a new model for every neighbour that changes
+    private void UpdateChangedPipes()
+    {
+        foreach (Vector2Int cell in changedPipes) UpdatePipeModel(cell);
+        changedPipes.Clear();
     }
 
     // Swaps the model if the connections or the tier of this cell now need another one
@@ -114,7 +250,8 @@ public class WorldController : MonoBehaviour
     {
         if (!world.TryGetPipe(cell, out Pipe pipe)) return;
 
-        PipePiece piece = pipe.Definition.GetPiece(pipe.Connections, world.GetPortSides(cell, pipe.Kind));
+        PipePiece piece = pipe.Definition.GetPiece(pipe.Connections, world.GetPortSides(cell, pipe.Kind),
+            world.GetThinnerSides(cell, pipe.Definition, pipe.Connections));
         if (pipePieces.TryGetValue(pipe.InstanceID, out PipePiece shown) && shown.Same(piece)) return;
         pipePieces[pipe.InstanceID] = piece;
 
@@ -135,6 +272,16 @@ public class WorldController : MonoBehaviour
         GameObject model = Instantiate(piece.Model, pose.position, pose.rotation, root.transform);
         model.transform.localScale = piece.Scale;
     }
+
+    private void DestroyModel(int instanceID)
+    {
+        if (!models.Remove(instanceID, out GameObject model)) return;
+        modelIDs.Remove(model.transform);
+        Destroy(model);
+    }
+
+    private void SpawnModel(Wire wire) =>
+        models.Add(wire.InstanceID, WireModels.Create(wire, buildRegistry.WireMaterial));
 
     private void SpawnModel(Build build)
     {

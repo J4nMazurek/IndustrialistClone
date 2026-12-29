@@ -183,10 +183,13 @@ public class RecipeBookView
         foreach (ResourceAmount output in entry.Recipe.Outputs) outputs.Add(CreateAmount(output, entry.Recipe, subject, true));
         if (inputs.childCount == 0) inputs.Add(Text("From the ground", "nothing"));
         if (outputs.childCount == 0)
-            outputs.Add(Text(entry.Machine.Category == BuildCategory.Power ? "Power" : "Nothing", "nothing"));
+            outputs.Add(Text(entry.Machine.Power.Role == PowerRole.Generator
+                ? Power(entry.Machine.Power.Power) : "Nothing", "nothing"));
 
         Button machine = Press("machine", () => Follow(entry.Machine), Picture(entry.Machine.Icon, "machine-icon"),
             Name(entry.Machine.Title, "machine-name"), Text(Number(entry.Recipe.Duration) + " s", "machine-time"));
+        if (entry.Machine.Power.Role == PowerRole.User && entry.Machine.Power.Power > 0f)
+            machine.Add(Text(Power(entry.Machine.Power.Power), "machine-power"));
         machine.generateVisualContent += DrawArrow;
 
         bool isPinned = pins.Contains(entry);

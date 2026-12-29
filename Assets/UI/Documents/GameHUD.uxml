@@ -5,6 +5,36 @@
             <ui:Label name="view-key" text="Tab" picking-mode="Ignore"/>
             <ui:Label name="view-label" text="Construction mode" picking-mode="Ignore"/>
         </ui:VisualElement>
+        <ui:Button name="xray-sign">
+            <ui:VisualElement name="xray-head" picking-mode="Ignore">
+                <ui:Label name="xray-key" text="X" picking-mode="Ignore"/>
+                <ui:Label name="xray-label" text="Hide x-ray" picking-mode="Ignore"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="xray-legend" picking-mode="Ignore">
+                <ui:VisualElement class="legend-line" picking-mode="Ignore">
+                    <ui:VisualElement class="legend-icon legend-input" picking-mode="Ignore"/>
+                    <ui:Label text="Input" picking-mode="Ignore"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="legend-line" picking-mode="Ignore">
+                    <ui:VisualElement class="legend-icon legend-output" picking-mode="Ignore"/>
+                    <ui:Label text="Output" picking-mode="Ignore"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="legend-line" picking-mode="Ignore">
+                    <ui:VisualElement class="legend-icon legend-power" picking-mode="Ignore"/>
+                    <ui:Label text="Power" picking-mode="Ignore"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:Button>
+        <ui:VisualElement name="undo-signs" picking-mode="Ignore">
+            <ui:Button name="undo-sign" class="undo">
+                <ui:Label class="undo-key" text="Ctrl Z" picking-mode="Ignore"/>
+                <ui:Label class="undo-label" text="Undo" picking-mode="Ignore"/>
+            </ui:Button>
+            <ui:Button name="redo-sign" class="undo">
+                <ui:Label class="undo-key" text="Ctrl Y" picking-mode="Ignore"/>
+                <ui:Label class="undo-label" text="Redo" picking-mode="Ignore"/>
+            </ui:Button>
+        </ui:VisualElement>
         <ui:VisualElement name="pins" picking-mode="Ignore"/>
         <ui:VisualElement name="build-menu" class="panel">
             <ui:VisualElement name="categories">
@@ -89,6 +119,11 @@
                     <ui:VisualElement class="mode-icon" picking-mode="Ignore"/>
                     <ui:Label text="Delete" class="mode-name" picking-mode="Ignore"/>
                     <ui:Label text="4" class="mode-key" picking-mode="Ignore"/>
+                </ui:Button>
+                <ui:Button name="copy-button" class="mode-button">
+                    <ui:VisualElement class="mode-icon" picking-mode="Ignore"/>
+                    <ui:Label text="Copy" class="mode-name" picking-mode="Ignore"/>
+                    <ui:Label text="Ctrl C" class="mode-key" picking-mode="Ignore"/>
                 </ui:Button>
                 <ui:Button name="recipes-button" class="mode-button">
                     <ui:VisualElement class="mode-icon" picking-mode="Ignore"/>

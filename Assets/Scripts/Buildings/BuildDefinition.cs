@@ -39,11 +39,27 @@ public class BuildDefinition : ScriptableObject
     [field: SerializeField]
     public RecipeDefinition[] Recipes;
 
+    [field: SerializeField]
+    public PowerDefinition Power { get; private set; } = new();
+
     public string Title => string.IsNullOrWhiteSpace(DisplayName) ? name : DisplayName;
 
     public Vector2Int GetSize(int rotation) => rotation % 2 == 0
     ? Size
     : new Vector2Int(Size.y, Size.x);
+
+    // World positions of the wire points with this voltage. Also for a building that isn't placed yet.
+    public List<Vector3> GetWirePoints(Voltage voltage, int rotation, Vector2Int position)
+    {
+        Vector2Int size = GetSize(rotation);
+        Vector3 middle = new(position.x + size.x * 0.5f, 0f, position.y + size.y * 0.5f);
+        Quaternion turn = Quaternion.Euler(0f, rotation * 90f, 0f);
+
+        List<Vector3> points = new();
+        foreach (WirePoint point in Power.Points)
+            if (point.Voltage == voltage) points.Add(middle + turn * point.Position);
+        return points;
+    }
 
     public int ID { get; internal set; }
 }

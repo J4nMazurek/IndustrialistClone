@@ -1,10 +1,12 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.UIElements;
 using Cursor = UnityEngine.Cursor;
 
-public enum ConstructionMode { None, Build, Wiring, Piping, Delete }
+// Copy, Paste and Move are one tool: Paste starts with the last copy, Move takes the originals away
+public enum ConstructionMode { None, Build, Wiring, Piping, Delete, Copy, Paste, Move }
 
 // Owns the construction mode and the input, and shows the signs, the build menu and the recipe book.
 // The recipe book is not a mode: it opens in both views, on top of whatever is going on.
@@ -26,39 +28,45 @@ public class GameHUD : MonoBehaviour
         (CurrentMode == ConstructionMode.Build && SelectedBuild != null));
 
     private PanelRenderer panel;
-    private VisualElement hud, toolbar, pipeBar, status, viewSign;
-    private Button build, wiring, piping, delete, recipes, tier1, tier2, itemPipe, fluidPipe;
-    private Label statusName, statusHint, viewKey, viewLabel;
+    private VisualElement hud, toolbar, pipeBar, status, viewSign, xrayLegend, undoSigns;
+    private Button build, wiring, piping, delete, copy, recipes, tier1, tier2, itemPipe, fluidPipe, xraySign, undo, redo;
+    private Label statusName, statusHint, viewKey, viewLabel, xrayLabel;
     private HUDPanel menuPanel, bookPanel;
     private BuildMenuView menu;
     private RecipeBookView book;
     private InspectView inspect;
 
     private InputActionMap playerMap;
-    private InputAction buildKey, pipeKey, deleteKey, recipeKey, cancelKey;
+    private InputAction buildKey, pipeKey, deleteKey, recipeKey, cancelKey, wireKey;
     private readonly System.Collections.Generic.List<InputAction> enabledHere = new();
     private int version = -1, lastChange = -1;
     private bool initialized;
     private bool wasTopDown;
+    private string shownHint;
+    private string notice = "";      // what undo just did, shown in the status sign for a moment
+    private float noticeEnd;
+    private bool showsNotice, couldUndo, couldRedo;
 
     private void Awake()
     {
         panel = GetComponent<PanelRenderer>();
         panel.RegisterUIReloadCallback(Bind);
         playerMap = playerInput.actions.FindActionMap("Player", true);
+        buildingSystem.Finished += Cancel;
     }
 
     private void Start()
     {
         InputActionAsset actions = playerInput.actions;
         buildKey = actions.FindAction("Construction/BuildMode");
+        wireKey = actions.FindAction("Construction/WiringMode");
         pipeKey = actions.FindAction("Construction/PipingMode");
         deleteKey = actions.FindAction("Construction/DeleteMode");
         recipeKey = actions.FindAction("UI/RecipeBook");
         cancelKey = actions.FindAction("UI/Cancel");
-        if (buildKey == null || pipeKey == null || deleteKey == null || recipeKey == null || cancelKey == null)
+        if (buildKey == null || wireKey == null || pipeKey == null || deleteKey == null || recipeKey == null || cancelKey == null)
         {
-            Debug.LogError("Check the BuildMode, PipingMode, DeleteMode, RecipeBook and Cancel actions.", this);
+            Debug.LogError("Check the BuildMode, WiringMode, PipingMode, DeleteMode, RecipeBook and Cancel actions.", this);
             enabled = false;
             return;
         }
@@ -76,7 +84,7 @@ public class GameHUD : MonoBehaviour
     private void EnableShortcuts()
     {
         enabledHere.Clear();
-        foreach (InputAction key in new[] { buildKey, pipeKey, deleteKey, recipeKey, cancelKey })
+        foreach (InputAction key in new[] { buildKey, wireKey, pipeKey, deleteKey, recipeKey, cancelKey })
         {
             if (key.enabled) continue;
             key.Enable();
@@ -94,17 +102,25 @@ public class GameHUD : MonoBehaviour
         status = root.Q("status");
         statusName = root.Q<Label>("status-name");
         statusHint = root.Q<Label>("status-hint");
+        shownHint = null;
         viewSign = root.Q("view-sign");
-        inspect = new InspectView(root.Q("inspect"));
+        InputAction interact = playerMap.FindAction("Interact");
+        inspect = new InspectView(root.Q("inspect"), interact != null ? interact.GetBindingDisplayString(0) : "E");
         viewKey = root.Q<Label>("view-key");
         viewLabel = root.Q<Label>("view-label");
+        xrayLabel = root.Q<Label>("xray-label");
+        xrayLegend = root.Q("xray-legend");
 
         build = BindButton("build-button", ToggleBuild);
-        wiring = root.Q<Button>("wiring-button");
-        wiring.SetEnabled(false);
+        wiring = BindButton("wiring-button", ToggleWiring);
         piping = BindButton("piping-button", TogglePiping);
         delete = BindButton("delete-button", ToggleDelete);
+        copy = BindButton("copy-button", ToggleCopy);
         recipes = BindButton("recipes-button", ToggleBook);
+        xraySign = BindButton("xray-sign", ToggleXRay);
+        undoSigns = root.Q("undo-signs");
+        undo = BindButton("undo-sign", Undo);
+        redo = BindButton("redo-sign", Redo);
         tier1 = BindButton("tier1-button", () => SetTier(1));
         tier2 = BindButton("tier2-button", () => SetTier(2));
         itemPipe = BindButton("item-pipe-button", () => SetPipeKind(ResourceKind.Item));
@@ -156,21 +172,79 @@ public class GameHUD : MonoBehaviour
         Build build = null;
         Pipe pipe = null;
         if (CurrentMode == ConstructionMode.None && !IsPanelOpen) buildingSystem.TryGetPointedAt(out build, out pipe);
-        inspect.Show(build, pipe);
+        inspect.Show(build, pipe, buildingSystem.Weather);
 
         if (cancelKey.WasPressedThisFrame()) GoBack();
         else if (recipeKey.WasPressedThisFrame()) ToggleBook();
         else if (buildKey.WasPressedThisFrame()) ToggleBuild();
+        else if (wireKey.WasPressedThisFrame()) ToggleWiring();
         else if (pipeKey.WasPressedThisFrame()) TogglePiping();
         else if (deleteKey.WasPressedThisFrame()) ToggleDelete();
-        // Shortcuts for the pipe bar
-        else if (CurrentMode == ConstructionMode.Piping && !IsPanelOpen && Keyboard.current != null)
-        {
-            if (Keyboard.current.tKey.wasPressedThisFrame) SetTier(PipeTier == 1 ? 2 : 1);
-            if (Keyboard.current.fKey.wasPressedThisFrame)
-                SetPipeKind(PipeKind == ResourceKind.Item ? ResourceKind.Fluid : ResourceKind.Item);
-        }
+        else if (Keyboard.current != null && CameraController.IsTopDown && !IsPanelOpen) UseKeys(Keyboard.current);
     }
+
+    // Shortcuts that only work from above, and never while the keyboard belongs to a search field
+    private void UseKeys(Keyboard keys)
+    {
+        if (keys.ctrlKey.isPressed)
+        {
+            if (keys.cKey.wasPressedThisFrame) Change(ConstructionMode.Copy, null, false);
+            else if (keys.xKey.wasPressedThisFrame) Change(ConstructionMode.Move, null, false);
+            else if (WasPressed("y", keys.yKey) || (keys.shiftKey.isPressed && WasPressed("z", keys.zKey))) Redo();
+            else if (WasPressed("z", keys.zKey)) Undo();
+            else if (keys.vKey.wasPressedThisFrame)   // without a copy there is something to select first
+                Change(buildingSystem.HasCopy ? ConstructionMode.Paste : ConstructionMode.Copy, null, false);
+            return;
+        }
+
+        if (keys.xKey.wasPressedThisFrame) ToggleXRay();
+        if (CurrentMode != ConstructionMode.Piping) return;
+        if (keys.tKey.wasPressedThisFrame) SetTier(PipeTier == 1 ? 2 : 1);
+        if (keys.fKey.wasPressedThisFrame)
+            SetPipeKind(PipeKind == ResourceKind.Item ? ResourceKind.Fluid : ResourceKind.Item);
+    }
+
+    // Z and Y trade places on some keyboards, so these two go by what is printed on the key
+    private static bool WasPressed(string letter, KeyControl usual) =>
+        (Keyboard.current.FindKeyOnCurrentKeyboardLayout(letter) ?? usual).wasPressedThisFrame;
+
+    private void Undo() => ShowNotice(buildingSystem.Undo() ?? "There is nothing to undo");
+    private void Redo() => ShowNotice(buildingSystem.Redo() ?? "There is nothing to redo");
+
+    private void ShowNotice(string text)
+    {
+        notice = text;
+        noticeEnd = Time.unscaledTime + 2.5f;
+        Refresh();
+    }
+
+    // After the tools have run, so the sign never lags behind them
+    private void LateUpdate()
+    {
+        if (!initialized || hud == null) return;
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) noticeEnd = 0f;
+        if (showsNotice != Time.unscaledTime < noticeEnd ||
+            couldUndo != buildingSystem.CanUndo || couldRedo != buildingSystem.CanRedo) Refresh();
+        if ((CurrentMode == ConstructionMode.None && !showsNotice) || IsPanelOpen) return;
+
+        string hint = showsNotice ? notice : buildingSystem.Hint;
+        // A tool that just started may only fill it in on its next frame
+        if (string.IsNullOrEmpty(hint) && Time.frameCount > lastChange + 1) hint = GetDefaultHint();
+        if (hint == shownHint) return;
+        shownHint = hint;
+        statusHint.text = "<line-height=1em>" + hint;   // a long one takes two lines
+    }
+
+    private string GetDefaultHint() => CurrentMode switch
+    {
+        ConstructionMode.Build when SelectedBuild != null && SelectedBuild.Power.Role == PowerRole.Pole =>
+            "Click to place it, R to rotate, hold Shift to wire it to the last one",
+        ConstructionMode.Build => "Click to place it, R to rotate",
+        ConstructionMode.Wiring => "Click a machine or a pole",
+        ConstructionMode.Piping => "Drag to draw a pipe, or click two places to connect them",
+        ConstructionMode.Delete => "Click what you want to remove",
+        _ => ""
+    };
 
     private bool IsPointerOverHUD()
     {
@@ -181,13 +255,14 @@ public class GameHUD : MonoBehaviour
         position = RuntimePanelUtils.ScreenToPanel(hud.panel, position);
         // Not Pick(): that also finds the cards of the closed build menu
         return IsOverChild(toolbar, position) || IsOverChild(book.Pins, position) ||
-            (CurrentMode == ConstructionMode.Piping && IsOverChild(pipeBar, position));
+            (CurrentMode == ConstructionMode.Piping && IsOverChild(pipeBar, position)) ||
+            (CameraController.IsTopDown && (xraySign.worldBound.Contains(position) || IsOverChild(undoSigns, position)));
     }
 
     private static bool IsOverChild(VisualElement parent, Vector2 position)
     {
         foreach (VisualElement child in parent.Children())
-            if (child.worldBound.Contains(position)) return true;
+            if (child.resolvedStyle.visibility == Visibility.Visible && child.worldBound.Contains(position)) return true;
         return false;
     }
 
@@ -212,11 +287,26 @@ public class GameHUD : MonoBehaviour
         else Change(ConstructionMode.Build, null, true);
     }
 
+    private void ToggleWiring() => Change(CurrentMode == ConstructionMode.Wiring
+        ? ConstructionMode.None : ConstructionMode.Wiring, null, false);
+
     private void TogglePiping() => Change(CurrentMode == ConstructionMode.Piping
         ? ConstructionMode.None : ConstructionMode.Piping, null, false);
 
     private void ToggleDelete() => Change(CurrentMode == ConstructionMode.Delete
         ? ConstructionMode.None : ConstructionMode.Delete, null, false);
+
+    private void ToggleCopy() => Change(IsCopyMode ? ConstructionMode.None : ConstructionMode.Copy, null, false);
+
+    private bool IsCopyMode => CurrentMode is ConstructionMode.Copy or ConstructionMode.Paste or ConstructionMode.Move;
+
+    // Not a mode: it stays the way the player wants it, whatever tool they use
+    private void ToggleXRay()
+    {
+        if (buildingSystem.Blueprint == null) return;
+        buildingSystem.Blueprint.IsEnabled = !buildingSystem.Blueprint.IsEnabled;
+        Refresh();
+    }
 
     private void ToggleBook() => SetBook(!IsBookOpen);
 
@@ -259,6 +349,7 @@ public class GameHUD : MonoBehaviour
     {
         if (!initialized || !isActiveAndEnabled) return;
         if (mode != ConstructionMode.None && !CameraController.IsTopDown) return;   // no building in first person
+        noticeEnd = 0f;
         CurrentMode = mode;
         SelectedBuild = building;
         IsMenuOpen = openMenu;
@@ -271,12 +362,24 @@ public class GameHUD : MonoBehaviour
                 if (building != null) buildingSystem.StartBuildPreview(building);
                 else buildingSystem.StopAll();   // the menu is open, so clicks belong to it
                 break;
+            case ConstructionMode.Wiring:
+                buildingSystem.StartWiring();
+                break;
             case ConstructionMode.Piping:
                 buildingSystem.SetPipe(PipeKind, PipeTier);
                 buildingSystem.StartPiping();
                 break;
             case ConstructionMode.Delete:
                 buildingSystem.StartDeleting();
+                break;
+            case ConstructionMode.Copy:
+                buildingSystem.StartCopying();
+                break;
+            case ConstructionMode.Paste:
+                buildingSystem.StartPasting();
+                break;
+            case ConstructionMode.Move:
+                buildingSystem.StartMoving();
                 break;
             default:
                 buildingSystem.StopAll();
@@ -311,8 +414,10 @@ public class GameHUD : MonoBehaviour
         bookPanel.SetOpen(IsBookOpen);
 
         build.EnableInClassList("selected", CurrentMode == ConstructionMode.Build && !IsBookOpen);
+        wiring.EnableInClassList("selected", CurrentMode == ConstructionMode.Wiring);
         piping.EnableInClassList("selected", isPiping);
         delete.EnableInClassList("selected", CurrentMode == ConstructionMode.Delete);
+        copy.EnableInClassList("selected", IsCopyMode);
         recipes.EnableInClassList("selected", IsBookOpen);
 
         pipeBar.EnableInClassList("shown", isPiping && !IsPanelOpen);
@@ -321,17 +426,40 @@ public class GameHUD : MonoBehaviour
         itemPipe.EnableInClassList("selected", PipeKind == ResourceKind.Item);
         fluidPipe.EnableInClassList("selected", PipeKind == ResourceKind.Fluid);
 
-        bool isDeleting = CurrentMode == ConstructionMode.Delete;
-        statusName.text = SelectedBuild != null ? SelectedBuild.Title : isDeleting ? "Delete mode" : "";
-        statusHint.text = isDeleting ? "Click what you want to remove" : "R to rotate";
+        showsNotice = Time.unscaledTime < noticeEnd;
+        couldUndo = buildingSystem.CanUndo;
+        couldRedo = buildingSystem.CanRedo;
+        undo.EnableInClassList("hidden", !couldUndo);
+        redo.EnableInClassList("hidden", !couldRedo);
+        undoSigns.style.display = IsPanelOpen ? DisplayStyle.None : StyleKeyword.Null;
+
+        statusName.text = CurrentMode switch
+        {
+            ConstructionMode.Build => SelectedBuild != null ? SelectedBuild.Title : "",
+            ConstructionMode.Wiring => "Wire mode",
+            ConstructionMode.Piping => "Pipe mode",
+            ConstructionMode.Delete => "Delete mode",
+            ConstructionMode.Copy => "Copy mode",
+            ConstructionMode.Paste => "Paste mode",
+            ConstructionMode.Move => "Move mode",
+            _ => showsNotice ? "Undo" : ""
+        };
         status.EnableInClassList("shown", statusName.text.Length > 0 && !IsPanelOpen);
-        status.EnableInClassList("deleting", isDeleting);
+        status.EnableInClassList("deleting", CurrentMode == ConstructionMode.Delete);
+        status.EnableInClassList("wiring", CurrentMode == ConstructionMode.Wiring);
+        status.EnableInClassList("piping", isPiping);
+        status.EnableInClassList("copying", IsCopyMode);
 
         // The sign says what the key switches to, not where you are
         InputAction switchView = playerMap.FindAction("SwitchCamera");
         if (switchView != null) viewKey.text = switchView.GetBindingDisplayString(0);
         viewLabel.text = isTopDown ? "Operate mode" : "Construction mode";
         viewSign.EnableInClassList("hidden", IsPanelOpen);   // the key is off while a panel is open
+
+        bool hasXRay = buildingSystem.Blueprint == null || buildingSystem.Blueprint.IsEnabled;
+        xrayLabel.text = hasXRay ? "Hide x-ray" : "Show x-ray";
+        xrayLegend.EnableInClassList("hidden", !hasXRay);
+        xraySign.EnableInClassList("hidden", IsPanelOpen);
     }
 
     private void OnDisable()
@@ -351,5 +479,9 @@ public class GameHUD : MonoBehaviour
         Refresh();
     }
 
-    private void OnDestroy() => panel.UnregisterUIReloadCallback(Bind);
+    private void OnDestroy()
+    {
+        panel.UnregisterUIReloadCallback(Bind);
+        if (buildingSystem) buildingSystem.Finished -= Cancel;
+    }
 }

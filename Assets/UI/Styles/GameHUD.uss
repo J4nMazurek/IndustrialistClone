@@ -120,19 +120,14 @@
 #hud #build-button { background-color: var(--blue); }
 #hud #piping-button { background-color: var(--green); }
 #hud #delete-button { background-color: var(--red); }
+#hud #copy-button { background-color: var(--orange); }
 
 #hud #wiring-button {
-    background-color: rgb(143, 147, 143);
-    border-color: rgb(197, 200, 197);
-    opacity: 1;
+    background-color: var(--yellow);
+    border-color: var(--black);
 }
 
-#hud #wiring-button:hover,
-#hud #wiring-button:active {
-    translate: 0 0;
-}
-
-#hud #wiring-button > Label { color: rgb(68, 68, 68); }
+#hud #wiring-button > Label { color: var(--black); }
 
 #hud #recipes-button {
     width: 196px;
@@ -151,9 +146,10 @@
 #hud #recipes-button.selected > Label { color: var(--white); }
 
 #build-button > .mode-icon { background-image: url("project://database/Assets/UI/Icons/build.svg"); }
-#wiring-button > .mode-icon { background-image: url("project://database/Assets/UI/Icons/wire.svg"); -unity-background-image-tint-color: rgb(68, 68, 68); }
+#wiring-button > .mode-icon { background-image: url("project://database/Assets/UI/Icons/wire.svg"); -unity-background-image-tint-color: rgb(17, 17, 17); }
 #piping-button > .mode-icon { background-image: url("project://database/Assets/UI/Icons/pipe.svg"); }
 #delete-button > .mode-icon { background-image: url("project://database/Assets/UI/Icons/delete.svg"); }
+#copy-button > .mode-icon { background-image: url("project://database/Assets/UI/Icons/copy.svg"); }
 #recipes-button > .mode-icon { background-image: url("project://database/Assets/UI/Icons/recipes.svg"); -unity-background-image-tint-color: rgb(17, 17, 17); }
 #recipes-button.selected > .mode-icon { -unity-background-image-tint-color: rgb(255, 255, 255); }
 
@@ -162,6 +158,9 @@
 .first-person #wiring-button,
 .first-person #piping-button,
 .first-person #delete-button,
+.first-person #copy-button,
+.first-person #xray-sign,
+.first-person #undo-signs,
 .first-person .build {
     display: none;
 }
@@ -204,27 +203,40 @@
     border-color: var(--white);
 }
 
+/* Always the same width, so it stays where it is while the hint changes */
 #status {
+    width: 860px;
+    max-width: 94%;
+    height: 56px;
     padding: 5px 20px 0 20px;
-    height: 52px;
     background-color: var(--blue);
     border-width: 5px;
     border-color: var(--white);
     border-radius: 10px;
 }
 
+#status.piping { margin-bottom: 14px; background-color: var(--green); }
+#status.copying { background-color: var(--orange); }
 #status.deleting { background-color: var(--red); }
 
 #hud #status-name {
-    margin-right: 18px;
+    flex-shrink: 0;
+    margin-right: 20px;
     font-size: 23px;
     color: var(--white);
 }
 
 #hud #status-hint {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
     font-size: 17px;
+    white-space: normal;
     color: var(--white);
 }
+
+#status.wiring { background-color: var(--yellow); border-color: var(--black); }
+#hud #status.wiring > Label { color: var(--black); }
 
 /* ---- The sign for the other view ---- */
 
@@ -257,6 +269,104 @@
     font-size: 22px;
     color: var(--white);
 }
+
+/* ---- Turns the x-ray look on and off, and explains its colours ---- */
+
+#hud #xray-sign {
+    position: absolute;
+    left: 28px;
+    top: 98px;
+    width: 166px;
+    padding: 5px 8px 5px 6px;
+    background-color: var(--black);
+    border-width: 4px;
+    border-color: var(--white);
+    border-radius: 10px;
+}
+
+#hud #xray-sign:hover { background-color: rgb(58, 62, 65); }
+#hud #xray-sign.hidden { display: none; }
+
+#xray-head {
+    flex-direction: row;
+    align-items: center;
+}
+
+#hud #xray-key {
+    padding: 4px 8px 0 8px;
+    margin-right: 9px;
+    font-size: 16px;
+    background-color: var(--white);
+    border-radius: 5px;
+}
+
+#hud #xray-label {
+    padding-top: 4px;
+    font-size: 17px;
+    color: var(--white);
+}
+
+/* Beside it, and only while there is something to undo */
+#undo-signs {
+    position: absolute;
+    left: 204px;
+    top: 98px;
+    flex-direction: row;
+}
+
+#hud .undo {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 10px 0 0;
+    padding: 5px 10px 5px 6px;
+    background-color: var(--black);
+    border-width: 4px;
+    border-color: var(--white);
+    border-radius: 10px;
+}
+
+#hud .undo:hover { background-color: rgb(58, 62, 65); }
+#hud .undo.hidden { visibility: hidden; }   /* keeps its place, so Redo never ends up under a click on Undo */
+
+#hud .undo > .undo-key {
+    padding: 4px 8px 0 8px;
+    margin-right: 9px;
+    font-size: 16px;
+    background-color: var(--white);
+    border-radius: 5px;
+}
+
+#hud .undo > .undo-label {
+    padding-top: 4px;
+    font-size: 17px;
+    color: var(--white);
+}
+
+#xray-legend { padding: 5px 0 0 3px; }
+#xray-legend.hidden { display: none; }
+
+.legend-line {
+    flex-direction: row;
+    align-items: center;
+    height: 25px;
+}
+
+.legend-icon {
+    width: 21px;
+    height: 21px;
+    margin-right: 11px;
+}
+
+#hud .legend-line > Label {
+    padding-top: 4px;
+    font-size: 15px;
+    color: var(--white);
+}
+
+/* The same colours as in BlueprintView */
+.legend-input { background-image: url("project://database/Assets/UI/Icons/input.svg"); -unity-background-image-tint-color: rgb(60, 145, 255); }
+.legend-output { background-image: url("project://database/Assets/UI/Icons/output.svg"); -unity-background-image-tint-color: rgb(255, 140, 30); }
+.legend-power { background-image: url("project://database/Assets/UI/Icons/power.svg"); -unity-background-image-tint-color: rgb(255, 215, 50); }
 
 /* ---- Panels ---- */
 
@@ -727,6 +837,11 @@
     color: var(--yellow);
 }
 
+#hud .machine-power {
+    font-size: 14px;
+    color: var(--yellow);
+}
+
 .actions {
     width: 78px;
     flex-shrink: 0;
@@ -763,7 +878,7 @@
 #inspect {
     position: absolute;
     left: 28px;
-    bottom: 22px;
+    bottom: 122px;   /* above the toolbar, which is only this wide from above */
     width: 296px;
     padding: 9px 13px 8px 13px;
     background-color: var(--white);
@@ -774,6 +889,7 @@
 }
 
 #inspect.shown { display: flex; }
+.first-person #inspect { bottom: 22px; }
 
 #hud .inspect-name { font-size: 19px; }
 
@@ -798,6 +914,11 @@
     width: 34px;
     height: 34px;
     margin-right: 8px;
+}
+
+.inspect-icon.power {
+    background-image: url("project://database/Assets/UI/Icons/power.svg");
+    -unity-background-image-tint-color: rgb(17, 17, 17);
 }
 
 .inspect-texts { flex-grow: 1; }

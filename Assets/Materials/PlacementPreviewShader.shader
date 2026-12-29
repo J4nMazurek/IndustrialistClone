@@ -14,6 +14,7 @@ Shader "Custom/PlacementPreview"
         _OutlineMinPixels ("Outline Min (px at 1080p)", Range(0, 128)) = 3
         _OutlineMaxPixels ("Outline Max (px at 1080p)", Range(0, 128)) = 32
         _OutlineAlpha ("Outline Alpha", Range(0,1)) = 1
+        [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("Depth test", Float) = 4
     }
 
     SubShader
@@ -29,6 +30,11 @@ Shader "Custom/PlacementPreview"
             half  _LineDensity, _LineSpeed, _LineStrength, _PulseSpeed;
             half  _OutlineMeters, _OutlineMinPixels, _OutlineMaxPixels, _OutlineAlpha;
         CBUFFER_END
+
+        // The mask only holds 0 to 1 in every channel. The root keeps dark colours precise.
+        #define OUTLINE_RANGE 4.0
+        half3 PackOutline(half3 color)   { return sqrt(saturate(color / OUTLINE_RANGE)); }
+        half3 UnpackOutline(half3 color) { return color * color * OUTLINE_RANGE; }
         ENDHLSL
 
         // Pass 1: depth only, so overlapping inner faces don't stack up
@@ -58,7 +64,7 @@ Shader "Custom/PlacementPreview"
             Tags { "LightMode"="UniversalForward" }
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
-            ZTest LEqual
+            ZTest [_ZTest]
             Cull Back
 
             HLSLPROGRAM
@@ -98,13 +104,13 @@ Shader "Custom/PlacementPreview"
             ENDHLSL
         }
 
-        // Pass 3: visible silhouette, drawn into a mask by PlacementOutlinePass.cs
+        // Pass 3: visible silhouette in its own colour, drawn into a mask by PlacementOutlinePass.cs
         Pass
         {
             Name "PreviewOutlineMask"
             Tags { "LightMode"="PlacementOutlineMask" }
             ZWrite Off
-            ZTest LEqual
+            ZTest [_ZTest]
             Cull Back
 
             HLSLPROGRAM
@@ -114,7 +120,7 @@ Shader "Custom/PlacementPreview"
             {
                 return TransformObjectToHClip(positionOS.xyz);
             }
-            half4 frag () : SV_Target { return 1; }
+            half4 frag () : SV_Target { return half4(PackOutline(_Color.rgb), 1); }
             ENDHLSL
         }
 
@@ -138,7 +144,7 @@ Shader "Custom/PlacementPreview"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 int2 pixel = int2(i.texcoord * _BlitTexture_TexelSize.zw);
-                float offset = LOAD_TEXTURE2D_X(_BlitTexture, pixel).r > 0.5 ? 0 : 10000;   // 10000 = nothing found
+                float offset = LOAD_TEXTURE2D_X(_BlitTexture, pixel).a > 0.5 ? 0 : 10000;   // 10000 = nothing found
                 return float4(offset, offset, 0, 0);
             }
             ENDHLSL
@@ -199,16 +205,22 @@ Shader "Custom/PlacementPreview"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
             float _OutlinePixels;   // from PlacementOutlinePass.cs, depends on the camera distance
+            TEXTURE2D_X(_OutlineMask);
 
             half4 frag (Varyings i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
-                float2 size  = _BlitTexture_TexelSize.zw;
-                float  dist  = length(LOAD_TEXTURE2D_X(_BlitTexture, int2(i.texcoord * size)).rg);
+                int2   pixel  = int2(i.texcoord * _BlitTexture_TexelSize.zw);
+                float2 offset = LOAD_TEXTURE2D_X(_BlitTexture, pixel).rg;
+                float  dist   = length(offset);
 
                 // Outside only, the fill already covers the inside
                 float line01 = dist < 0.5 ? 0 : saturate(_OutlinePixels + 0.5 - dist);
-                return half4(_Color.rgb, line01 * _OutlineAlpha * _Color.a);
+                if (line01 <= 0) return 0;
+
+                // Takes the colour of what it goes around, so blue and red can stand side by side
+                half4 nearest = LOAD_TEXTURE2D_X(_OutlineMask, pixel + int2(round(offset)));
+                return half4(UnpackOutline(nearest.rgb / max(nearest.a, 0.01)), line01 * _OutlineAlpha);
             }
             ENDHLSL
         }

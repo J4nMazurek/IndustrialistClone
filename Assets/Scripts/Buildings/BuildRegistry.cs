@@ -14,6 +14,17 @@ public class BuildRegistry : ScriptableObject
     [SerializeField]
     private PipeDefinition[] pipes;
 
+    [field: Header("Power")]
+    [field: SerializeField]
+    public Material WireMaterial { get; private set; }
+
+    [field: SerializeField]
+    public Sprite NoPowerSign { get; private set; }   // floats above machines without power
+
+    [field: Header("Construction mode")]
+    [field: SerializeField]
+    public Material BlueprintMaterial { get; private set; }   // the x-ray look
+
     private BuildDefinition[] byID;
 
     private Dictionary<string, BuildDefinition> byKey;

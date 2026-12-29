@@ -139,7 +139,8 @@ public class BuildMenuView
 
         int recipes = book.GetRecipes(building).Count;
         detailName.text = building.Title;
-        detailSize.text = $"{building.Size.x} × {building.Size.y} m";
+        string power = DescribePower(building.Power);
+        detailSize.text = $"{building.Size.x} × {building.Size.y} m" + (power == null ? "" : ", " + power);
         detailHint.text = recipes == 0 ? "No recipe"
             : recipes == 1 ? "Right click for its recipe"
             : $"Right click for its {recipes} recipes";

@@ -6,6 +6,7 @@ using UnityEngine.Rendering.Universal;
 
 // Draws everything using the PlacementPreview shader into a mask, then outlines that mask in screen space.
 // Working from the combined silhouette keeps the line even on hard edges and on models made of several parts.
+// The mask holds the colour of what was drawn, so every outline matches what it goes around.
 public class PlacementOutlinePass : ScriptableRenderPass
 {
     static readonly ShaderTagId MaskTag = new("PlacementOutlineMask");
@@ -18,12 +19,13 @@ public class PlacementOutlinePass : ScriptableRenderPass
     static readonly int MaxPixelsId = Shader.PropertyToID("_OutlineMaxPixels");
     static readonly int PixelsId = Shader.PropertyToID("_OutlinePixels");
     static readonly int StepId = Shader.PropertyToID("_OutlineStep");
+    static readonly int MaskId = Shader.PropertyToID("_OutlineMask");
 
     // Middle of the outlined model. Its distance to the camera decides how thick the outline is.
     public Vector3 Center { get; set; }
 
     class MaskData { public RendererListHandle renderers; }
-    class BlitData { public TextureHandle source; public Material material; public int pass; public float step, width; }
+    class BlitData { public TextureHandle source, mask; public Material material; public int pass; public float step, width; }
 
     public PlacementOutlinePass(Material material)
     {
@@ -50,7 +52,7 @@ public class PlacementOutlinePass : ScriptableRenderPass
         // Same size and MSAA as the camera color, so the camera depth can be used for occlusion
         TextureDesc desc = graph.GetTextureDesc(resources.activeColorTexture);
         desc.name = "_PlacementOutlineMask";
-        desc.format = GraphicsFormat.R8_UNorm;
+        desc.format = GraphicsFormat.R8G8B8A8_UNorm;
         desc.clearBuffer = true;
         desc.clearColor = Color.clear;
         TextureHandle mask = graph.CreateTexture(desc);
@@ -87,7 +89,7 @@ public class PlacementOutlinePass : ScriptableRenderPass
             flood = next;
         }
 
-        AddBlit(graph, "Placement Outline", flood, resources.activeColorTexture, outlinePass, width: width);
+        AddBlit(graph, "Placement Outline", flood, resources.activeColorTexture, outlinePass, width: width, colors: mask);
     }
 
     // The outline has a fixed width in the world, so it keeps its proportion to the model at every
@@ -105,22 +107,26 @@ public class PlacementOutlinePass : ScriptableRenderPass
         return meters <= 0f ? 0f : Mathf.Clamp(meters * pixelsPerMeter, min, max);
     }
 
-    void AddBlit(RenderGraph graph, string name, TextureHandle source, TextureHandle target, int pass, float step = 0f, float width = 0f)
+    void AddBlit(RenderGraph graph, string name, TextureHandle source, TextureHandle target, int pass, float step = 0f, float width = 0f,
+        TextureHandle colors = default)
     {
         using var builder = graph.AddRasterRenderPass<BlitData>(name, out var data);
         data.source = source;
+        data.mask = colors;
         data.material = material;
         data.pass = pass;
         data.step = step;
         data.width = width;
 
         builder.UseTexture(source);
+        if (colors.IsValid()) builder.UseTexture(colors);
         builder.SetRenderAttachment(target, 0);
         builder.AllowGlobalStateModification(true);   // for the step size and width
         builder.SetRenderFunc(static (BlitData d, RasterGraphContext ctx) =>
         {
             ctx.cmd.SetGlobalFloat(StepId, d.step);
             ctx.cmd.SetGlobalFloat(PixelsId, d.width);
+            if (d.mask.IsValid()) ctx.cmd.SetGlobalTexture(MaskId, d.mask);
             Blitter.BlitTexture(ctx.cmd, d.source, new Vector4(1f, 1f, 0f, 0f), d.material, d.pass);
         });
     }

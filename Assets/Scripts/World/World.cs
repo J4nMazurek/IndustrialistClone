@@ -10,16 +10,27 @@ public class World
 
     public Dictionary<int, Pipe> Pipes { get; } = new();     // their cells are in Buildings too
 
+    public Dictionary<int, Wire> Wires { get; } = new();
+    public Weather Weather { get; } = new();
+
     private readonly List<PipeNetwork> networks = new();
     private bool networksChanged;
+    private readonly List<PowerGrid> grids = new();
+    private bool wiresChanged;
+
+    // Goes up whenever something is placed, removed, joined or wired, so others know when to look again
+    public int Revision { get; private set; }
 
     private int nextInstanceID = 1;   // 0 means empty
 
-    // Runs the machines and moves resources through the pipes
+    // Hands out power, runs the machines and moves resources through the pipes
     public void Tick(float deltaTime)
     {
         if (networksChanged) RebuildNetworks();
-        foreach (Build build in BuildInstances.Values) build.Tick(deltaTime);
+        if (wiresChanged) RebuildGrids();
+        Weather.Tick(deltaTime);
+        foreach (PowerGrid grid in grids) grid.Tick(deltaTime);
+        foreach (Build build in BuildInstances.Values) build.Tick(deltaTime, Weather);
         foreach (PipeNetwork network in networks) network.Tick(deltaTime);
     }
 
@@ -46,6 +57,7 @@ public class World
         BuildInstances.Add(build.InstanceID, build);
         SetCells(build, build.InstanceID);
         networksChanged = true;
+        Revision++;
         return true;
     }
 
@@ -54,8 +66,119 @@ public class World
         if (!BuildInstances.Remove(instanceID, out Build build))
             return false;
 
+        while (build.Wires.Count > 0) RemoveWire(build.Wires[0].InstanceID);
         SetCells(build, 0);
         networksChanged = true;
+        Revision++;
+        return true;
+    }
+
+    // Puts back something that was removed, with everything that was in it. False if the place is taken by now.
+    public bool Restore(Build build)
+    {
+        if (BuildInstances.ContainsKey(build.InstanceID) ||
+            !CanPlace(build.Definition, build.Rotation, build.Position)) return false;
+
+        BuildInstances.Add(build.InstanceID, build);
+        SetCells(build, build.InstanceID);
+        networksChanged = wiresChanged = true;
+        Revision++;
+        return true;
+    }
+
+    // Both of its buildings have to be there
+    public bool Restore(Wire wire)
+    {
+        if (!BuildInstances.ContainsKey(wire.A.InstanceID) || !BuildInstances.ContainsKey(wire.B.InstanceID) ||
+            !Wires.TryAdd(wire.InstanceID, wire)) return false;
+
+        wire.Flow = 0f;
+        wire.A.Wires.Add(wire);
+        wire.B.Wires.Add(wire);
+        wiresChanged = true;
+        Revision++;
+        return true;
+    }
+
+    // It still knows its old network, so RebuildNetworks gives it back its share of what was inside
+    public bool Restore(Pipe pipe)
+    {
+        if (!IsFree(pipe.Position)) return false;
+
+        Pipes.Add(pipe.InstanceID, pipe);
+        Buildings[pipe.Position.x, pipe.Position.y] = pipe.InstanceID;
+        foreach (PipeSides side in PipeSidesExtensions.Each)
+            if (pipe.Connections.Has(side) && TryGetPipe(pipe.Position + side.Offset(), out Pipe next))
+                next.Connections |= side.Opposite();
+        networksChanged = true;
+        Revision++;
+        return true;
+    }
+
+    // Changes a pipe that is there already. The pipes it is joined to have to be changed along with it.
+    public void SetPipe(Pipe pipe, PlannedPipe state)
+    {
+        pipe.Definition = state.Definition;
+        pipe.Connections = state.Connections;
+        networksChanged = true;
+        Revision++;
+    }
+
+    // Finds which wire points a wire between two buildings would hang on, or why there can't be one.
+    // Of the ones that fit it takes the pair with the shortest wire.
+    public WireProblem CheckWire(Build a, Build b, out Voltage atA, out Voltage atB)
+    {
+        atA = atB = Voltage.Low;
+        PowerDefinition powerA = a.Definition.Power, powerB = b.Definition.Power;
+        if (powerA.Points.Length == 0 || powerB.Points.Length == 0) return WireProblem.NoWires;
+        if (a == b) return WireProblem.SameBuilding;
+        foreach (Wire wire in a.Wires)
+            if (wire.GetOther(a) == b) return WireProblem.AlreadyConnected;
+
+        // The highest voltage first, so two Substations side by side use their high ends
+        float shortest = float.MaxValue;
+        for (Voltage endA = Voltage.High; endA >= Voltage.Low; endA--)
+            for (Voltage endB = Voltage.High; endB >= Voltage.Low; endB--)
+            {
+                if (!PowerDefinition.Fits(endA, endB) || !powerA.Has(endA) || !powerB.Has(endB)) continue;
+                float length = Wire.GetDistance(a.GetWireCenter(endA), b.GetWireCenter(endB));
+                if (length >= shortest - 0.01f) continue;
+                shortest = length;
+                atA = endA;
+                atB = endB;
+            }
+
+        if (shortest == float.MaxValue) return WireProblem.WrongVoltage;
+        // A little extra, so a wire of exactly the maximum length also fits after its buildings are pasted or turned
+        return shortest > GetReach(powerA, powerB) + 0.01f ? WireProblem.TooFar : WireProblem.None;
+    }
+
+    // Whichever of the two reaches further
+    public static float GetReach(PowerDefinition a, PowerDefinition b) => Mathf.Max(a.Range, b.Range);
+
+    public bool TryConnect(Build a, Build b, out Wire wire)
+    {
+        wire = null;
+        if (CheckWire(a, b, out Voltage atA, out Voltage atB) != WireProblem.None) return false;
+
+        wire = new Wire(nextInstanceID++, a, b, atA, atB);
+        Wires.Add(wire.InstanceID, wire);
+        a.Wires.Add(wire);
+        b.Wires.Add(wire);
+        wiresChanged = true;
+        Revision++;
+        return true;
+    }
+
+    public bool RemoveWire(int instanceID)
+    {
+        if (!Wires.Remove(instanceID, out Wire wire))
+            return false;
+
+        wire.A.Wires.Remove(wire);
+        wire.B.Wires.Remove(wire);
+        wiresChanged = true;
+        Revision++;
         return true;
     }
 
@@ -73,6 +196,22 @@ public class World
         PipeSides sides = PipeSides.None;
         foreach (PipeSides side in PipeSidesExtensions.Each)
             if (TryGetPort(cell, side, out NodeDefinition node, kind)) sides |= side;
+        return sides;
+    }
+
+    // The sides of a pipe where it is joined to a thinner one: a higher tier. The plan is for pipes that aren't placed yet.
+    public PipeSides GetThinnerSides(Vector2Int cell, PipeDefinition definition, PipeSides connections,
+        Dictionary<Vector2Int, PlannedPipe> plan = null)
+    {
+        PipeSides sides = PipeSides.None;
+        foreach (PipeSides side in PipeSidesExtensions.Each)
+        {
+            if (!connections.Has(side)) continue;
+            Vector2Int next = cell + side.Offset();
+            PipeDefinition other = plan != null && plan.TryGetValue(next, out PlannedPipe planned) ? planned.Definition
+                : TryGetPipe(next, out Pipe pipe) ? pipe.Definition : null;
+            if (other != null && other.Tier > definition.Tier) sides |= side;
+        }
         return sides;
     }
 
@@ -164,12 +303,15 @@ public class World
         }
 
         if (!changes) return false;
-        JoinLooseEnds(path[0], definition.Kind, plan);
-        JoinLooseEnds(path[path.Count - 1], definition.Kind, plan);
+        // What the ends point at, before anything else joins them
+        PipeSides start = GetExit(path[0], definition.Kind, plan), end = GetExit(path[path.Count - 1], definition.Kind, plan);
+        foreach (Vector2Int cell in path) JoinLooseEnds(cell, definition.Kind, plan);
+        JoinAhead(path[0], start, definition.Kind, plan);
+        JoinAhead(path[path.Count - 1], end, definition.Kind, plan);
         return true;
     }
 
-    // Joins an end of a line to a pipe whose open end faces it, and to the pipe it runs straight into.
+    // Joins a new pipe to every pipe whose open end faces it, so it doesn't matter which of the two came first.
     // Pipes that only pass by stay separate.
     private void JoinLooseEnds(Vector2Int cell, ResourceKind kind, Dictionary<Vector2Int, PlannedPipe> plan)
     {
@@ -185,21 +327,32 @@ public class World
             plan[cell] = plan[cell].With(side);
             plan[next] = new PlannedPipe(pipe.Definition, pipe.Connections | side.Opposite());
         }
+    }
 
-        // The other way round: this end points straight at a pipe. That can be the line's own start,
-        // which is how a square closes when it stops one cell early.
+    // The sides where an end of a line looks for a pipe: straight on. All of them if it is a single pipe on its own.
+    private PipeSides GetExit(Vector2Int cell, ResourceKind kind, Dictionary<Vector2Int, PlannedPipe> plan)
+    {
+        if (!IsFree(cell)) return PipeSides.None;
         PipeSides sides = plan[cell].Connections | GetPortSides(cell, kind);
-        if (sides.Count() != 1) return;
+        return sides == PipeSides.None ? PipeSides.All : sides.Count() == 1 ? sides.Opposite() : PipeSides.None;
+    }
 
-        PipeSides exit = sides.Opposite();
-        Vector2Int ahead = cell + exit.Offset();
-        if (!plan.TryGetValue(ahead, out PlannedPipe other))
+    // Joins an end of a line to the pipe it runs straight into. That can be the line's own start,
+    // which is how a square closes when it stops one cell early.
+    private void JoinAhead(Vector2Int cell, PipeSides exit, ResourceKind kind, Dictionary<Vector2Int, PlannedPipe> plan)
+    {
+        foreach (PipeSides side in PipeSidesExtensions.Each)
         {
-            if (!TryGetPipe(ahead, out Pipe pipe) || pipe.Kind != kind) return;
-            other = new PlannedPipe(pipe.Definition, pipe.Connections);
+            if (!exit.Has(side)) continue;
+            Vector2Int ahead = cell + side.Offset();
+            if (!plan.TryGetValue(ahead, out PlannedPipe other))
+            {
+                if (!TryGetPipe(ahead, out Pipe pipe) || pipe.Kind != kind) continue;
+                other = new PlannedPipe(pipe.Definition, pipe.Connections);
+            }
+            plan[cell] = plan[cell].With(side);
+            plan[ahead] = other.With(side.Opposite());
         }
-        plan[cell] = plan[cell].With(exit);
-        plan[ahead] = other.With(exit.Opposite());
     }
 
     // Applies a plan from PlanPipes
@@ -217,6 +370,7 @@ public class World
             pipe.Connections = planned.Connections;
         }
         networksChanged = true;
+        Revision++;
     }
 
     public bool RemovePipe(int instanceID)
@@ -229,6 +383,7 @@ public class World
             if (pipe.Connections.Has(side) && TryGetPipe(pipe.Position + side.Offset(), out Pipe next))
                 next.Connections &= ~side.Opposite();
         networksChanged = true;
+        Revision++;
         return true;
     }
 
@@ -271,6 +426,32 @@ public class World
             for (int i = 0; i < build.Nodes.Length; i++)
                 if (TryGetPipe(build.GetPipeCell(i), out Pipe pipe) && pipe.Kind == build.Definition.Nodes[i].Kind)
                     pipe.Network.AddPort(build, i);
+    }
+
+    // Groups the buildings that are joined by wires. What they hold is stored in the buildings themselves.
+    private void RebuildGrids()
+    {
+        wiresChanged = false;
+        grids.Clear();
+        HashSet<Build> done = new();
+
+        foreach (Build first in BuildInstances.Values)
+        {
+            if (first.Wires.Count == 0)
+            {
+                first.HasPower = first.HasSource = first.IsFull = false;
+                first.PowerFlow = first.PowerPassed = first.PowerLeft = 0f;
+                first.BlockedBy = null;
+                continue;
+            }
+            if (!done.Add(first)) continue;
+
+            List<Build> joined = new() { first };
+            for (int i = 0; i < joined.Count; i++)
+                foreach (Wire wire in joined[i].Wires)
+                    if (done.Add(wire.GetOther(joined[i]))) joined.Add(wire.GetOther(joined[i]));
+            grids.Add(new PowerGrid(joined));
+        }
     }
 
     private void SetCells(Build build, int value)

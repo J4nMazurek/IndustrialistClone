@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class BuildingSystemController : MonoBehaviour
+// The tools of construction mode. Each tool has its own file, BuildingSystemController.Wiring.cs and so on.
+// This one has what they share.
+public partial class BuildingSystemController : MonoBehaviour
 {
     [SerializeField] private PlayerInput playerInput;
     [SerializeField] private WorldController worldController;
@@ -17,7 +19,10 @@ public class BuildingSystemController : MonoBehaviour
     [Tooltip("How far away you can read what is inside a machine or pipe in first person.")]
     [SerializeField] private float inspectDistance = 12f;
 
-    private InputAction leftClick, rotateBuild, chainPipes;
+    [Tooltip("How far away you can turn a hand crank.")]
+    [SerializeField] private float crankDistance = 4f;
+
+    private InputAction leftClick, rotateBuild, chainPipes, interact;
     private BuildDefinition current;   // null = not building
     private int rotation;
     private int startFrame = -1;
@@ -37,15 +42,30 @@ public class BuildingSystemController : MonoBehaviour
     private (Vector2Int start, Vector2Int end, bool flip)? shownLine;
     private bool shownLineValid;
 
+    private Build wireStart;     // null = nothing picked yet
+    private bool wireChained;    // it was the end of the wire before, because shift is held
+
     public bool IsBuilding { get; private set; }
     public bool IsDeleting { get; private set; }
     public bool IsPiping  {get; private set; }
     public bool IsWiring  {get; private set; }
+    public bool IsCopying { get; private set; }
+
+    // For the HUD: what a click does with the current tool, or why it can't. Every tool keeps this up to date.
+    public string Hint { get; private set; } = "";
+
+    // A tool raises this when the player is done with it, like a right click with nothing left to cancel.
+    // The HUD then leaves the mode, so return right after raising it.
+    public event Action Finished;
+
+    // The x-ray look of construction mode. The tools use it to light up nodes.
+    public BlueprintView Blueprint { get; private set; }
 
     // Set by the HUD, so clicking a button doesn't also place a pipe behind it
     public bool PointerOverHUD { get; set; }
 
     public BuildRegistry Registry => worldController.buildRegistry;
+    public Weather Weather => worldController.world.Weather;
 
     // Set by the HUD while a panel is open. The tool stays as it is and carries on afterwards.
     public bool Paused
@@ -66,432 +86,31 @@ public class BuildingSystemController : MonoBehaviour
         leftClick = playerInput.actions.FindAction("Construction/PlaceBuild", true);
         rotateBuild = playerInput.actions.FindAction("Construction/Rotate"); // optional, falls back to R
         chainPipes = playerInput.actions.FindAction("Construction/ChainPipes"); // optional, falls back to Shift
+        interact = playerInput.actions.FindAction("Player/Interact");
+        Blueprint = new BlueprintView(worldController);
     }
+
+    void OnDestroy() => Blueprint?.Dispose();
 
     void Update()
     {
+        Blueprint.Update(CameraController.IsTopDown, Focus);
         if (paused) return;
         if (IsDeleting) UpdateDelete();
         if (IsBuilding) UpdateBuilding();
         if (IsPiping) UpdatePiping();
-        if (IsWiring) UpdateWiring(); 
+        if (IsWiring) UpdateWiring();
+        if (IsCopying) UpdateCopying();
+        if (!CameraController.IsTopDown) UpdateCrank();
     }
 
-    private void UpdateDelete()
+    // Holding the interact key turns the hand crank straight ahead
+    private void UpdateCrank()
     {
-        GameObject model = null;
-        int instanceID = 0;
-        bool hasTarget = TryGetHit(out RaycastHit hit) &&
-            worldController.TryGetBuild(hit, out instanceID, out model);
-        PP.Highlight(model);
-
-        // Ignore the click that pressed the delete button.
-        if (!hasTarget || Time.frameCount == startFrame || !leftClick.WasReleasedThisFrame()) return;
-
-        PP.Hide();
-        worldController.Remove(instanceID);
-    }
-
-    public void StartDeleting()
-    {
-        StopAll();
-        IsDeleting = true;
-        startFrame = Time.frameCount;
-    }
-    
-    public void StopDeleting()
-    {
-        IsDeleting = false;
-        if (PP) PP.Hide();
-    }
-
-    public void StartBuildPreview(BuildDefinition build)
-    {
-        StopAll();
-        if (build == null) { StopBuildPreview(); return; }
-        IsBuilding = true;
-        current = build;
-        startFrame = Time.frameCount;
-        PP.Show(build);
-    }
-
-    void UpdateBuilding()
-    {
-        if (RotatePressed()) rotation = (rotation + 1) % 4;
-
-        bool hasCell = TryGetHoveredOrigin(out Vector2Int origin, out _);
-        if (hasCell)
-            PP.UpdatePreview(worldController.GetBuildPose(current, rotation, origin),
-                worldController.CanPlace(current, rotation, origin));
-
-        // Ignore the click that selected the building in the menu.
-        if (Time.frameCount == startFrame || !leftClick.WasReleasedThisFrame()) return;
-
-        if (!hasCell || !worldController.TryPlace(current, rotation, origin, out _))
-            Debug.Log("Couldn't place " + current.DisplayName);
-    }
-
-    // Leaves build mode
-    public void StopBuildPreview()
-    {
-        IsBuilding = false;
-        current = null;
-        if (PP) PP.Hide();
-    }
-
-    public void StartPiping()
-    {
-        StopAll();
-        IsPiping = true;
-        CancelLine();
-    }
-
-    // Which pipe to place. Lines that start or end at a port or pipe take over its kind.
-    public void SetPipe(ResourceKind kind, int tier)
-    {
-        pipeKind = kind;
-        pipeTier = tier;
-        shownLine = null;
-    }
-
-    // Two ways to place, both start by pressing on the first cell:
-    // hold and drag to draw the line, or let go and click a second cell to connect the two.
-    // Clicking a pipe of a lower tier upgrades it instead.
-    // With shift held every further click is a checkpoint. Letting go of shift places the whole line.
-    void UpdatePiping()
-    {
-        if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame) CancelLine();
-        if (RotatePressed()) flipRoute = !flipRoute;
-
-        bool hasCell = TryGetPipeCell(out Vector2Int cell, out bool usable);
-        bool pressed = leftClick.WasPressedThisFrame() && !PointerOverHUD;
-        bool released = isDrawing ? !leftClick.IsPressed() : leftClick.WasReleasedThisFrame();
-        if (leftClick.WasPressedThisFrame()) pressedInWorld = pressed;
-
-        if (pipePath.Count == 0)
-        {
-            if (!hasCell || PointerOverHUD) { HideLine(); return; }
-
-            FindLine(cell, cell);
-            // Without a way out there is no line to start. The cell can still close a gap on its own.
-            bool boxedIn = usable && worldController.world.IsBoxedIn(cell, GetPipe(lineKind));
-            if (boxedIn) usable = ConnectsAlone(cell);
-            ShowLine(cell, cell, usable);
-
-            if (pressed && usable && boxedIn) PlaceLine(shownLineValid);
-            else if (pressed && usable)
-            {
-                pipePath.Add(cell);
-                isDrawing = true;
-                pressTime = Time.unscaledTime;
-            }
-        }
-        else if (isDrawing)
-        {
-            if (hasCell && usable && !PointerOverHUD) ExtendPath(cell);
-
-            // A quick click may slip into the next cell, that still counts as a click
-            bool isClick = !hasDrawn || (pipePath.Count <= 2 && Time.unscaledTime - pressTime < clickTime);
-            if (released && isClick)
-            {
-                pipePath.RemoveRange(1, pipePath.Count - 1);
-                isDrawing = hasDrawn = false;
-                if (!ChainHeld() && worldController.world.TryGetPipe(pipePath[0], out Pipe pipe) &&
-                    pipe.CanUpgradeTo(GetPipe(pipe.Kind)))
-                {
-                    line.Clear();
-                    line.Add(pipePath[0]);
-                    PlaceLine(PlanLine());
-                }
-            }
-            else if (released && pipePath.Count == 1) CancelLine();   // dragged back to the start
-            else
-            {
-                Vector2Int last = pipePath[pipePath.Count - 1];
-                line.Clear();
-                line.AddRange(pipePath);
-                shownLineValid = PlanLine();
-                ShowLine(pipePath[0], last, shownLineValid || pipePath.Count == 1);
-                if (released) PlaceLine(shownLineValid);
-            }
-        }
-        else if (pipePath.Count > 1 && !ChainHeld())
-        {
-            // Let go of shift, so the line ends at the last checkpoint
-            line.Clear();
-            line.AddRange(pipePath);
-            if (PlanLine()) PlaceLine(true);
-            else CancelLine();
-        }
-        else if (hasCell)
-        {
-            Vector2Int last = pipePath[pipePath.Count - 1];
-            bool valid = usable && FindLine(last, cell);
-            bool isLast = cell == last;
-            ShowLine(last, cell, valid || isLast);
-            if (!released || !pressedInWorld || PointerOverHUD) return;
-
-            if (isLast && !valid) CancelLine();   // clicked the same pipe again
-            else if (valid && !isLast && ChainHeld())
-            {
-                pipePath.Clear();
-                pipePath.AddRange(line);
-                shownLine = null;
-            }
-            else PlaceLine(valid);
-        }
-    }
-
-    // True if a single pipe in this cell would join a port or another pipe
-    private bool ConnectsAlone(Vector2Int cell) =>
-        (linePlan.TryGetValue(cell, out PlannedPipe planned) && planned.Connections != PipeSides.None) ||
-        worldController.world.GetPortSides(cell, lineKind) != PipeSides.None;
-
-    // Makes the drawn path follow the cursor. Moving back over it takes pieces away again,
-    // but coming back to the start from another side closes the loop.
-    private void ExtendPath(Vector2Int target)
-    {
-        while (pipePath[pipePath.Count - 1] != target)
-        {
-            hasDrawn = true;
-            Vector2Int last = pipePath[pipePath.Count - 1];
-            Vector2Int gap = target - last;
-            Vector2Int next = last + (Mathf.Abs(gap.x) >= Mathf.Abs(gap.y)
-                ? new Vector2Int(Math.Sign(gap.x), 0)
-                : new Vector2Int(0, Math.Sign(gap.y)));
-
-            int visited = pipePath.LastIndexOf(next);
-            bool closesLoop = visited == 0 && pipePath.Count > 3 && last != pipePath[1];
-            if (closesLoop) pipePath.Add(next);
-            else if (visited >= 0) pipePath.RemoveRange(visited + 1, pipePath.Count - visited - 1);
-            else if (CanCross(next)) pipePath.Add(next);
-            else
-            {
-                // Something is in the way: go around it, or wait until the cursor is somewhere reachable
-                PipeDefinition definition = GetPipe(GetLineKind(target));
-                if (definition == null || !PipeRouter.TryFindRoute(worldController.world, last, target,
-                    definition, flipRoute, new HashSet<Vector2Int>(pipePath), line)) return;
-                pipePath.AddRange(line.GetRange(1, line.Count - 1));
-            }
-        }
-    }
-
-    // Free ground, or a pipe the line can join
-    private bool CanCross(Vector2Int cell)
-    {
-        if (worldController.world.IsFree(cell)) return true;
-        return worldController.world.TryGetPipe(cell, out Pipe pipe) &&
-            (GetFixedKind() ?? pipe.Kind) == pipe.Kind;
-    }
-
-    // What the line has to carry because of where it started or a pipe it joined. Null = still open.
-    private ResourceKind? GetFixedKind()
-    {
-        if (pipePath.Count == 0) return null;
-        ResourceKind? kind = worldController.world.GetPipeKind(pipePath[0], pipeKind);
-        for (int i = 1; i < pipePath.Count && kind == null; i++)
-            if (worldController.world.TryGetPipe(pipePath[i], out Pipe pipe)) kind = pipe.Kind;
-        return kind;
-    }
-
-    private ResourceKind GetLineKind(Vector2Int end) =>
-        GetFixedKind() ?? worldController.world.GetPipeKind(end, pipeKind) ?? pipeKind;
-
-    // The selected tier for this kind, null if there is none
-    private PipeDefinition GetPipe(ResourceKind kind) => worldController.buildRegistry.GetPipe(kind, pipeTier);
-
-    // Fills line and linePlan with the automatic route between two cells, after what is in pipePath already
-    private bool FindLine(Vector2Int start, Vector2Int end)
-    {
-        var key = (start, end, flipRoute);
-        if (shownLine == key) return shownLineValid;   // the cursor is still in the same cell
-
-        PipeDefinition definition = GetPipe(GetLineKind(end));
-        bool hasCheckpoints = pipePath.Count > 1;
-        PipeSides heading = hasCheckpoints ? pipePath[pipePath.Count - 2].Towards(start) : PipeSides.None;
-        shownLineValid = definition != null && PipeRouter.TryFindRoute(worldController.world, start, end,
-            definition, flipRoute, hasCheckpoints ? new HashSet<Vector2Int>(pipePath) : null, line, heading);
-        if (!shownLineValid) return false;
-
-        if (hasCheckpoints) line.InsertRange(0, pipePath.GetRange(0, pipePath.Count - 1));
-        shownLineValid = PlanLine();
-        return shownLineValid;
-    }
-
-    private bool PlanLine()
-    {
-        lineKind = GetLineKind(line[line.Count - 1]);
-        PipeDefinition definition = GetPipe(lineKind);
-        return definition != null && worldController.world.PlanPipes(line, definition, linePlan);
-    }
-
-    private void ShowLine(Vector2Int start, Vector2Int end, bool valid)
-    {
-        var key = (start, end, flipRoute);
-        if (shownLine == key && !isDrawing) return;
-        shownLine = key;
-
-        // Nothing fits between them, so only show the two ends in red, and what leads up to the last checkpoint
-        if (!valid)
-        {
-            PipeDefinition definition = GetPipe(GetLineKind(end));
-            linePlan.Clear();
-            if (!isDrawing && pipePath.Count > 1 && definition != null)
-                worldController.world.PlanPipes(pipePath, definition, linePlan);
-            linePlan.TryAdd(start, new PlannedPipe(definition, PipeSides.None));
-            linePlan.TryAdd(end, new PlannedPipe(definition, PipeSides.None));
-        }
-
-        World world = worldController.world;
-        linePieces.Clear();
-        foreach ((Vector2Int cell, PlannedPipe planned) in linePlan)
-        {
-            PipeDefinition shown = planned.Definition;
-            PipeSides connections = planned.Connections;
-            if (world.TryGetPipe(cell, out Pipe pipe))
-            {
-                // Only gets a ghost under the cursor or when it is upgraded. That ghost keeps the shape
-                // of the old pipe, because the slimmer tier 2 would be hidden inside it.
-                if (cell != end && (valid || cell != start) && pipe.Definition == shown) continue;
-                shown = pipe.Definition;
-                connections |= pipe.Connections;
-            }
-            if (shown == null) continue;
-            linePieces.Add((cell, shown.GetPiece(connections, world.GetPortSides(cell, shown.Kind))));
-        }
-
-        // The preview wants the piece under the cursor last
-        int index = linePieces.FindIndex(piece => piece.cell == end);
-        if (index >= 0)
-        {
-            var piece = linePieces[index];
-            linePieces.RemoveAt(index);
-            linePieces.Add(piece);
-        }
-        PP.UpdatePipePreview(linePieces, valid);
-    }
-
-    private void PlaceLine(bool valid)
-    {
-        if (!valid)
-        {
-            Debug.Log("Couldn't place pipes");
-            return;   // keeps the start, so another end can be picked
-        }
-
-        worldController.PlacePipes(linePlan);
-        CancelLine();
-    }
-
-    private void CancelLine()
-    {
-        pipePath.Clear();
-        isDrawing = hasDrawn = pressedInWorld = false;
-        shownLine = null;
-    }
-
-    private void HideLine()
-    {
-        if (shownLine == null) return;
-        shownLine = null;
-        PP.Hide();
-    }
-
-    // The cell under the cursor. On a machine that is the cell in front of the closest port that fits.
-    private bool TryGetPipeCell(out Vector2Int cell, out bool usable)
-    {
-        cell = Vector2Int.zero;
-        usable = false;
-        if (!TryGetPlacementPoint(out Vector3 point)) return false;
-
-        World world = worldController.world;
-        cell = new Vector2Int(Mathf.FloorToInt(point.x), Mathf.FloorToInt(point.z));
-        ResourceKind? kind = GetFixedKind();
-
-        if (world.TryGetBuild(cell, out Build build))
-            usable = TryGetPortCell(build, point, kind, ref cell);
-        else
-            usable = !world.TryGetPipe(cell, out Pipe pipe) || kind == null || pipe.Kind == kind;
-        return true;
-    }
-
-    private bool TryGetPortCell(Build build, Vector3 point, ResourceKind? kind, ref Vector2Int cell)
-    {
-        World world = worldController.world;
-        // Passing over a machine while drawing shouldn't pull the line to a port on its far side
-        float bestScore = isDrawing ? portSnapDistance * portSnapDistance : float.MaxValue;
-        if (!isDrawing && pipePath.Count == 1 && IsStartMachine(build))
-        {
-            cell = pipePath[0];   // still on the machine the line starts at
-            return true;
-        }
-
-        bool fromOutput = pipePath.Count > 0 && StartsAt(NodeDirection.Output);
-        bool fromInput = pipePath.Count > 0 && StartsAt(NodeDirection.Input);
-        bool found = false;
-
-        for (int i = 0; i < build.Nodes.Length; i++)
-        {
-            NodeDefinition node = build.Definition.Nodes[i];
-            if (kind != null && node.Kind != kind) continue;
-
-            Vector2Int port = build.GetPipeCell(i);
-            bool hasPipe = world.TryGetPipe(port, out Pipe pipe);
-            if (hasPipe ? pipe.Kind != node.Kind : !world.IsFree(port)) continue;
-
-            float score = (new Vector2(port.x + 0.5f, port.y + 0.5f) - new Vector2(point.x, point.z)).sqrMagnitude;
-            if (!isDrawing)
-            {
-                // Prefer ports that are still free, and connect outputs to inputs
-                if (hasPipe) score += 1000f;
-                if (node.Direction == NodeDirection.Output ? fromOutput : fromInput) score += 10000f;
-            }
-            if (score >= bestScore) continue;
-
-            bestScore = score;
-            cell = port;
-            found = true;
-        }
-        return found;
-    }
-
-    private bool IsStartMachine(Build build)
-    {
-        for (int i = 0; i < build.Nodes.Length; i++)
-            if (build.GetPipeCell(i) == pipePath[0]) return true;
-        return false;
-    }
-
-    private bool StartsAt(NodeDirection direction)
-    {
-        World world = worldController.world;
-        ResourceKind kind = GetLineKind(pipePath[0]);
-        foreach (PipeSides side in PipeSidesExtensions.Each)
-            if (world.TryGetPort(pipePath[0], side, out NodeDefinition node, kind) && node.Direction == direction)
-                return true;
-        return false;
-    }
-
-    public void StopPiping()
-    {
-        IsPiping = false;
-        CancelLine();
-        if (PP) PP.Hide();
-    }
-
-    public void StartWiring()
-    {
-        StopAll();
-    }
-
-    void UpdateWiring()
-    {
-        
-    }
-
-    public void StopWiring()
-    {
-        IsWiring = false;
+        if (interact == null || !interact.IsPressed() ||
+            !TryGetPointedAt(out Build build, out _, crankDistance) || build == null) return;
+        PowerDefinition power = build.Definition.Power;
+        if (power.Role == PowerRole.Generator && power.Source == PowerSource.Hand) build.Crank();
     }
 
     //Stops any oncurring actions
@@ -500,7 +119,15 @@ public class BuildingSystemController : MonoBehaviour
         if(IsDeleting) StopDeleting();
         if(IsBuilding) StopBuildPreview();
         if(IsPiping) StopPiping();
+        if(IsWiring) StopWiring();
+        if(IsCopying) StopCopying();
+        Hint = "";
+        Blueprint?.ShowGuides(null);
+        Blueprint?.LightUp(null);
     }
+
+    // What the x-ray look should bring out
+    private BlueprintFocus Focus => IsWiring ? BlueprintFocus.Power : IsPiping ? BlueprintFocus.Pipes : BlueprintFocus.All;
 
     private bool ChainHeld() => chainPipes != null
         ? chainPipes.IsPressed()
@@ -578,7 +205,9 @@ public class BuildingSystemController : MonoBehaviour
     }
 
     // For the HUD: what the cursor points at, or what is straight ahead in first person
-    public bool TryGetPointedAt(out Build build, out Pipe pipe)
+    public bool TryGetPointedAt(out Build build, out Pipe pipe) => TryGetPointedAt(out build, out pipe, inspectDistance);
+
+    private bool TryGetPointedAt(out Build build, out Pipe pipe, float maxDistance)
     {
         build = null;
         pipe = null;
@@ -591,7 +220,7 @@ public class BuildingSystemController : MonoBehaviour
         {
             if (Camera.main == null) return false;
             Transform eye = Camera.main.transform;
-            if (!Physics.Raycast(eye.position, eye.forward, out hit, inspectDistance)) return false;
+            if (!Physics.Raycast(eye.position, eye.forward, out hit, maxDistance)) return false;
         }
 
         if (!worldController.TryGetBuild(hit, out int instanceID, out _)) return false;
