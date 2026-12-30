@@ -83,7 +83,7 @@ public class WeatherRules
     [Tooltip("Seconds to go all the way from no sun or wind to full.")]
     [Min(0.1f)] public float ChangeTime = 30f;
     [Tooltip("The shortest and the longest that one kind of weather lasts, in seconds.")]
-    public Vector2 LastsBetween = new(60f, 180f);
+    public Vector2 LastsBetween = new(90f, 240f);
     [Tooltip("Seconds from dry to the heaviest rain.")]
     [Min(0.1f)] public float RainTime = 15f;
     [Tooltip("The clouds come first: it only starts to rain when they let through less sun than this. 1 = all of it.")]
@@ -97,11 +97,11 @@ public class WeatherRules
     [Tooltip("What each kind of weather does. The next one is picked at random.")]
     public WeatherStrength[] Kinds =
     {
-        new(WeatherKind.Sunny, 1f, 0.6f, 0f),
-        new(WeatherKind.Calm, 0.95f, 0.2f, 0f),
+        new(WeatherKind.Sunny, 1f, 0.5f, 0f),
+        new(WeatherKind.Calm, 0.95f, 0.15f, 0f),
         new(WeatherKind.Cloudy, 0.55f, 0.5f, 0f),
         new(WeatherKind.Windy, 0.8f, 0.95f, 0f),
-        new(WeatherKind.Overcast, 0.25f, 0.4f, 0.3f),
+        new(WeatherKind.Overcast, 0.25f, 0.35f, 0.3f),
         new(WeatherKind.Storm, 0.1f, 1f, 1f)
     };
 
