@@ -45,6 +45,7 @@ public class PipeContents
     private int used;                 // places with an item
     private bool wasSkipped, canMove;
     private Color fluidColor;
+    private FluidLook fluidLook;
 
     public PipeContents(ResourceKind kind)
     {
@@ -62,8 +63,8 @@ public class PipeContents
             (other.Phase, other.Strength, other.network, other.lastPutIn, other.lastTakenOut);
         (countTime, quietTime, period, rate, speed, putIn, takenOut) =
             (other.countTime, other.quietTime, other.period, other.rate, other.speed, other.putIn, other.takenOut);
-        (amount, capacity, presence, used, fluidColor) =
-            (other.amount, other.capacity, other.presence, other.used, other.fluidColor);
+        (amount, capacity, presence, used, fluidColor, fluidLook) =
+            (other.amount, other.capacity, other.presence, other.used, other.fluidColor, other.fluidLook);
     }
 
     // The numbers along the arrows start somewhere else after a change. This keeps everything where it was.
@@ -197,6 +198,7 @@ public class PipeContents
     {
         if (shares.Count == 0) return;
         ResourceDefinition fluid = shares[0].Resource;
+        fluidLook = fluid.PipeLook;
         Color color = fluid.PipeColor;
         if (!string.IsNullOrEmpty(fluid.HotName))
             color = Color.Lerp(color, fluid.HotPipeColor,
@@ -308,14 +310,14 @@ public class PipeContents
     }
 
     // For the shader. Red, green and blue, then the picture + 1 (0 = none) with the size behind the comma.
-    // Fluids have no picture, and their size is how full the pipe is.
+    // Fluids have their look instead of a picture, and their size is how full the pipe is.
     public void Write(Vector4[] values, int start, ResourcePictures pictures)
     {
         if (kind == ResourceKind.Fluid)
         {
             float full = Mathf.Clamp01(amount / Mathf.Max(1f, capacity));
             float size = shares.Count == 0 ? 0f : Mathf.SmoothStep(0f, 1f, presence) * Mathf.Lerp(0.35f, 1f, full);
-            values[start] = new Vector4(fluidColor.r, fluidColor.g, fluidColor.b, size * 0.999f);
+            values[start] = new Vector4(fluidColor.r, fluidColor.g, fluidColor.b, (int)fluidLook + size * 0.999f);
             return;
         }
         for (int i = 0; i < Places; i++)

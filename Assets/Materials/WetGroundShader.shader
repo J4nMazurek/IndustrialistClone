@@ -19,10 +19,12 @@ Shader "Custom/WetGround"
 
         Pass
         {
+            Tags { "LightMode"="SRPDefaultUnlit" }
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "RainShelter.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 float _Darkness, _Shine, _Rings;
@@ -78,6 +80,8 @@ Shader "Custom/WetGround"
                 // Gets wet in patches first, and the last to dry are the puddles
                 float patches = Noise(p * 0.16) * 0.6 + Noise(p * 0.55 + 7) * 0.4;
                 float wet = smoothstep(0, 0.35, patches + _RainWet * 1.35 - 1);
+                float open = 1 - GetDryness(p + (patches - 0.5) * 0.8);   // not a perfectly straight edge
+                wet *= open;
                 float puddle = smoothstep(0.52, 0.66, patches) * wet;
 
                 float grazing = pow(1 - saturate(view.y / away), 4);
@@ -85,11 +89,52 @@ Shader "Custom/WetGround"
 
                 float pixel = max(fwidth(p.x), fwidth(p.y));
                 float rings = Rings(p, 0.45, pixel) + Rings(p + 31.7, 0.7, pixel);
-                light += _RainColor.rgb * rings * _Rings * saturate(1.3 - pixel * 35);   // only up close
+                light += _RainColor.rgb * rings * _Rings * open * saturate(1.3 - pixel * 35);   // only up close
 
                 float keep = 1 - _Darkness * wet * lerp(0.75, 1.15, puddle) - grazing * _Shine * 0.5 * wet;
                 return half4(light * fog, lerp(1, keep, fog));
             }
+            ENDHLSL
+        }
+
+        // Draws how high a machine is into the map of RainShelter.cs, seen from above. The highest one stays.
+        Pass
+        {
+            Name "RainShelter"
+            Tags { "LightMode"="RainShelter" }   // so nothing else draws it
+            ZTest Always
+            ZWrite Off
+            Cull Off
+            Offset 0, 0
+            BlendOp Max
+            Blend One One
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "RainShelter.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+                float _Darkness, _Shine, _Rings;
+            CBUFFER_END
+
+            struct Varyings { float4 position : SV_POSITION; float height : TEXCOORD0; };
+
+            Varyings Vert(float4 position : POSITION)
+            {
+                Varyings output;
+                float3 world = TransformObjectToWorld(position.xyz);
+                float2 place = (world.xz - _RainShelterArea.xy) * _RainShelterArea.z * 2;
+                #if UNITY_UV_STARTS_AT_TOP
+                    place.y = -place.y;
+                #endif
+                output.position = float4(place, 0.5, 1);
+                output.height = world.y;
+                return output;
+            }
+
+            float4 Frag(Varyings input) : SV_Target { return input.height; }
             ENDHLSL
         }
     }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -68,8 +69,8 @@ public class Daylight
         Shader.SetGlobalVector(FlashId, Vector4.zero);
     }
 
-    // Call it after the camera has moved
-    public void Update(Camera camera)
+    // Call it after the camera has moved. The rain needs the models, to stay out from under them.
+    public void Update(Camera camera, World world, IReadOnlyDictionary<int, GameObject> models)
     {
         float deltaTime = Mathf.Min(Time.deltaTime, MostStep);
 #if UNITY_EDITOR
@@ -89,7 +90,7 @@ public class Daylight
 
         lightning.Update(deltaTime, weather.Rain);
         Shader.SetGlobalVector(FlashId, lightning.Shown);
-        rain.Update(camera, weather, 1f - xray, look.SideLight, deltaTime);
+        rain.Update(camera, weather, 1f - xray, look.SideLight, deltaTime, world, models);
     }
 
     private SkyLook Apply()

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -18,6 +19,7 @@ public class Rain
     private readonly GameObject root;
     private readonly Mesh dropMesh, groundMesh;
     private readonly Renderer drops, ground;
+    private readonly RainShelter shelter;
     private float wet;
 
     public Rain(Material dropMaterial, Material groundMaterial)
@@ -25,17 +27,20 @@ public class Rain
         root = new GameObject("Rain");
         drops = Add("Drops", dropMesh = CreateDrops(), dropMaterial);
         ground = Add("Wet ground", groundMesh = CreateGround(), groundMaterial);
+        shelter = new RainShelter(groundMaterial);
     }
 
     public void Destroy()
     {
+        shelter.Destroy();
         Object.Destroy(root);
         Object.Destroy(dropMesh);
         Object.Destroy(groundMesh);
     }
 
     // shown = 0 hides it, for the x-ray view
-    public void Update(Camera camera, Weather weather, float shown, Color light, float deltaTime)
+    public void Update(Camera camera, Weather weather, float shown, Color light, float deltaTime,
+        World world, IReadOnlyDictionary<int, GameObject> models)
     {
         wet = weather.Rain > 0.02f
             ? Mathf.MoveTowards(wet, 1f, deltaTime / WetTime * (0.3f + weather.Rain))
@@ -45,6 +50,7 @@ public class Rain
         drops.enabled = amount > 0.001f;
         ground.enabled = wet * shown > 0.001f;
         if (!ground.enabled) return;
+        shelter.Update(camera.transform.position, world, models);
 
         // From above it covers what is in view, right over the factory
         Vector3 position = camera.transform.position;

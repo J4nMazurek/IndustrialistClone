@@ -297,19 +297,47 @@ Shader "Custom/Blueprint"
                 return 0.5 * (x * y > 0 ? x * max(a.x, a.y) : x * a.x + y * a.y);
             }
 
-            // A stream with soft waves in it that go along
+            // Liquids are a stream with soft waves, gases are puffs and molten metal glows between darker crust.
+            // The patterns go along with the flow, and stand still where nothing moves.
             half4 Fluid (Varyings i, float2 p, float middle, int entries, int exits)
             {
-                float pixels = i.info.z, full = i.leaving.w;
+                float pixels = i.info.z, full = frac(i.leaving.w);
+                int look = (int)i.leaving.w;   // FluidLook
                 float width = lerp(0.08, 0.36, full), across = saturate(middle / width);
-                float cover = Cover(middle - width, pixels) * saturate(full * 8);
                 float2 a = abs(p);
                 float dead = GetWay(a.x > a.y ? (p.x > 0 ? 2 : 8) : (p.y > 0 ? 1 : 4), entries, exits) == 0
                     ? saturate((max(a.x, a.y) - 0.3) * 3) : 0;
                 if ((entries | exits) == 0) dead = 1;
-                float wave = 0.5 - 0.5 * cos(PI * (GetAlong(p, entries, exits) + i.state.x));   // every 2 cells
+                float along = dead > 0.5 ? (a.x > a.y ? p.x : p.y) * 0.5 : GetAlong(p, entries, exits) + i.state.x;   // cells
+                float close = saturate((pixels - 4) / 5);   // patterns are only noise from far away
+                half3 color = i.leaving.rgb;
+                float shown = saturate(full * 8);
+
+                if (look == 1)
+                {
+                    // Two puffs per cell, with a thin haze in between
+                    float2 q = float2(frac(along * 2) - 0.5, middle);
+                    float r = lerp(0.16, 0.36, full), d = length(q) - r;
+                    float puff = lerp(0.6, Cover(d, pixels), close);
+                    float haze = Cover(middle - r * 0.8, pixels) * 0.3;
+                    color *= 1.15 - 0.55 * saturate(dot(q, q) / (r * r));
+                    float cover = max(puff * Cover(middle - r, pixels), haze) * shown;
+                    return half4(color, 1) * cover;
+                }
+
+                float cover = Cover(middle - width, pixels) * shown;
+                if (look == 2)
+                {
+                    float crust = sin(TWO_PI * along + middle * 5) * sin(TWO_PI * 2 * along - middle * 7 + 1.3);
+                    crust = smoothstep(0.1, 0.45, crust) * close * (0.4 + 0.6 * across);
+                    color = color * lerp(2.2, 0.75, across) + 0.02;
+                    return half4(color * (1 - 0.85 * crust), 1) * cover;
+                }
+
+                float wave = 0.5 - 0.5 * cos(PI * along);   // every 2 cells
                 wave *= wave * i.state.y * (1 - dead);
-                half3 color = i.leaving.rgb * (1.1 - 0.5 * across * across + 0.5 * wave) + 0.1 * wave;   // round, like a tube
+                color = color * (1.1 - 0.5 * across * across + 0.5 * wave) + 0.1 * wave   // round, like a tube
+                    + 0.06 * saturate(1 - across * 2.5);   // with a shine, or crude oil looks empty
                 return half4(color, 1) * cover;
             }
 
@@ -319,8 +347,8 @@ Shader "Custom/Blueprint"
                 if (size <= 0.01) return 0;
                 float r = max(0.5, 2.2 / pixels) * size, d = length(p) - r;
                 float body = Cover(d, pixels), outer = Cover(d - max(0.07, 1 / pixels), pixels);
-                float rim = Cover(abs(d + 0.05) - max(0.05, 0.5 / pixels), pixels);
-                half3 color = lerp(item.rgb, lerp(item.rgb, half3(1, 1, 1), 0.35), rim);
+                float rim = Cover(abs(d + 0.07) - max(0.07, 0.5 / pixels), pixels);
+                half3 color = lerp(item.rgb, 0.35, rim * saturate(1 - Luminance(item.rgb) * 14));   // or coal is too dark to see
                 half4 result = half4(color * body, outer);
 
                 // Its picture, as soon as that is big enough to see
@@ -329,8 +357,8 @@ Shader "Custom/Blueprint"
                 if (visible > 0 && max(abs(uv.x), abs(uv.y)) < 0.5)
                 {
                     // Darker behind bright things and lighter behind dark ones like coal
-                    half3 back = lerp(0.1 + item.rgb, item.rgb * 0.4, saturate(Luminance(item.rgb) * 5));
-                    result.rgb = lerp(result.rgb, back * body, visible * (1 - 0.7 * rim));
+                    half3 back = lerp(0.1 + item.rgb, item.rgb * 0.45, saturate(Luminance(item.rgb) * 5));
+                    result.rgb = lerp(result.rgb, back * body, visible * (1 - rim));
                     float level = log2(64 / (r * 2.5 * pixels));
                     half4 picture = SAMPLE_TEXTURE2D_ARRAY_LOD(_Pictures, sampler_Pictures, uv + 0.5, floor(item.w) - 1, level);
                     picture.rgb *= 1.6;

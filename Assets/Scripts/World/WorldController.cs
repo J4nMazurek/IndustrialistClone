@@ -46,7 +46,7 @@ public class WorldController : MonoBehaviour
         Effects.Update(Time.deltaTime);
         Camera camera = Camera.main;
         if (camera == null) return;
-        daylight.Update(camera);
+        daylight.Update(camera, world, models);
         machineEffects.Update(Time.deltaTime, camera, CameraController.IsTopDown, world.Weather.Wind);
     }
 

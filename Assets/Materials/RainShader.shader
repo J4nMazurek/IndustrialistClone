@@ -20,6 +20,7 @@ Shader "Custom/Rain"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "RainShelter.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 float _Speed, _Opacity;
@@ -54,6 +55,8 @@ Shader "Custom/Rain"
                 // Nothing right in front of the camera, and from above nothing in the upper half
                 float near = lerp(saturate((away - 0.8) * 0.8), saturate((away / max(_WorldSpaceCameraPos.y, 1) - 0.5) * 4), _RainSize.w);
                 output.alpha = saturate((_RainAmount - input.corner.z) * 8) * edge * near * _RainDrop.w * _Opacity;
+                // From above the roofs hide those drops anyway
+                if (_RainSize.w < 1 && output.alpha > 0.001 && IsSheltered(middle, -lean)) output.alpha *= _RainSize.w;
                 output.position = output.alpha > 0.001 ? TransformWorldToHClip(world) : float4(0, 0, 0, 0);
                 output.corner = input.corner.xy;
                 return output;

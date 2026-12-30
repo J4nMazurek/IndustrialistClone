@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 
 public enum ResourceKind { Item, Fluid }
+public enum FluidLook { Liquid, Gas, Molten }   // the same order as in BlueprintShader
 public enum NodeDirection { Input, Output }
 
 // Where something is listed in the build menu and in the recipe book. The numbers are saved in the
@@ -23,6 +24,8 @@ public class ResourceDefinition : ScriptableObject {
     public int MenuOrder;   // within its group
     [Tooltip("What it looks like inside the pipes in the x-ray view. A bit brighter than the real thing.")]
     public Color PipeColor = Color.white;
+    [Tooltip("Only for fluids. Liquids are a stream, gases are puffs, and molten metal glows.")]
+    public FluidLook PipeLook;
 
     [Header("Temperature in °C, only for fluids")]
     [Tooltip("What it is when it's made, unless the recipe says otherwise.")]
