@@ -43,32 +43,24 @@ public class WirePulses
         {
             pulse.Flow = BlendFlow(pulse.Flow, pulse.Wire.Flow, blend);
             float speed = Mathf.Lerp(settings.SlowestSpeed, settings.FastestSpeed, GetStrength(pulse.Flow));
-            float distance = speed * Mathf.Sign(pulse.Flow) * deltaTime;
-            pulse.Phase = Mathf.Repeat(pulse.Phase + distance, settings.Spacing);
+            pulse.Phase = Mathf.Repeat(pulse.Phase + speed * deltaTime, settings.Spacing);
         }
     }
 
-    // For the shader: how far they are and how strong. A negative strength goes the other way.
-    public Vector4 GetState(int index)
-    {
-        Pulse pulse = pulses[index];
-        float direction = pulse.Flow < 0f ? -1f : 1f;
-        return new Vector4(pulse.Phase, GetStrength(pulse.Flow) * direction);
-    }
+    // For the shader: how far they are and how strong
+    public Vector4 GetState(int index) => new(pulses[index].Phase, GetStrength(pulses[index].Flow));
 
-    // Starting, stopping and turning around show right away
+    // Starting and stopping show right away
     private float BlendFlow(float shown, float real, float blend)
     {
-        bool hasPulses = Mathf.Abs(shown) >= settings.LeastPower && Mathf.Abs(real) >= settings.LeastPower;
-        bool isSameWay = shown > 0f == real > 0f;
-        return hasPulses && isSameWay ? Mathf.Lerp(shown, real, blend) : real;
+        bool hasPulses = shown >= settings.LeastPower && real >= settings.LeastPower;
+        return hasPulses ? Mathf.Lerp(shown, real, blend) : real;
     }
 
     // 0 to 1. From a hand crank to a power plant is a factor of thousands, so it counts the digits.
     private float GetStrength(float flow)
     {
-        float power = Mathf.Abs(flow);
-        if (power < settings.LeastPower) return 0f;
-        return Mathf.Lerp(settings.LeastBrightness, 1f, Mathf.Log(1f + power, 1f + settings.FullPower));
+        if (flow < settings.LeastPower) return 0f;
+        return Mathf.Lerp(settings.LeastBrightness, 1f, Mathf.Log(1f + flow, 1f + settings.FullPower));
     }
 }

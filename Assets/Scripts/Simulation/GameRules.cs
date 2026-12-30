@@ -60,9 +60,8 @@ public class PowerRules
 {
     [Tooltip("Metres a wire can go from a building without a reach of its own.")]
     [Min(1f)] public float DefaultReach = 20f;
-    [Tooltip("kW a building passes on to the next one. Bigger machines pass on as much as they use, and poles " +
-        "have a number of their own.")]
-    [Min(0f)] public float DefaultPass = 200f;
+    [Tooltip("How many times its own kW a battery passes on, so it can stand in the middle of a line.")]
+    [Min(1f)] public float BatteryPass = 4f;
     [Tooltip("Seconds of its own power that a generator holds, because steam comes in bursts.")]
     [Min(0.1f)] public float GeneratorHolds = 2f;
     [Tooltip("Seconds without any power until a machine counts as having none, so its sign doesn't flicker.")]

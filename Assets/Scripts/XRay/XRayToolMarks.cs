@@ -23,7 +23,7 @@ public readonly struct BuildGuide
 public enum NodeLight { Possible, Selected, Refused }
 
 // What the current tool points out in the x-ray view: the nodes of buildings that are about to be placed, and
-// power nodes that are lit up. The mesh is only made again when one of those or the world changed.
+// power nodes that are lit up, and which way power will go through a wire. The mesh is only made again when one of those or the world changed.
 public class XRayToolMarks
 {
     public XRayMesh Mesh { get; } = new();
@@ -32,6 +32,7 @@ public class XRayToolMarks
     private readonly XRayMarkers markers;
     private readonly List<BuildGuide> guides = new();
     private readonly List<(Build build, NodeLight light)> lights = new();
+    private readonly List<(Vector3 from, Vector3 to)> directions = new();
     private bool hasChanged;
     private int shownRevision = -1;
 
@@ -60,6 +61,14 @@ public class XRayToolMarks
         hasChanged = true;
     }
 
+    public void ShowDirections(IReadOnlyList<(Vector3 from, Vector3 to)> wires)
+    {
+        if (ArePointedOut(wires)) return;
+        directions.Clear();
+        for (int i = 0; i < (wires?.Count ?? 0); i++) directions.Add(wires[i]);
+        hasChanged = true;
+    }
+
     private bool AreShown(IReadOnlyList<BuildGuide> shown)
     {
         if ((shown?.Count ?? 0) != guides.Count) return false;
@@ -76,13 +85,21 @@ public class XRayToolMarks
         return true;
     }
 
+    private bool ArePointedOut(IReadOnlyList<(Vector3 from, Vector3 to)> wires)
+    {
+        if ((wires?.Count ?? 0) != directions.Count) return false;
+        for (int i = 0; i < directions.Count; i++)
+            if (wires[i] != directions[i]) return false;
+        return true;
+    }
+
     // For when the look changed
     public void Refresh() => hasChanged = true;
 
     // Changes in the world matter too, because pipes can join a port or be in its way
     public void RebuildIfChanged(World world)
     {
-        bool isEmpty = guides.Count == 0 && lights.Count == 0;
+        bool isEmpty = guides.Count == 0 && lights.Count == 0 && directions.Count == 0;
         if (!hasChanged && (isEmpty || shownRevision == world.Revision)) return;
         hasChanged = false;
         shownRevision = world.Revision;
@@ -109,6 +126,9 @@ public class XRayToolMarks
                 Number = light switch { NodeLight.Selected => 1f, NodeLight.Refused => -1f, _ => 0f }
             });
         }
+
+        foreach ((Vector3 from, Vector3 to) in directions)
+            markers.AddWireArrows(from, to, look.GuideWireArrowSize, XRayLayer.Guides);
         Mesh.Upload();
     }
 }

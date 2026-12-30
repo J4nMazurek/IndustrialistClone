@@ -165,6 +165,7 @@ public class BuildTool : ConstructionTool
         shownRow = null;
         Preview.Hide();
         XRay.ShowGuides(null);
+        XRay.ShowDirections(null);
     }
 
     private void PlaceRow()
@@ -176,11 +177,18 @@ public class BuildTool : ConstructionTool
         {
             if (!WorldController.TryPlace(Building, row.Rotation, origin, out Build placed)) continue;
             hasPlaced = true;
-            if (previous != null) WorldController.TryConnect(previous, placed);
+            if (previous != null) Connect(previous, placed);
             previous = row.IsWiredTogether ? placed : null;
             row.LastPlaced = placed;
         }
-        if (row.Target != null && previous != null) WorldController.TryConnect(previous, row.Target);
+        if (row.Target != null && previous != null) Connect(previous, row.Target);
         if (!hasPlaced && !isOnlyWire) Effects.Refuse();
+    }
+
+    // Two that follow each other in the row
+    private void Connect(Build first, Build next)
+    {
+        if (WireDirection.IsBackwards(first, next, row.IsBackwards)) TryConnect(next, first);
+        else TryConnect(first, next);
     }
 }

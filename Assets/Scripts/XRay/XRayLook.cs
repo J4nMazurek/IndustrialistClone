@@ -37,6 +37,11 @@ public class XRayLook
     [Tooltip("Above the ground, for pipes and ports.")]
     [Min(0f)] public float PipeHeight = 0.5f;
     [Min(0.01f)] public float ArrowSize = 0.48f;
+    [Min(0.01f)] public float WireArrowSize = 0.8f;
+    [Tooltip("On the wire you are drawing or pointing at.")]
+    [Min(0.01f)] public float GuideWireArrowSize = 1.1f;
+    [Tooltip("Metres between two arrows on a wire.")]
+    [Min(1f)] public float WireArrowSpacing = 6f;
     [Min(0.01f)] public float PortSize = 0.9f;
     [Tooltip("Guides are for buildings that aren't placed yet.")]
     [Min(0.01f)] public float GuidePortSize = 1.24f;

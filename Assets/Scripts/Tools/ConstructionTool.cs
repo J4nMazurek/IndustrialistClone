@@ -38,6 +38,7 @@ public abstract class ConstructionTool : MonoBehaviour
         if (!XRay) return;
         XRay.ShowGuides(null);
         XRay.LightUp(null);
+        XRay.ShowDirections(null);
     }
 
     // Before something is undone, because buildings that the tool remembers may be gone afterwards
@@ -60,6 +61,14 @@ public abstract class ConstructionTool : MonoBehaviour
         }
         Pointer.DropPress();
         press = PressState.None;
+        return true;
+    }
+
+    // Hangs a wire and turns the wires that keep the first power of a line from getting to its machines
+    protected bool TryConnect(Build from, Build to)
+    {
+        if (!WorldController.TryConnect(from, to, out Wire wire)) return false;
+        foreach (Wire stuck in WireDirection.FindStuck(wire)) WorldController.TurnAround(stuck);
         return true;
     }
 

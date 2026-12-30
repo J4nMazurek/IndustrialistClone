@@ -156,7 +156,7 @@ Shader "Custom/XRay"
             float _PictureSize;    // pixels
 
             // Pipe networks: phase in cells, strength, where their contents start.
-            // Wires: phase in metres and strength, negative = backwards.
+            // Wires: phase in metres and strength.
             StructuredBuffer<float4> _XRayStates;
             StructuredBuffer<float4> _XRayContents;   // see PipeContents.Pack
             TEXTURE2D_ARRAY(_Pictures);
@@ -180,7 +180,7 @@ Shader "Custom/XRay"
                 half4 color : COLOR;
             };
 
-            // For pipes, see XRayFactory.PackPipe for the number
+            // For pipes, see XRayWorld.PackPipe for the number
             void ReadContents (inout Varyings o, float4 state)
             {
                 uint number = (uint)(o.info.y + 0.5), start = (uint)(state.z + 0.5);
@@ -427,7 +427,7 @@ Shader "Custom/XRay"
             // A see-through tube with its contents
             half4 Pipe (Varyings i, float2 p, half3 color, float pixels)
             {
-                int bits = (int)(i.info.y + 0.5);   // see XRayFactory.PackPipe
+                int bits = (int)(i.info.y + 0.5);   // see XRayWorld.PackPipe
                 int sides = bits & 15, entries = (bits >> 4) & 15, exits = (bits >> 8) & 15;
                 float middle = length(p);   // distance to the middle line
                 if (sides & NORTH) middle = min(middle, Segment(p, float2(0, 1.5)));
@@ -444,7 +444,7 @@ Shader "Custom/XRay"
                 return result;
             }
 
-            // It stands still, because what is in the pipes moves. The dark edge keeps it readable on top of that.
+            // It stands still, because what is in the pipes and wires moves. The dark edge keeps it readable on top of that.
             half4 Arrow (float2 p, half3 color, float pixels, float order)
             {
                 float d = Chevron(p, 0.75, max(0.2, 0.8 / pixels));
@@ -455,11 +455,10 @@ Shader "Custom/XRay"
                 return result;
             }
 
-            half4 Wire (float2 p, half3 color, float pixels, float phase, float flow)
+            half4 Wire (float2 p, half3 color, float pixels, float phase, float strength)
             {
-                float strength = abs(flow), d = abs(p.x) - 1;
-                float t = (p.y - phase) / _PulseSpacing;
-                t = flow > 0 ? frac(t) : 1 - frac(t);
+                float d = abs(p.x) - 1;
+                float t = frac((p.y - phase) / _PulseSpacing);
                 float pulse = strength <= 0 ? 0 : t * t * t * _PulseBrightness;
                 float body = Cover(d, pixels), outer = Cover(d - max(0.4, 1.2 / pixels), pixels);
                 half3 light = color * lerp(0.3, 0.55, strength) + lerp(color, half3(1, 1, 1), 0.6) * pulse * strength;

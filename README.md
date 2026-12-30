@@ -72,7 +72,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | port | A node for pipes |
 | wire point | A place for the end of a wire |
 | cell | One square metre of the grid |
-| network, grid | Pipes that are joined, and buildings that are joined by wires |
+| network | Pipes that are joined. Wires have no network, power just follows their arrows. |
 
 ## The scripts
 

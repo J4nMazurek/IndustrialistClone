@@ -12,6 +12,7 @@ public class HistoryStep
     private readonly List<(Action undo, Action redo)> changes = new();
     private readonly int[] placed = new int[ThingCount];    // by HistoryThing
     private readonly int[] removed = new int[ThingCount];
+    private int turnedWires;
 
     public int Frame { get; private set; }
 
@@ -22,6 +23,7 @@ public class HistoryStep
         changes.Add((undo, redo));
         placed[(int)thing] += placedCount;
         removed[(int)thing] += removedCount;
+        if (thing == HistoryThing.Wire && placedCount == 0 && removedCount == 0) turnedWires++;
     }
 
     public void Undo()
@@ -42,6 +44,7 @@ public class HistoryStep
         if (placedThings != null && removedThings != null) return $"Moved {placedThings} back";
         if (placedThings != null) return $"Took away {placedThings}";
         if (removedThings != null) return $"Put back {removedThings}";
+        if (turnedWires > 0) return $"Turned {Count(turnedWires, "wire")} back";
         return "The pipes are back the way they were";
     }
 
@@ -52,6 +55,7 @@ public class HistoryStep
         if (placedThings != null && removedThings != null) return $"Moved {placedThings} again";
         if (placedThings != null) return $"Placed {placedThings} again";
         if (removedThings != null) return $"Deleted {removedThings} again";
+        if (turnedWires > 0) return $"Turned {Count(turnedWires, "wire")} around again";
         return "Changed the pipes again";
     }
 

@@ -121,6 +121,9 @@ public class XRayView : MonoBehaviour
     // The power nodes of these buildings. Null or empty clears it.
     public void LightUp(IReadOnlyList<(Build build, NodeLight light)> nodes) => toolMarks?.LightUp(nodes);
 
+    // The way power will go through these wires, from one end to the other. Null or empty clears it.
+    public void ShowDirections(IReadOnlyList<(Vector3 from, Vector3 to)> wires) => toolMarks?.ShowDirections(wires);
+
     // The meshes are filled here and not in Update, so what the tools changed this frame is in them already
     private void Draw(ScriptableRenderContext context, Camera camera)
     {

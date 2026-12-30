@@ -42,15 +42,15 @@ public class BuildCopy
 
     public readonly struct CopiedWire
     {
-        public readonly int A, B;   // indices in Builds
-        public readonly Voltage AtA, AtB;
+        public readonly int From, To;   // indices in Builds
+        public readonly Voltage AtFrom, AtTo;
 
-        public CopiedWire(int a, int b, Voltage atA, Voltage atB)
+        public CopiedWire(int from, int to, Voltage atFrom, Voltage atTo)
         {
-            A = a;
-            B = b;
-            AtA = atA;
-            AtB = atB;
+            From = from;
+            To = to;
+            AtFrom = atFrom;
+            AtTo = atTo;
         }
     }
 
@@ -108,8 +108,8 @@ public class BuildCopy
     private void CopyWires(Build build, Dictionary<Build, int> indices)
     {
         foreach (Wire wire in build.Wires)
-            if (wire.A == build && indices.TryGetValue(wire.B, out int other))
-                wires.Add(new CopiedWire(indices[build], other, wire.VoltageA, wire.VoltageB));
+            if (wire.From == build && indices.TryGetValue(wire.To, out int other))
+                wires.Add(new CopiedWire(indices[build], other, wire.VoltageFrom, wire.VoltageTo));
     }
 
     private CopiedPipe Copy(World world, Pipe pipe, Dictionary<Build, int> copiedBuilds)
@@ -169,7 +169,7 @@ public class BuildCopy
     private void FindStrands()
     {
         foreach (CopiedWire wire in wires)
-            strands.AddRange(Wire.GetStrands(GetWirePoints(wire.A, wire.AtA), GetWirePoints(wire.B, wire.AtB)));
+            strands.AddRange(Wire.GetStrands(GetWirePoints(wire.From, wire.AtFrom), GetWirePoints(wire.To, wire.AtTo)));
     }
 
     private List<Vector3> GetWirePoints(int index, Voltage voltage) =>

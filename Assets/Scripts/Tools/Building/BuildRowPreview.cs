@@ -7,6 +7,8 @@ public class BuildRowPreview
     private readonly List<Ghost> ghosts = new();
     private readonly List<BuildGuide> guides = new();
     private readonly List<(Vector3 from, Vector3 to)> strands = new();
+    private readonly List<(Vector3 from, Vector3 to)> directions = new();   // of the power, one for every wire
+    private bool isBackwards;
     private Voltage voltage;
     private WireProblem problem;   // of the last wire that was tried
     private int blocked;
@@ -16,6 +18,8 @@ public class BuildRowPreview
         ghosts.Clear();
         guides.Clear();
         strands.Clear();
+        directions.Clear();
+        isBackwards = row.IsBackwards;
         voltage = Voltage.Low;
         problem = WireProblem.None;
         blocked = 0;
@@ -27,11 +31,12 @@ public class BuildRowPreview
             ghosts.Add(Ghost.Of(row.Definition, row.Rotation, origin, fits));
             guides.Add(new BuildGuide(row.Definition, row.Rotation, origin));
         }
-        Build last = row.HasWires ? AddWires(row, world) : null;
+        Build last = row.CanChain ? AddWires(row, world) : null;
 
         preview.ShowGhosts(ghosts);
         xray.ShowGuides(guides);
         preview.ShowWire(strands, voltage, row.Origins.Count > 1 || problem == WireProblem.None);
+        xray.ShowDirections(directions);
         if (row.IsPole && last != null) preview.ShowReach(WirePoints.GetAnyCenter(last), row.Definition.Power.Reach);
         else preview.HideReach();
     }
@@ -59,6 +64,8 @@ public class BuildRowPreview
         WireProblem found = WireRules.Check(a, b, out Voltage atA, out Voltage atB);
         if (found != WireProblem.None && !(showsTooFar && found == WireProblem.TooFar)) return found;
         strands.AddRange(Wire.GetStrands(a.GetWirePoints(atA), b.GetWirePoints(atB)));
+        Vector3 from = a.GetWireCenter(atA), to = b.GetWireCenter(atB);
+        directions.Add(WireDirection.IsBackwards(a, b, isBackwards) ? (to, from) : (from, to));
         voltage = WirePoints.GetHighest(atA, atB);
         return found;
     }
@@ -72,7 +79,7 @@ public class BuildRowPreview
 
         if (row.Source != null) return $"Hold and drag to run poles from the {row.Source.Definition.Title}";
         if (blocked > 0) return "Something is in the way";
-        if (row.IsChained && row.LastPlaced != null && row.HasWires)
+        if (row.IsChained && row.LastPlaced != null && row.CanChain)
             return problem == WireProblem.TooFar
                 ? $"Too far for a wire to the last one, it can be {row.Definition.Power.Reach:0} m"
                 : "Click to place it with a wire to the last one";
@@ -88,7 +95,7 @@ public class BuildRowPreview
         string text = row.IsPole ? ConstructionTool.Count(fitting, "pole") : $"{fitting} in a row";
         if (row.IsLongest) text += ", the most at once";
         if (blocked > 0) text += blocked == 1 ? ", 1 doesn't fit" : $", {blocked} don't fit";
-        if (row.HasWires && !row.IsWiredTogether) text += ", Shift to wire them together";
+        if (row.CanChain && !row.IsWiredTogether) text += ", Shift to wire them together";
         return text + ", right click to cancel";
     }
 }

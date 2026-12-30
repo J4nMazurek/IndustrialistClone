@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Why two buildings can't be connected
-public enum WireProblem { None, NoWirePoints, SameBuilding, WrongVoltage, AlreadyConnected, TooFar }
+public enum WireProblem { None, NoWirePoints, SameBuilding, WrongVoltage, AlreadyConnected, TooFar, BothGive, BothTake }
 
 // Which buildings a wire can go between
 public static class WireRules
@@ -9,6 +9,10 @@ public static class WireRules
     private const float Tolerance = 0.01f;   // metres, for rounding errors
 
     public static bool CanConnect(Build a, Build b) => Check(a, b, out _, out _) == WireProblem.None;
+
+    // Whether power can go from one to the other at all
+    public static bool CanSend(Build from, Build to) =>
+        from.Definition.Power.CanGive && to.Definition.Power.CanTake;
 
     // Finds which wire points a wire between two buildings would hang on, or why there can't be one.
     // Of the ones that fit it takes the pair with the shortest wire.
@@ -23,6 +27,8 @@ public static class WireRules
         if (a == b) return WireProblem.SameBuilding;
         foreach (Wire wire in a.Wires)
             if (wire.GetOther(a) == b) return WireProblem.AlreadyConnected;
+        if (!powerA.CanTake && !powerB.CanTake) return WireProblem.BothGive;
+        if (!powerA.CanGive && !powerB.CanGive) return WireProblem.BothTake;
 
         // The highest voltage first, so two Substations side by side use their high ends
         float shortest = float.MaxValue;

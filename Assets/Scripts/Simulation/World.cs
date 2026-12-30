@@ -16,20 +16,20 @@ public class World
     public int Revision { get; private set; }
 
     private readonly PipeNetworks networks;
-    private readonly PowerGrids grids;
+    private readonly Electricity electricity;
     private int nextInstanceID = 1;   // 0 means empty
 
     public World()
     {
         networks = new PipeNetworks(this);
-        grids = new PowerGrids(this);
+        electricity = new Electricity(this);
     }
 
     // One step: hands out power, runs the machines and moves resources through the pipes
     public void Tick(float deltaTime)
     {
         Weather.Tick(deltaTime);
-        grids.Tick(deltaTime);
+        electricity.Tick(deltaTime);
         foreach (Build build in Builds.Values) build.Tick(deltaTime, Weather);
         networks.Tick(deltaTime);
     }
@@ -71,7 +71,7 @@ public class World
         if (!CanPlace(build.Definition, build.Rotation, build.Position)) return false;
 
         Add(build);
-        grids.MarkOutdated();   // it may still think that it gets power
+        electricity.MarkOutdated();   // it may still think that it gets power
         return true;
     }
 
@@ -169,20 +169,31 @@ public class World
 
     // ---- Wires ----
 
-    public bool TryConnect(Build a, Build b, out Wire wire)
+    // Power goes from the first one to the second
+    public bool TryConnect(Build from, Build to, out Wire wire)
     {
         wire = null;
-        if (WireRules.Check(a, b, out Voltage atA, out Voltage atB) != WireProblem.None) return false;
+        if (!WireRules.CanSend(from, to)) return false;
+        if (WireRules.Check(from, to, out Voltage atFrom, out Voltage atTo) != WireProblem.None) return false;
 
-        wire = new Wire(nextInstanceID++, a, b, atA, atB);
+        wire = new Wire(nextInstanceID++, from, to, atFrom, atTo);
         Add(wire);
+        return true;
+    }
+
+    // False if power can only go the way it does now
+    public bool TurnAround(Wire wire)
+    {
+        if (!WireRules.CanSend(wire.To, wire.From)) return false;
+        wire.TurnAround();
+        WiresChanged();
         return true;
     }
 
     // Both of its buildings have to be there
     public bool Restore(Wire wire)
     {
-        if (!Builds.ContainsKey(wire.A.InstanceID) || !Builds.ContainsKey(wire.B.InstanceID)) return false;
+        if (!Builds.ContainsKey(wire.From.InstanceID) || !Builds.ContainsKey(wire.To.InstanceID)) return false;
         if (Wires.ContainsKey(wire.InstanceID)) return false;
 
         wire.Flow = 0f;
@@ -194,8 +205,8 @@ public class World
     {
         if (!Wires.Remove(instanceID, out Wire wire)) return false;
 
-        wire.A.Wires.Remove(wire);
-        wire.B.Wires.Remove(wire);
+        wire.From.Wires.Remove(wire);
+        wire.To.Wires.Remove(wire);
         WiresChanged();
         return true;
     }
@@ -203,14 +214,14 @@ public class World
     private void Add(Wire wire)
     {
         Wires.Add(wire.InstanceID, wire);
-        wire.A.Wires.Add(wire);
-        wire.B.Wires.Add(wire);
+        wire.From.Wires.Add(wire);
+        wire.To.Wires.Add(wire);
         WiresChanged();
     }
 
     private void WiresChanged()
     {
-        grids.MarkOutdated();
+        electricity.MarkOutdated();
         Revision++;
     }
 }

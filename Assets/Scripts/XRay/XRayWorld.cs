@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Everything that is built, as the x-ray view shows it: pipes with their contents and arrows, wires with their
-// pulses and the nodes of all buildings. The mesh is only filled again after a change (World.Revision).
+// pulses and arrows, and the nodes of all buildings. The mesh is only filled again after a change (World.Revision).
 // What moves is in two lists of values that the shader looks up, so those are all that is new every frame.
 public class XRayWorld
 {
@@ -9,7 +9,7 @@ public class XRayWorld
     // Pipes stay in the mesh when only wires change, so theirs can't depend on how many wires there are.
     private const int FirstNetworkState = 1;
 
-    private const float ShortestWire = 0.05f;   // metres, less has no direction to draw it in
+    public const float ShortestWire = 0.05f;    // metres, less has no direction to draw it in
     private const float WirePiece = 3f;         // metres. Wires hang through, so they are drawn in straight pieces.
 
     public XRayMesh Mesh { get; } = new();
@@ -75,6 +75,7 @@ public class XRayWorld
         if (pipeVertices < 0) FillPipes();
         else Mesh.CutTo(pipeVertices);
         for (int i = 0; i < pulses.Count; i++) AddWire(pulses.GetWire(i), FirstWireState + i);
+        for (int i = 0; i < pulses.Count; i++) AddWireArrows(pulses.GetWire(i));
         foreach (Build build in world.Builds.Values)
             markers.AddPorts(world, build.Definition, build.Rotation, build.Position, false);
         XRayShape powerNode = new()
@@ -127,7 +128,7 @@ public class XRayWorld
     // One line for the whole wire, also where the model has several side by side
     private void AddWire(Wire wire, int state)
     {
-        Vector3 from = wire.A.GetWireCenter(wire.VoltageA), to = wire.B.GetWireCenter(wire.VoltageB);
+        (Vector3 from, Vector3 to) = wire.Line;
         Vector2 along = new(to.x - from.x, to.z - from.z);
         float length = along.magnitude;
         if (length < ShortestWire) return;
@@ -145,6 +146,12 @@ public class XRayWorld
             Mesh.AddWirePiece(shape, last, next, length * (i - 1) / pieces, length * i / pieces);
             last = next;
         }
+    }
+
+    private void AddWireArrows(Wire wire)
+    {
+        (Vector3 from, Vector3 to) = wire.Line;
+        markers.AddWireArrows(from, to, look.WireArrowSize, XRayLayer.Power);
     }
 
     // Sends what moved to the graphics card

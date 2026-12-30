@@ -14,7 +14,8 @@ public static class CopyPlacer
             worldController.TryPlace(build.Definition, build.Rotation, origin + build.Position, out placed[i]);
         }
         if (plan.Cells.Count > 0) worldController.PlacePipes(plan.Cells);
-        foreach (BuildCopy.CopiedWire wire in copy.Wires) worldController.TryConnect(placed[wire.A], placed[wire.B]);
+        foreach (BuildCopy.CopiedWire wire in copy.Wires)
+            worldController.TryConnect(placed[wire.From], placed[wire.To], out _);
         return placed;
     }
 
@@ -23,27 +24,48 @@ public static class CopyPlacer
     public static int Move(WorldController worldController, BuildCopy copy, PastePlan plan, Vector2Int origin,
         WorldSelection originals)
     {
-        List<(int index, Build other)> outsideWires = FindOutsideWires(originals);
+        List<OutsideWire> outsideWires = FindOutsideWires(originals);
         foreach (int instanceID in originals.IDs) worldController.Remove(instanceID);
         plan.Fill(worldController.World, copy, origin, null);   // the pipes around it have changed
         Build[] placed = Paste(worldController, copy, plan, origin);
 
         for (int i = 0; i < placed.Length; i++) placed[i].Stored = originals.Builds[i].Stored;
         int lostWires = 0;
-        foreach ((int index, Build other) in outsideWires)
-            if (!worldController.TryConnect(placed[index], other)) lostWires++;
+        foreach (OutsideWire wire in outsideWires)
+        {
+            Build moved = placed[wire.Index];
+            bool isBack = wire.GoesOut
+                ? worldController.TryConnect(moved, wire.Other, out _)
+                : worldController.TryConnect(wire.Other, moved, out _);
+            if (!isBack) lostWires++;
+        }
         return lostWires;
     }
 
-    // The index of the original each one hangs on, and the building at its other end that stays where it is
-    private static List<(int index, Build other)> FindOutsideWires(WorldSelection originals)
+    // A wire between something that moves and something that stays where it is
+    private readonly struct OutsideWire
     {
-        List<(int index, Build other)> outsideWires = new();
+        public readonly int Index;     // of the original that moves
+        public readonly Build Other;
+        public readonly bool GoesOut;  // power goes from the one that moves to the other
+
+        public OutsideWire(int index, Build other, bool goesOut)
+        {
+            Index = index;
+            Other = other;
+            GoesOut = goesOut;
+        }
+    }
+
+    private static List<OutsideWire> FindOutsideWires(WorldSelection originals)
+    {
+        List<OutsideWire> outsideWires = new();
         for (int i = 0; i < originals.Builds.Count; i++)
             foreach (Wire wire in originals.Builds[i].Wires)
             {
                 Build other = wire.GetOther(originals.Builds[i]);
-                if (!originals.IDs.Contains(other.InstanceID)) outsideWires.Add((i, other));
+                if (!originals.IDs.Contains(other.InstanceID))
+                    outsideWires.Add(new OutsideWire(i, other, wire.To == other));
             }
         return outsideWires;
     }

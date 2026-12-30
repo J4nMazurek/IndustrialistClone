@@ -18,7 +18,7 @@ public static class InspectTexts
         {
             PowerRole.Generator => GetGeneratorState(power, weather, interactKey),
             PowerRole.Pole => GetPoleState(build),
-            _ => DescribeWires(power)
+            _ => GetBatteryState(build)
         };
     }
 
@@ -62,9 +62,9 @@ public static class InspectTexts
     private static string GetNoPowerReason(Build build)
     {
         if (build.Wires.Count == 0) return "Needs a wire to a power source";
-        if (!build.HasSource) return "Its wires don't lead to a power source";
+        if (!build.HasSource) return "Its wires don't come from a power source";
         if (build.BlockedBy != null) return $"Not enough power gets through the {build.BlockedBy.Definition.Title}";
-        return "No power left, machines closer to the source get it first";
+        return "There is no power left for it";
     }
 
     private static string GetWorkingState(Build build)
@@ -95,9 +95,19 @@ public static class InspectTexts
     private static string GetPoleState(Build pole)
     {
         if (pole.Wires.Count == 0) return "Not connected";
-        if (!pole.HasSource) return "No power source is connected";
+        if (!pole.HasWireIn) return "No wire brings power here";
+        if (!pole.HasSource) return "Its wires don't come from a power source";
+        if (!pole.HasWireOut) return "No wire takes power away from here";
         if (pole.IsFull) return "Full. Add a second line or a stronger pole";
         return DescribeWires(pole.Definition.Power);
+    }
+
+    private static string GetBatteryState(Build battery)
+    {
+        if (battery.Wires.Count == 0) return "Not connected";
+        if (!battery.HasWireIn) return "Doesn't charge, no wire brings power here";
+        if (!battery.HasWireOut) return "Only stores power, no wire takes it away";
+        return DescribeWires(battery.Definition.Power);
     }
 
     public static string GetConnection(Build machine)

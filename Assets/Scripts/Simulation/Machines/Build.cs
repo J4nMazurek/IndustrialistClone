@@ -27,17 +27,17 @@ public class Build
     public bool HasPower => timeWithoutPower < GameRules.Power.DryTime;
     public float Speed { get; private set; } = 1f;  // 0 to 1, slower with too little power. Follows it a little later.
 
-    // Set by the PowerGrid, except for what a generator makes
+    // Set by Electricity, except for what a generator makes
     public bool IsGenerator => generator != null;
     public float PowerMade => generator?.Made ?? 0f;   // kW
     public float PowerLost => generator?.Lost ?? 0f;   // kW nobody could use or store
     public float Stored { get; set; }        // kJ, in generators and batteries
     public float PowerFlow { get; set; }     // kW that goes into a battery, negative = out of it
-    public float PowerPassed { get; set; }   // kW that goes through to other buildings, for every building
+    public float PowerPassed { get; set; }   // kW that goes through a pole or battery to other buildings
     public bool IsFull { get; set; }         // passes on as much as it can, so others may get too little
-    public bool HasSource { get; set; }      // joined to a generator or battery by wires
+    public bool HasSource { get; set; }      // the wires bring power here from a generator or battery, or it is one
     public Build BlockedBy { get; set; }     // the full building that keeps power from getting here, or null
-    public List<Wire> Wires { get; } = new();
+    public List<Wire> Wires { get; } = new();   // both the ones that bring power and the ones that take it away
 
     private readonly MachineNodes nodes;
     private readonly Generator generator;    // null for everything else
@@ -116,13 +116,33 @@ public class Build
     public bool WantsPower =>
         NeedsPower && GetStatus(out _) is BuildStatus.Working or BuildStatus.Ready or BuildStatus.NoPower;
 
-    // The PowerGrid calls this before every step the machine wants to run. share is 0 to 1.
+    // Electricity calls this before every step the machine wants to run. share is 0 to 1.
     public void SetPower(float share, float deltaTime)
     {
         bool hadPower = HasPower;
         powerShare = share;
         timeWithoutPower = share > 0f ? 0f : timeWithoutPower + deltaTime;
         Speed = hadPower ? Mathf.Lerp(Speed, share, deltaTime * GameRules.Power.SpeedChange) : share;
+    }
+
+    public bool HasWireIn
+    {
+        get
+        {
+            foreach (Wire wire in Wires)
+                if (wire.To == this) return true;
+            return false;
+        }
+    }
+
+    public bool HasWireOut
+    {
+        get
+        {
+            foreach (Wire wire in Wires)
+                if (wire.From == this) return true;
+            return false;
+        }
     }
 
     // For a machine without wires

@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The link between the rules (World) and what you see and hear. Sits on "World" in the Hierarchy.
-// Tools change the factory only through TryPlace, Remove, TryConnect and PlacePipes, because those also
-// show the change and remember it for undo.
+// Tools change the factory only through TryPlace, Remove, TryConnect, TurnAround and PlacePipes, because those
+// also show the change and remember it for undo.
 [DefaultExecutionOrder(-10)]   // the world moves on before anything shows it
 public class WorldController : MonoBehaviour
 {
@@ -86,12 +86,27 @@ public class WorldController : MonoBehaviour
         Remember(HistoryThing.Wire, 0, 1, () => RestoreWithoutUndo(wire), () => RemoveWithoutUndo(wire));
     }
 
-    public bool TryConnect(Build a, Build b)
+    // Power goes from the first one to the second
+    public bool TryConnect(Build from, Build to, out Wire wire)
     {
-        if (!World.TryConnect(a, b, out Wire wire)) return false;
+        if (!World.TryConnect(from, to, out Wire added))
+        {
+            wire = null;
+            return false;
+        }
 
-        Show(wire);
-        Remember(HistoryThing.Wire, 1, 0, () => RemoveWithoutUndo(wire), () => RestoreWithoutUndo(wire));
+        wire = added;   // lambdas can't capture an out parameter
+        Show(added);
+        Remember(HistoryThing.Wire, 1, 0, () => RemoveWithoutUndo(added), () => RestoreWithoutUndo(added));
+        return true;
+    }
+
+    // False if power can only go the way it does now
+    public bool TurnAround(Wire wire)
+    {
+        if (!WireRules.CanSend(wire.To, wire.From)) return false;
+        TurnWithoutUndo(wire);
+        Remember(HistoryThing.Wire, 0, 0, () => TurnWithoutUndo(wire), () => TurnWithoutUndo(wire));
         return true;
     }
 
@@ -145,6 +160,12 @@ public class WorldController : MonoBehaviour
 
         models.Remove(wire);
         placementEffects.Removed(wire);
+    }
+
+    private void TurnWithoutUndo(Wire wire)
+    {
+        World.TurnAround(wire);
+        placementEffects.Placed(wire);
     }
 
     public void RemoveWithoutUndo(Pipe pipe)

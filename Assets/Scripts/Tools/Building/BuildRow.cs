@@ -13,19 +13,23 @@ public class BuildRow
     public int Rotation { get; set; }          // quarter turns
     public Vector2Int Start { get; set; }      // bottom-left cell of the first one
     public Vector2Int Pull { get; set; }       // how many cells it was dragged, along one axis
-    public bool IsChained { get; set; }        // shift is held, so they get wires between them
+    public bool IsChained { get; set; }        // shift is held, so batteries get wires between them
 
     // A line of poles can run from and to something that is there already
     public Build Source { get; set; }
     public Build Target { get; set; }
     public Build LastPlaced { get; set; }      // shift wires the next one to it
 
+    // Power goes from the end of the row to its start. Depends on what is at its two ends.
+    public bool IsBackwards { get; private set; }
+
     public IReadOnlyList<Vector2Int> Origins => origins;   // bottom-left cells, worked out by Fill
 
     public bool IsLongest => origins.Count == longest;
     public bool IsPole => Definition.Power.Role == PowerRole.Pole;
-    public bool HasWires => Definition.Power.Points.Length > 0;
-    public bool IsWiredTogether => IsPole || IsChained;
+    // Two of them can be wired together. Generators and machines can't.
+    public bool CanChain => Definition.Power.CanPassOn && Definition.Power.Points.Length > 0;
+    public bool IsWiredTogether => IsPole || (IsChained && CanChain);
     public Vector2Int Size => Definition.GetSize(Rotation);
 
     private readonly List<Vector2Int> origins = new();
@@ -48,7 +52,7 @@ public class BuildRow
         bool isLastGone = LastPlaced != null && !world.Builds.ContainsKey(LastPlaced.InstanceID);
         if (isLastGone) LastPlaced = null;
         if (Source != null && Pull != Vector2Int.zero) return Source;
-        return IsChained && HasWires ? LastPlaced : null;
+        return IsChained && CanChain ? LastPlaced : null;
     }
 
     public void Fill(World world, int longest)
@@ -61,6 +65,7 @@ public class BuildRow
         int cells = Mathf.Abs(Pull[axis]);
         size = Size[axis];
         direction = new Vector2Int(Math.Sign(Pull.x), Math.Sign(Pull.y));
+        IsBackwards = FindDirection();
 
         if (!IsPole)
         {
@@ -71,6 +76,13 @@ public class BuildRow
         // Without any poles it can still be just a wire between the source and the target
         bool isOnlyWire = cells > 0 && Target != null;
         if (origins.Count == 0 && !isOnlyWire) origins.Add(Start);
+    }
+
+    private bool FindDirection()
+    {
+        if (Pull == Vector2Int.zero || (Source == null && Target == null)) return false;
+        Build pole = Build.NotInWorld(Definition, Start, Rotation);
+        return WireDirection.IsBackwards(Source ?? pole, Target ?? pole);
     }
 
     private void AddSideBySide(int cells)

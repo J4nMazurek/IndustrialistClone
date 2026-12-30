@@ -34,8 +34,18 @@ public class PowerDefinition
     // Metres a wire from here can go
     public float Reach => OwnReach > 0f ? OwnReach : GameRules.Power.DefaultReach;
 
-    // kW from others that can go through it to the next building. What it uses, makes or stores itself is extra.
-    public float PassesOn => Role == PowerRole.Pole ? Kilowatts : Mathf.Max(GameRules.Power.DefaultPass, Kilowatts);
+    // Generators only give power and machines only take it. Poles and batteries do both.
+    public bool CanGive => Role is PowerRole.Generator or PowerRole.Battery or PowerRole.Pole;
+    public bool CanTake => Role != PowerRole.Generator;
+    public bool CanPassOn => CanGive && CanTake;
+
+    // kW from others that can go through it to the next building. What a battery stores or gives itself is extra.
+    public float PassesOn => Role switch
+    {
+        PowerRole.Pole => Kilowatts,
+        PowerRole.Battery => Kilowatts * GameRules.Power.BatteryPass,
+        _ => 0f
+    };
 
     // kJ it can hold. Everything except batteries and generators only passes power on.
     public float Capacity => Role switch

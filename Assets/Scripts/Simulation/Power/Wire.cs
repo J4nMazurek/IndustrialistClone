@@ -1,34 +1,46 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// A connection between two buildings. It can look like several wires side by side, its strands.
+// A connection between two buildings. Power only goes one way through it.
+// It can look like several wires side by side, its strands.
 public class Wire
 {
     // A wire never hangs lower than this part of the height of its lowest end
     private const float LowestPart = 0.5f;
 
     public int InstanceID { get; }
-    public Build A { get; }
-    public Build B { get; }
-    public Voltage VoltageA { get; }   // which of its wire points it hangs on
-    public Voltage VoltageB { get; }
-    public Voltage Voltage => (Voltage)Mathf.Max((int)VoltageA, (int)VoltageB);   // for how thick it looks
-    public float Flow { get; set; }    // kW from A to B, negative the other way. Set by the PowerGrid every step.
+    public Build From { get; private set; }
+    public Build To { get; private set; }
+    public Voltage VoltageFrom { get; private set; }   // which of its wire points it hangs on
+    public Voltage VoltageTo { get; private set; }
+    public Voltage Voltage => (Voltage)Mathf.Max((int)VoltageFrom, (int)VoltageTo);   // for how thick it looks
+    public float Flow { get; set; }    // kW, set by Electricity every step
     public float Length { get; }       // metres
     public IReadOnlyList<(Vector3 from, Vector3 to)> Strands { get; }
 
-    public Wire(int instanceID, Build a, Build b, Voltage voltageA, Voltage voltageB)
+    public Wire(int instanceID, Build from, Build to, Voltage voltageFrom, Voltage voltageTo)
     {
         InstanceID = instanceID;
-        A = a;
-        B = b;
-        VoltageA = voltageA;
-        VoltageB = voltageB;
-        Length = GetDistance(a.GetWireCenter(voltageA), b.GetWireCenter(voltageB));
-        Strands = GetStrands(a.GetWirePoints(voltageA), b.GetWirePoints(voltageB));
+        From = from;
+        To = to;
+        VoltageFrom = voltageFrom;
+        VoltageTo = voltageTo;
+        Length = GetDistance(from.GetWireCenter(voltageFrom), to.GetWireCenter(voltageTo));
+        Strands = GetStrands(from.GetWirePoints(voltageFrom), to.GetWirePoints(voltageTo));
     }
 
-    public Build GetOther(Build build) => build == A ? B : A;
+    // From the middle of the wire points at one end to that at the other
+    public (Vector3 from, Vector3 to) Line => (From.GetWireCenter(VoltageFrom), To.GetWireCenter(VoltageTo));
+
+    public Build GetOther(Build build) => build == From ? To : From;
+
+    // Only for World, which has to tell the rest about it. The strands stay, they look the same both ways.
+    public void TurnAround()
+    {
+        (From, To) = (To, From);
+        (VoltageFrom, VoltageTo) = (VoltageTo, VoltageFrom);
+        Flow = 0f;
+    }
 
     // Height doesn't count, so a pole reaches equally far in every direction
     public static float GetDistance(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;

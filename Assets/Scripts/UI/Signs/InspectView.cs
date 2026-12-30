@@ -61,8 +61,8 @@ public class InspectView
                 break;
         }
 
-        // In a chain the others get their power through this one
-        if (power.Role != PowerRole.Pole && InspectTexts.PassesPowerOn(build))
+        // A battery also lets power through to what comes after it
+        if (power.Role == PowerRole.Battery && InspectTexts.PassesPowerOn(build))
             AddPowerLine($"Passes on {Power(build.PowerPassed)}",
                 build.IsFull ? "At its maximum, use a pole" : $"{Power(power.PassesOn)} at most");
     }

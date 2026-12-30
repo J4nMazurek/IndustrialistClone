@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Adds the markers for the nodes of one building to an XRayMesh: its inputs, outputs and power nodes.
+// Adds markers to an XRayMesh: the inputs, outputs and power nodes of a building, and the arrows on a wire.
 // Used for what is built and for what is about to be placed.
 public class XRayMarkers
 {
@@ -68,6 +68,26 @@ public class XRayMarkers
             if (!TryGetCenter(definition.Power.Points, voltage, out Vector3 center)) continue;
             marker.Position = middle + turn * center;
             mesh.Add(marker);
+        }
+    }
+
+    // Which way power goes through a wire. One in the middle, or more if it's long.
+    public void AddWireArrows(Vector3 from, Vector3 to, float size, XRayLayer layer)
+    {
+        Vector2 along = new(to.x - from.x, to.z - from.z);
+        float length = along.magnitude;
+        if (length < XRayWorld.ShortestWire) return;
+
+        XRayShape arrow = new()
+        {
+            Kind = XRayKind.Arrow, Forward = along / length, Size = size, Color = look.PowerColor, Layer = layer
+        };
+        int count = Mathf.Max(1, Mathf.RoundToInt(length / look.WireArrowSpacing));
+        for (int i = 0; i < count; i++)
+        {
+            arrow.Position = Wire.GetPoint(from, to, (i + 0.5f) / count);
+            arrow.Number = i;   // from far away only every other one shows
+            mesh.Add(arrow);
         }
     }
 
