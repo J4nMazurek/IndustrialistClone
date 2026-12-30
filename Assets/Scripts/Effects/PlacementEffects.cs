@@ -20,6 +20,8 @@ public class PlacementEffects : MonoBehaviour
     [SerializeField] private PlacementDust dust;
     [SerializeField] private SettlingSettings settling = new();
 
+    private const float SampleLength = 3f;   // metres, a building of a usual size
+
     private readonly List<Change> changes = new();
     private readonly List<SettlingModel> settlingModels = new();
     private readonly List<Vector2Int> placedPipes = new();   // their cells. They make no dust.
@@ -48,6 +50,9 @@ public class PlacementEffects : MonoBehaviour
 
     // For a click that can't do anything
     public void Refuse() => isRefused = true;
+
+    // Without placing anything, to hear how loud it is
+    public void PlaySample() => sounds.PlayPlaced(SampleLength, 1f);
 
     private void AddRemoved(Vector2 corner, Vector2 size)
     {

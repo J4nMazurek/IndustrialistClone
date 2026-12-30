@@ -24,6 +24,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | Colours of the ghosts, the box, the ring and the preview wire | **Construction tools** (*Placement Preview*) and its children |
 | The x-ray view: darkness, colours, sizes, pulses, items in the pipes | **Construction tools > X-ray view**. The legend has its own copy of the colours in `GameHUD.uss`. |
 | How long notices stay, how many recipes can be pinned, the steps of the clock | **UI** |
+| The FPS limits in the pause menu, and which settings a new player starts with | **UI** (*Settings*) |
 | Colours of the sky, shade and fog, and what clouds do to them | **Sky and weather > Daylight** (the noon sky is `SkyMat`) |
 | The sun and the moon | **Sky and weather > Directional Light** |
 | Rain, puddles and lightning | **Sky and weather > Rain** and **Lightning** |

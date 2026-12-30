@@ -1039,3 +1039,184 @@
 
 #hud .unpin:hover { background-color: var(--grey); }
 #hud .unpin > Label { padding-top: 3px; font-size: 24px; }
+
+/* ---- Pause menu ---- */
+
+/* Covers everything, so nothing below it can be clicked */
+#pause-menu {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(10, 12, 14, 0.62);
+    visibility: hidden;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+}
+
+#pause-menu.open { opacity: 1; }
+
+#pause-board {
+    flex-grow: 0;
+    flex-basis: auto;
+    width: 640px;
+    max-width: 94%;
+}
+
+#pause-body { padding: 10px 24px 22px 24px; }
+
+#hud #pause-body .section-title {
+    margin-top: 6px;
+    padding-bottom: 0;
+    font-size: 25px;
+}
+
+.setting {
+    height: 54px;
+    flex-direction: row;
+    align-items: center;
+    padding-left: 4px;
+}
+
+#hud .setting-name {
+    width: 190px;
+    padding-top: 5px;
+    font-size: 20px;
+}
+
+.choice {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 44px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.choice:disabled { opacity: 0.45; }
+
+#hud .option,
+#hud .arrow {
+    height: 44px;
+    padding-top: 5px;
+    font-size: 18px;
+    -unity-text-align: middle-center;
+    background-color: var(--white);
+    border-width: 4px;
+    border-color: var(--black);
+    border-radius: 9px;
+}
+
+#hud .option { flex-grow: 1; flex-basis: 0; }
+#hud .option.yes { margin-right: 8px; }
+#hud .arrow { width: 54px; font-size: 22px; }
+
+#hud .option:hover,
+#hud .arrow:hover { background-color: var(--grey); }
+
+#hud .option.selected { background-color: var(--blue); color: var(--white); }
+#hud .arrow:disabled { opacity: 0.3; }
+
+#hud .choice > .value {
+    flex-grow: 1;
+    flex-basis: 0;
+    padding-top: 5px;
+    font-size: 20px;
+    -unity-text-align: middle-center;
+}
+
+#hud #volume { flex-grow: 1; flex-basis: 0; height: 44px; margin: 0; }
+#hud #volume .unity-base-field__input { height: 44px; margin: 0; }
+#hud #volume .unity-base-slider__drag-container { height: 44px; }
+
+#hud #volume .unity-base-slider__tracker {
+    height: 14px;
+    top: 15px;
+    margin: 0;
+    background-color: var(--grey);
+    border-width: 4px;
+    border-color: var(--black);
+    border-radius: 7px;
+}
+
+#hud #volume .unity-base-slider__dragger {
+    width: 22px;
+    height: 36px;
+    top: 4px;
+    margin: 0;
+    background-color: var(--blue);
+    border-width: 4px;
+    border-color: var(--black);
+    border-radius: 8px;
+}
+
+#hud #volume .unity-base-slider__dragger-border { display: none; }
+
+#hud #volume-number {
+    width: 72px;
+    padding-top: 5px;
+    font-size: 20px;
+    -unity-text-align: middle-right;
+}
+
+#pause-buttons {
+    flex-direction: row;
+    margin-top: 20px;
+}
+
+#hud #resume-button,
+#hud #quit-button {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 62px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    border-width: 5px;
+    border-color: var(--black);
+    border-radius: 12px;
+}
+
+#hud #resume-button { margin-right: 8px; background-color: var(--green); }
+#hud #resume-button:hover { background-color: rgb(0, 140, 88); }
+
+#hud #resume-key {
+    padding: 5px 9px 0 9px;
+    margin-right: 11px;
+    font-size: 17px;
+    color: var(--green);
+    background-color: var(--white);
+    border-radius: 5px;
+}
+
+#hud #resume-label { padding-top: 6px; font-size: 23px; color: var(--white); }
+
+#hud #quit-button {
+    padding-top: 6px;
+    font-size: 23px;
+    -unity-text-align: middle-center;
+    background-color: var(--white);
+}
+
+#hud #quit-button:hover { background-color: var(--grey); }
+#hud #quit-button.asked { background-color: var(--red); color: var(--white); }
+
+/* ---- Frames per second ---- */
+
+#hud #fps-sign {
+    position: absolute;
+    right: 24px;
+    bottom: 22px;
+    display: none;
+    padding: 7px 10px 2px 10px;
+    font-size: 17px;
+    color: var(--white);
+    background-color: rgba(17, 17, 17, 0.8);
+    border-radius: 7px;
+}
+
+#hud #fps-sign.shown { display: flex; }

@@ -142,5 +142,66 @@
                 </ui:Button>
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:Label name="fps-sign" picking-mode="Ignore"/>
+        <ui:VisualElement name="pause-menu">
+            <ui:VisualElement name="pause-board" class="board">
+                <ui:VisualElement class="board-head">
+                    <ui:Label text="Paused" class="board-title"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="pause-body">
+                    <ui:Label text="Sound" class="section-title"/>
+                    <ui:VisualElement class="setting">
+                        <ui:Label text="Volume" class="setting-name" picking-mode="Ignore"/>
+                        <ui:Slider name="volume" low-value="0" high-value="100"/>
+                        <ui:Label name="volume-number" picking-mode="Ignore"/>
+                    </ui:VisualElement>
+                    <ui:Label text="Picture" class="section-title"/>
+                    <ui:VisualElement class="setting">
+                        <ui:Label text="Window" class="setting-name" picking-mode="Ignore"/>
+                        <ui:VisualElement name="window-choice" class="choice">
+                            <ui:Button text="Full screen" class="option yes"/>
+                            <ui:Button text="Window" class="option no"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="setting">
+                        <ui:Label text="Resolution" class="setting-name" picking-mode="Ignore"/>
+                        <ui:VisualElement name="resolution-choice" class="choice">
+                            <ui:Button text="&lt;" class="arrow less"/>
+                            <ui:Label class="value" picking-mode="Ignore"/>
+                            <ui:Button text="&gt;" class="arrow more"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="setting">
+                        <ui:Label text="V-sync" class="setting-name" picking-mode="Ignore"/>
+                        <ui:VisualElement name="vsync-choice" class="choice">
+                            <ui:Button text="On" class="option yes"/>
+                            <ui:Button text="Off" class="option no"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="setting">
+                        <ui:Label text="FPS limit" class="setting-name" picking-mode="Ignore"/>
+                        <ui:VisualElement name="fps-limit-choice" class="choice">
+                            <ui:Button text="&lt;" class="arrow less"/>
+                            <ui:Label class="value" picking-mode="Ignore"/>
+                            <ui:Button text="&gt;" class="arrow more"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="setting">
+                        <ui:Label text="Show FPS" class="setting-name" picking-mode="Ignore"/>
+                        <ui:VisualElement name="show-fps-choice" class="choice">
+                            <ui:Button text="On" class="option yes"/>
+                            <ui:Button text="Off" class="option no"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="pause-buttons">
+                        <ui:Button name="resume-button">
+                            <ui:Label text="Esc" name="resume-key" picking-mode="Ignore"/>
+                            <ui:Label text="Resume" name="resume-label" picking-mode="Ignore"/>
+                        </ui:Button>
+                        <ui:Button name="quit-button" text="Quit game"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

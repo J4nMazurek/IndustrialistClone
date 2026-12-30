@@ -7,6 +7,7 @@ using Cursor = UnityEngine.Cursor;
 // Everything on screen. Sits on "UI" in the Hierarchy, next to the PanelRenderer with GameHUD.uxml.
 // It owns the construction mode and the panels, and tells the signs and the ConstructionTools.
 // The recipe book is not a mode: it opens in both views, on top of whatever is going on.
+// Escape opens the pause menu when there is nothing else left to close.
 [RequireComponent(typeof(PanelRenderer))]
 public class GameHUD : MonoBehaviour
 {
@@ -25,11 +26,15 @@ public class GameHUD : MonoBehaviour
     [Tooltip("One more takes the place of the oldest. A change counts from the next start.")]
     [SerializeField, Min(1)] private int mostPins = 4;
 
+    [Header("Pause menu")]
+    [SerializeField] private GameSettings settings = new();
+
     public ConstructionMode CurrentMode { get; private set; }
     public BuildDefinition SelectedBuild { get; private set; }
     public bool IsMenuOpen { get; private set; }   // stays true while the recipe book is on top of it
     public bool IsBookOpen { get; private set; }
-    public bool IsPanelOpen => IsMenuOpen || IsBookOpen;
+    public bool IsPaused { get; private set; }
+    public bool IsPanelOpen => IsMenuOpen || IsBookOpen || IsPaused;
     public int PipeTier { get; private set; } = 1;
     public ResourceKind PipeKind { get; private set; } = ResourceKind.Item;
 
@@ -39,9 +44,11 @@ public class GameHUD : MonoBehaviour
     private HUDSigns signs;
     private StatusSign statusSign;
     private InspectView inspect;
-    private HUDPanel menuPanel, bookPanel;
+    private HUDPanel menuPanel, bookPanel, pausePanel;
     private BuildMenuView menu;
     private RecipeBookView book;
+    private PauseMenuView pauseMenu;
+    private FPSSign fpsSign;
 
     private InputActionMap playerMap;
     private HUDShortcuts shortcuts;
@@ -59,6 +66,7 @@ public class GameHUD : MonoBehaviour
         playerMap = playerInput.actions.FindActionMap("Player", true);
         shortcuts = new HUDShortcuts(playerInput.actions);
         constructionTools.Finished += LeaveMode;
+        settings.Load();
     }
 
     private void OnEnable()
@@ -74,6 +82,8 @@ public class GameHUD : MonoBehaviour
         SelectedBuild = null;
         IsMenuOpen = false;
         IsBookOpen = false;
+        IsPaused = false;
+        Time.timeScale = 1f;
 
         // The other objects may be gone already when the game closes
         if (wasPanelOpen && playerInput != null && playerInput.isActiveAndEnabled) GiveControlToPlayer(true);
@@ -102,6 +112,7 @@ public class GameHUD : MonoBehaviour
         inspect = new InspectView(root.Q("inspect"), interact != null ? interact.GetBindingDisplayString(0) : "E");
         statusSign = new StatusSign(root.Q("status"));
         signs = new HUDSigns(root, playerMap.FindAction("SwitchCamera"));
+        fpsSign = new FPSSign(root.Q<Label>("fps-sign"));
         BindPanels(root);
         BindButtons(root);
         hud.Query<Button>().ForEach(button => button.focusable = false);
@@ -129,6 +140,12 @@ public class GameHUD : MonoBehaviour
         book = new RecipeBookView(bookRoot, new PinnedRecipes(root.Q("pins"), mostPins), recipeBook);
         book.BuildWanted += Select;
         book.OpenWanted += () => SetBook(true);
+
+        VisualElement pauseRoot = root.Q("pause-menu");
+        pausePanel = new HUDPanel(pauseRoot);
+        pauseMenu = new PauseMenuView(pauseRoot, settings);
+        pauseMenu.ResumeWanted += () => SetPaused(false);
+        pauseMenu.SampleWanted += constructionTools.Effects.PlaySample;
     }
 
     private void BindButtons(VisualElement root)
@@ -174,6 +191,7 @@ public class GameHUD : MonoBehaviour
             constructionTools.TryGetPointedAt(out build, out pipe);
         inspect.Show(build, pipe, weather, inspectRefreshTime);
         signs.ShowWeather(weather, clockStep);
+        fpsSign.Show(settings.ShowsFPS);
 
         UseShortcuts();
     }
@@ -192,6 +210,7 @@ public class GameHUD : MonoBehaviour
     private void UseShortcuts()
     {
         if (shortcuts.WasBackPressed) GoBack();
+        else if (IsPaused) return;
         else if (shortcuts.WasRecipeBookPressed) ToggleBook();
         else if (shortcuts.WasBuildPressed) ToggleBuildMenu();
         else if (shortcuts.WasWirePressed) ToggleMode(ConstructionMode.Wiring);
@@ -242,13 +261,15 @@ public class GameHUD : MonoBehaviour
 
     private void LeaveMode() => SetMode(ConstructionMode.None);
 
-    // Takes one step back: the search, then the recipe book, then the rest
+    // Takes one step back: the search, then the recipe book, then the rest. With nothing left it pauses.
     private void GoBack()
     {
-        if (IsBookOpen && book.Search.HasQuery) book.Search.Clear();
+        if (IsPaused) SetPaused(false);
+        else if (IsBookOpen && book.Search.HasQuery) book.Search.Clear();
         else if (IsBookOpen) SetBook(false);
         else if (IsMenuOpen && menu.Search.HasQuery) menu.Search.Clear();
-        else LeaveMode();
+        else if (CurrentMode != ConstructionMode.None) LeaveMode();
+        else SetPaused(true);
     }
 
     private void Undo() => ShowNotice("Undo", constructionTools.Undo() ?? "There is nothing to undo");
@@ -283,6 +304,16 @@ public class GameHUD : MonoBehaviour
     {
         if (!isActiveAndEnabled) return;
         IsBookOpen = open;
+        ApplyPanels();
+    }
+
+    private void SetPaused(bool isPaused)
+    {
+        if (!isActiveAndEnabled || hud == null) return;
+        IsPaused = isPaused;
+        Time.timeScale = isPaused ? 0f : 1f;
+        if (isPaused) pauseMenu.Open();
+        else pauseMenu.Close();
         ApplyPanels();
     }
 
@@ -338,6 +369,7 @@ public class GameHUD : MonoBehaviour
 
         menuPanel.SetOpen(IsMenuOpen && !IsBookOpen);
         bookPanel.SetOpen(IsBookOpen);
+        pausePanel.SetOpen(IsPaused);
         statusSign.Refresh(CurrentMode, SelectedBuild, IsPanelOpen);
         signs.Refresh(this, constructionTools);
     }
