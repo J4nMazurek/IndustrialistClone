@@ -39,7 +39,7 @@ Shader "Custom/Sky"
                 half4 _HorizonColor, _ZenithColor, _SunColor, _CloudColor, _CloudShade;
                 float _Falloff, _SunSize, _GlowStrength, _CloudCover, _CloudScale, _CloudSpeed;
             CBUFFER_END
-            #define WIND float2(0.944, 0.33)   // the way it blows, the same as in RainShader and the smoke
+            float4 _WindDirection;  // the way it blows, from Daylight
             float3 _SunDirection, _MoonDirection;   // towards them
             float _SkyNight;        // 0 = day, 1 = night
             float _CloudMove;       // how far the wind has blown the clouds
@@ -111,7 +111,7 @@ Shader "Custom/Sky"
                 float sun = smoothstep(edge, inside, toSun);
 
                 // Clouds on a flat layer, so they get smaller towards the horizon
-                float2 place = view.xz / max(view.y + 0.08, 0.02) * _CloudScale - WIND * _CloudMove;
+                float2 place = view.xz / max(view.y + 0.08, 0.02) * _CloudScale - _WindDirection.xy * _CloudMove;
                 float thick = Clouds(place);
                 float limit = lerp(0.75, 0.25, _CloudCover);
                 float cover = smoothstep(limit, limit + 0.22, thick) * smoothstep(0.03, 0.25, height);

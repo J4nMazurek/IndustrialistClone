@@ -1,0 +1,192 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+// The link between the rules (World) and what you see and hear. Sits on "World" in the Hierarchy.
+// Tools change the factory only through TryPlace, Remove, TryConnect and PlacePipes, because those also
+// show the change and remember it for undo.
+[DefaultExecutionOrder(-10)]   // the world moves on before anything shows it
+public class WorldController : MonoBehaviour
+{
+    [SerializeField] private BuildRegistry registry;
+    [Tooltip("How many changes Ctrl+Z can take back. Counts from the next start.")]
+    [SerializeField, Range(1, 1000)] private int undoSteps = 100;
+
+    [Header("What shows the world")]
+    [SerializeField] private WorldModels models;
+    [SerializeField] private MachineAnimations animations;
+    [SerializeField] private MachineEffects machineEffects;
+    [SerializeField] private PlacementEffects placementEffects;
+    [SerializeField] private NoPowerSigns noPowerSigns;
+
+    public World World { get; private set; }
+    public History History { get; private set; }
+    public BuildRegistry Registry => registry;
+    public WorldModels Models => models;
+
+    private float waitingTime;   // seconds the world still has to catch up with
+
+    private void Awake()
+    {
+        registry.Initialize();
+        World = new World();
+        History = new History(undoSteps);
+    }
+
+    private void Update()
+    {
+        float step = GameRules.Steps.Seconds;
+        waitingTime = Mathf.Min(waitingTime + Time.deltaTime, step * GameRules.Steps.MostPerFrame);
+        while (waitingTime >= step)
+        {
+            waitingTime -= step;
+            World.Tick(step);
+        }
+    }
+
+    public bool TryPlace(BuildDefinition definition, int rotation, Vector2Int position, out Build build)
+    {
+        if (!World.TryPlace(definition, rotation, position, out build)) return false;
+
+        Build placed = build;   // lambdas can't capture an out parameter
+        Show(placed);
+        models.RefreshPipes();
+        Remember(HistoryThing.Build, 1, 0, () => RemoveWithoutUndo(placed), () => RestoreWithoutUndo(placed));
+        return true;
+    }
+
+    // Removes a building with its wires, a pipe or a wire
+    public bool Remove(int instanceID)
+    {
+        if (World.Wires.TryGetValue(instanceID, out Wire wire)) RemoveWire(wire);
+        else if (World.Pipes.TryGetValue(instanceID, out Pipe pipe)) RemovePipe(pipe);
+        else if (World.Builds.TryGetValue(instanceID, out Build build)) RemoveBuild(build);
+        else return false;
+
+        models.RefreshPipes();
+        return true;
+    }
+
+    private void RemoveBuild(Build build)
+    {
+        foreach (Wire wire in build.Wires.ToArray()) RemoveWire(wire);
+        RemoveWithoutUndo(build);
+        Remember(HistoryThing.Build, 0, 1, () => RestoreWithoutUndo(build), () => RemoveWithoutUndo(build));
+    }
+
+    private void RemovePipe(Pipe pipe)
+    {
+        RemoveWithoutUndo(pipe);
+        Remember(HistoryThing.Pipe, 0, 1, () => RestoreWithoutUndo(pipe), () => RemoveWithoutUndo(pipe));
+    }
+
+    private void RemoveWire(Wire wire)
+    {
+        RemoveWithoutUndo(wire);
+        Remember(HistoryThing.Wire, 0, 1, () => RestoreWithoutUndo(wire), () => RemoveWithoutUndo(wire));
+    }
+
+    public bool TryConnect(Build a, Build b)
+    {
+        if (!World.TryConnect(a, b, out Wire wire)) return false;
+
+        Show(wire);
+        Remember(HistoryThing.Wire, 1, 0, () => RemoveWithoutUndo(wire), () => RestoreWithoutUndo(wire));
+        return true;
+    }
+
+    // Places a line of pipes that PipePlanner worked out
+    public void PlacePipes(Dictionary<Vector2Int, PlannedPipe> plan)
+    {
+        PipeChange change = new(this, plan);
+        World.PlacePipes(plan);
+        change.FindPlacedPipes();
+        foreach (Vector2Int cell in plan.Keys) placementEffects.PlacedPipe(cell);
+        change.RefreshModels();
+        models.RefreshPipes();
+        Remember(HistoryThing.Pipe, change.AddedCount, 0, change.Undo, change.Redo);
+    }
+
+    // Undo and redo return what happened, for the player. Null if there was nothing to do.
+    public string Undo()
+    {
+        string result = History.Undo();
+        models.RefreshPipes();
+        return result;
+    }
+
+    public string Redo()
+    {
+        string result = History.Redo();
+        models.RefreshPipes();
+        return result;
+    }
+
+    private void Remember(HistoryThing thing, int placed, int removed, Action undo, Action redo) =>
+        History.Add(Time.frameCount, thing, placed, removed, undo, redo);
+
+    // ---- The same changes without remembering them ----
+    // Only for undo and redo. Anything else that uses them can't be undone.
+
+    private void RemoveWithoutUndo(Build build)
+    {
+        if (!World.RemoveBuild(build.InstanceID)) return;
+
+        noPowerSigns.Remove(build.InstanceID);
+        machineEffects.Remove(build.InstanceID);
+        animations.Remove(build.InstanceID);
+        models.Remove(build);
+        placementEffects.Removed(build);
+    }
+
+    private void RemoveWithoutUndo(Wire wire)
+    {
+        if (!World.RemoveWire(wire.InstanceID)) return;
+
+        models.Remove(wire);
+        placementEffects.Removed(wire);
+    }
+
+    public void RemoveWithoutUndo(Pipe pipe)
+    {
+        if (!World.RemovePipe(pipe.InstanceID)) return;
+
+        models.Remove(pipe);
+        placementEffects.Removed(pipe);
+    }
+
+    private void RestoreWithoutUndo(Build build)
+    {
+        if (World.Restore(build)) Show(build);
+    }
+
+    private void RestoreWithoutUndo(Wire wire)
+    {
+        if (World.Restore(wire)) Show(wire);
+    }
+
+    public void RestoreWithoutUndo(Pipe pipe)
+    {
+        if (!World.Restore(pipe)) return;
+
+        models.MarkChanged(pipe);
+        placementEffects.PlacedPipe(pipe.Position);
+    }
+
+    private void Show(Build build)
+    {
+        Transform place = models.Add(build, out GameObject model);
+        BuildAnimator animator = animations.Add(build, model);
+        machineEffects.Add(build, model, animator);
+        placementEffects.Placed(build, place);
+    }
+
+    private void Show(Wire wire)
+    {
+        models.Add(wire);
+        placementEffects.Placed(wire);
+    }
+
+    // For PipeChange, when a pipe stays where it is but changes
+    public void ShowPipePlaced(Pipe pipe) => placementEffects.PlacedPipe(pipe.Position);
+}

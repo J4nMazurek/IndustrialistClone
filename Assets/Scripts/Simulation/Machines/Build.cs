@@ -1,0 +1,271 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// What a machine is doing, or why it isn't
+public enum BuildStatus { NoRecipe, Working, Ready, MissingInput, TooCold, TooHot, OutputFull, NoPower }
+
+// One placed building: what is inside it, how far its job is and how much power it gets.
+// What is the same for every building of its kind is in its BuildDefinition.
+public class Build
+{
+    private const float Finished = 0.9999f;   // many small steps don't add up to exactly 1
+
+    public int InstanceID { get; }
+    public BuildDefinition Definition { get; }
+
+    public Vector2Int Position { get; }   // bottom-left cell
+    public int Rotation { get; }          // quarter turns, 0 to 3
+    public Vector2Int Size { get; }       // on the grid, after turning
+
+    public NodeState[] Nodes => nodes.All;          // same order as Definition.Nodes
+    public RecipeDefinition ActiveRecipe { get; private set; }
+    public bool IsWorking { get; private set; }
+    public float ProductionProgress { get; private set; }   // 0 to 1
+    public bool TakesFromGround => ActiveRecipe != null && ActiveRecipe.Inputs.Length == 0;   // pumps, drills and so on
+
+    public bool NeedsPower => Definition.Power.Role == PowerRole.Consumer && Definition.Power.Kilowatts > 0f;
+    public bool HasPower => timeWithoutPower < GameRules.Power.DryTime;
+    public float Speed { get; private set; } = 1f;  // 0 to 1, slower with too little power. Follows it a little later.
+
+    // Set by the PowerGrid, except for what a generator makes
+    public bool IsGenerator => generator != null;
+    public float PowerMade => generator?.Made ?? 0f;   // kW
+    public float PowerLost => generator?.Lost ?? 0f;   // kW nobody could use or store
+    public float Stored { get; set; }        // kJ, in generators and batteries
+    public float PowerFlow { get; set; }     // kW that goes into a battery, negative = out of it
+    public float PowerPassed { get; set; }   // kW that goes through to other buildings, for every building
+    public bool IsFull { get; set; }         // passes on as much as it can, so others may get too little
+    public bool HasSource { get; set; }      // joined to a generator or battery by wires
+    public Build BlockedBy { get; set; }     // the full building that keeps power from getting here, or null
+    public List<Wire> Wires { get; } = new();
+
+    private readonly MachineNodes nodes;
+    private readonly Generator generator;    // null for everything else
+
+    // Buildings don't move, so these are only worked out once
+    private readonly Vector2Int[] pipeCells;
+    private readonly Vector2Int[] nodeCells;
+    private readonly List<Vector3>[] wirePoints = new List<Vector3>[3];   // by Voltage
+    private readonly Vector3?[] wireCenters = new Vector3?[3];
+
+    private bool picksRecipe;                       // takes the recipe that fits what arrives
+    private float passProgress;                     // 0 to 1, see PassOn
+    private readonly float[] takenTemperatures;     // of the inputs that are being worked on
+
+    private float powerShare = 1f;                  // part of the power it needs that it gets in this step
+    private float timeWithoutPower = float.MaxValue;   // seconds since it last got some
+
+    // To find out how a building would fit before it is placed, for example where its wires would go
+    public static Build NotInWorld(BuildDefinition definition, Vector2Int position, int rotation) =>
+        new(0, definition, position, rotation);
+
+    public Build(int instanceID, BuildDefinition definition, Vector2Int position, int rotation = 0)
+    {
+        InstanceID = instanceID;
+        Definition = definition;
+        Position = position;
+        Rotation = ((rotation % 4) + 4) % 4;
+        Size = definition.GetSize(Rotation);
+
+        pipeCells = System.Array.ConvertAll(definition.Nodes, node => ToWorldCell(node.PipeCell));
+        nodeCells = System.Array.ConvertAll(definition.Nodes, node => ToWorldCell(node.GetCell(definition.Size)));
+        nodes = new MachineNodes(definition);
+        takenTemperatures = new float[definition.Nodes.Length];
+        if (definition.Power.Role == PowerRole.Generator) generator = new Generator(definition.Power);
+
+        // Machines with a single recipe don't need the player to choose
+        SetRecipe(definition.Recipes.Length == 1 ? definition.Recipes[0] : null);
+    }
+
+    private Vector2Int ToWorldCell(Vector2Int cell) =>
+        GridMath.ToWorldCell(cell, Definition.Size, Rotation, Position);
+
+    // The cell a pipe needs to be in to reach this node
+    public Vector2Int GetPipeCell(int nodeIndex) => pipeCells[nodeIndex];
+
+    // The building's own cell behind that node
+    public Vector2Int GetNodeCell(int nodeIndex) => nodeCells[nodeIndex];
+
+    public IReadOnlyList<Vector3> GetWirePoints(Voltage voltage) =>
+        wirePoints[(int)voltage] ??= Definition.GetWirePoints(voltage, Rotation, Position);
+
+    public Vector3 GetWireCenter(Voltage voltage) =>
+        wireCenters[(int)voltage] ??= Wire.GetCenter(GetWirePoints(voltage));
+
+    // A slot is a place in the recipe: input 0, input 1 and so on
+    public NodeState GetInput(int slot) => nodes.GetInput(slot);
+    public NodeState GetOutput(int slot) => nodes.GetOutput(slot);
+    public int GetInputCapacity(int slot) => nodes.GetInputCapacity(slot);
+    public int GetOutputCapacity(int slot) => nodes.GetOutputCapacity(slot);
+
+    // Changing the recipe empties the machine. Pass null to clear it, then the machine picks one itself.
+    public void SetRecipe(RecipeDefinition recipe)
+    {
+        if (recipe != null) nodes.CheckRecipe(recipe);
+
+        ActiveRecipe = recipe;
+        picksRecipe = recipe == null;
+        IsWorking = false;
+        ProductionProgress = 0f;
+        passProgress = 0f;
+        nodes.Clear();
+    }
+
+    // ---- Power ----
+
+    public bool WantsPower =>
+        NeedsPower && GetStatus(out _) is BuildStatus.Working or BuildStatus.Ready or BuildStatus.NoPower;
+
+    // The PowerGrid calls this before every step the machine wants to run. share is 0 to 1.
+    public void SetPower(float share, float deltaTime)
+    {
+        bool hadPower = HasPower;
+        powerShare = share;
+        timeWithoutPower = share > 0f ? 0f : timeWithoutPower + deltaTime;
+        Speed = hadPower ? Mathf.Lerp(Speed, share, deltaTime * GameRules.Power.SpeedChange) : share;
+    }
+
+    // For a machine without wires
+    public void LosePower() => timeWithoutPower = float.MaxValue;
+
+    // Keeps a hand crank turning. Call it every frame.
+    public void Crank() => generator?.Crank();
+
+    // ---- Work ----
+
+    public void Tick(float deltaTime, Weather weather = null)
+    {
+        bool hasWorked = Work(deltaTime);
+        if (generator != null) Stored = generator.Run(Stored, hasWorked, weather, deltaTime);
+    }
+
+    // slot is the input or output of the recipe that holds the machine up
+    public BuildStatus GetStatus(out int slot)
+    {
+        slot = 0;
+        if (ActiveRecipe == null) return BuildStatus.NoRecipe;
+
+        bool lacksPower = NeedsPower && !HasPower;
+        if (IsWorking) return lacksPower ? BuildStatus.NoPower : BuildStatus.Working;
+
+        BuildStatus status = nodes.CheckContents(ActiveRecipe, out slot);
+        return status == BuildStatus.Ready && lacksPower ? BuildStatus.NoPower : status;
+    }
+
+    // True if the machine ran
+    private bool Work(float deltaTime)
+    {
+        if (ActiveRecipe == null) return false;
+
+        // Without power a job stays where it is, and carries on from there later
+        BuildStatus status = GetStatus(out int slot);
+        if (status is not (BuildStatus.Working or BuildStatus.Ready))
+        {
+            nodes.CoolDown(deltaTime);
+            if (status == BuildStatus.TooCold) PassOn(slot, deltaTime);
+            return false;
+        }
+
+        if (status == BuildStatus.Ready) StartJob();
+        ProductionProgress += deltaTime * (NeedsPower ? powerShare : 1f) / ActiveRecipe.Duration;
+        if (ProductionProgress >= Finished) FinishJob();
+        return true;
+    }
+
+    private void StartJob()
+    {
+        for (int slot = 0; slot < ActiveRecipe.Inputs.Length; slot++)
+        {
+            NodeState node = nodes.GetInput(slot);
+            takenTemperatures[slot] = node.Temperature;
+            node.Remove(ActiveRecipe.Inputs[slot].Amount);
+        }
+        IsWorking = true;
+    }
+
+    private void FinishJob()
+    {
+        for (int slot = 0; slot < ActiveRecipe.Outputs.Length; slot++)
+        {
+            ResourceAmount output = ActiveRecipe.Outputs[slot];
+            nodes.GetOutput(slot).Add(output.Resource, output.Amount, GetTemperature(output));
+        }
+        IsWorking = false;
+        ProductionProgress = 0f;
+    }
+
+    // How hot something comes out
+    private float GetTemperature(ResourceAmount output)
+    {
+        if (!output.IsHeated)
+            return output.Temperature != 0f ? output.Temperature : output.Resource.Temperature;
+
+        float start = output.Resource.Temperature;
+        for (int slot = 0; slot < ActiveRecipe.Inputs.Length; slot++)
+            if (ActiveRecipe.Inputs[slot].Resource == output.Resource) start = takenTemperatures[slot];
+        return Heat.Raise(start, Random.Range(output.HeatsBy.x, output.HeatsBy.y), output.Temperature);
+    }
+
+    // A fluid that is too cold would block the machine for good, because it only gets colder. If the same
+    // fluid also comes out, it flows straight through at normal speed, so a loop can heat it up again.
+    private void PassOn(int inputSlot, float deltaTime)
+    {
+        ResourceAmount input = ActiveRecipe.Inputs[inputSlot];
+        int outputSlot = nodes.FindOutputSlot(ActiveRecipe, input.Resource);
+        if (outputSlot < 0) return;
+
+        passProgress = Mathf.Min(passProgress + deltaTime / ActiveRecipe.Duration, 1f);
+        if (passProgress < Finished || !nodes.HasRoom(outputSlot, input.Amount)) return;
+
+        passProgress = 0f;
+        NodeState node = nodes.GetInput(inputSlot);
+        nodes.GetOutput(outputSlot).Add(input.Resource, input.Amount, node.Temperature);
+        node.Remove(input.Amount);
+    }
+
+    // ---- Pipes ----
+
+    // Returns how much actually went in
+    public int Insert(int nodeIndex, ResourceDefinition resource, int amount, float temperature)
+    {
+        if (amount <= 0) return 0;
+
+        int slot = nodes.GetInputSlot(nodeIndex);
+        if (slot < 0) return 0;
+        if (!MachineNodes.Needs(ActiveRecipe, slot, resource) && !TryPickRecipe(slot, resource)) return 0;
+
+        NodeState node = Nodes[nodeIndex];
+        int accepted = Mathf.Min(amount, Definition.Nodes[nodeIndex].Capacity - node.Amount);
+        if (accepted <= 0) return 0;
+
+        node.Add(resource, accepted, temperature);
+        return accepted;
+    }
+
+    // Returns how much actually came out
+    public int Extract(int nodeIndex, int amount, out ResourceDefinition resource, out float temperature)
+    {
+        NodeState node = Nodes[nodeIndex];
+        resource = node.Resource;
+        temperature = node.Temperature;
+        if (amount <= 0 || Definition.Nodes[nodeIndex].Direction != NodeDirection.Output) return 0;
+
+        int taken = Mathf.Min(amount, node.Amount);
+        node.Remove(taken);
+        return taken;
+    }
+
+    // A machine with several recipes takes the one that fits what arrives
+    private bool TryPickRecipe(int slot, ResourceDefinition resource)
+    {
+        if (!picksRecipe || IsWorking) return false;
+
+        RecipeDefinition recipe = nodes.FindRecipe(slot, resource);
+        if (recipe == null) return false;
+
+        nodes.CheckRecipe(recipe);
+        ActiveRecipe = recipe;
+        passProgress = 0f;
+        return true;
+    }
+}

@@ -1,0 +1,18 @@
+using System;
+using UnityEngine;
+
+// How the models of the machines move. On "Machine animations" in the Hierarchy.
+[Serializable]
+public class AnimationSettings
+{
+    [Tooltip("Seconds without work before a machine slows down or goes dark. Steam comes in bursts, so not too short.")]
+    [Min(0f)] public float OffDelay = 1.5f;
+    [Tooltip("How fast big wheels and wind turbines still turn with hardly any power or wind. 1 = normal speed.")]
+    [Range(0f, 1f)] public float SlowestTurning = 0.35f;
+    [Tooltip("How much of a battery's bar can change per second. 1 = from empty to full.")]
+    [Min(0.01f)] public float BatterySpeed = 0.5f;
+    [Tooltip("Seconds a solar panel takes to turn from sunrise to sunset when it has to catch up.")]
+    [Min(0.1f)] public float SolarTurnTime = 8f;
+    [Tooltip("Steps from sunrise to sunset. A panel costs nothing between two steps.")]
+    [Range(10, 5000)] public int SolarSteps = 500;
+}

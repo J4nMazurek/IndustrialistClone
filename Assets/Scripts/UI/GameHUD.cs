@@ -1,0 +1,344 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+using Cursor = UnityEngine.Cursor;
+
+// Everything on screen. Sits on "UI" in the Hierarchy, next to the PanelRenderer with GameHUD.uxml.
+// It owns the construction mode and the panels, and tells the signs and the ConstructionTools.
+// The recipe book is not a mode: it opens in both views, on top of whatever is going on.
+[RequireComponent(typeof(PanelRenderer))]
+public class GameHUD : MonoBehaviour
+{
+    [SerializeField] private ConstructionTools constructionTools;
+    [SerializeField] private PlayerInput playerInput;
+
+    [Header("Signs")]
+    [Tooltip("Seconds that a notice stays, like what was just undone.")]
+    [SerializeField, Min(0f)] private float noticeTime = 2.5f;
+    [Tooltip("Seconds until the sign of the machine or pipe you point at gets new numbers.")]
+    [SerializeField, Min(0f)] private float inspectRefreshTime = 0.2f;
+    [Tooltip("The clock goes forward in steps of this many minutes.")]
+    [SerializeField, Range(1, 60)] private int clockStep = 10;
+
+    [Header("Recipe book")]
+    [Tooltip("One more takes the place of the oldest. A change counts from the next start.")]
+    [SerializeField, Min(1)] private int mostPins = 4;
+
+    public ConstructionMode CurrentMode { get; private set; }
+    public BuildDefinition SelectedBuild { get; private set; }
+    public bool IsMenuOpen { get; private set; }   // stays true while the recipe book is on top of it
+    public bool IsBookOpen { get; private set; }
+    public bool IsPanelOpen => IsMenuOpen || IsBookOpen;
+    public int PipeTier { get; private set; } = 1;
+    public ResourceKind PipeKind { get; private set; } = ResourceKind.Item;
+
+    private PanelRenderer panel;
+    private int boundVersion = -1;   // of the UXML, it is loaded again after an edit
+    private VisualElement hud;       // null until the UXML is loaded, and everything below with it
+    private HUDSigns signs;
+    private StatusSign statusSign;
+    private InspectView inspect;
+    private HUDPanel menuPanel, bookPanel;
+    private BuildMenuView menu;
+    private RecipeBookView book;
+
+    private InputActionMap playerMap;
+    private HUDShortcuts shortcuts;
+    private bool wasTopDown;
+    private int lastChangeFrame = -1;     // the frame in which a mode or panel last changed
+
+    // One tool does all three of them
+    public static bool IsCopyMode(ConstructionMode mode) =>
+        mode is ConstructionMode.Copy or ConstructionMode.Paste or ConstructionMode.Move;
+
+    private void Awake()
+    {
+        panel = GetComponent<PanelRenderer>();
+        panel.RegisterUIReloadCallback(BindUI);
+        playerMap = playerInput.actions.FindActionMap("Player", true);
+        shortcuts = new HUDShortcuts(playerInput.actions);
+        constructionTools.Finished += LeaveMode;
+    }
+
+    private void OnEnable()
+    {
+        shortcuts.Enable();
+        Refresh();
+    }
+
+    private void OnDisable()
+    {
+        bool wasPanelOpen = IsPanelOpen;
+        CurrentMode = ConstructionMode.None;
+        SelectedBuild = null;
+        IsMenuOpen = false;
+        IsBookOpen = false;
+
+        // The other objects may be gone already when the game closes
+        if (wasPanelOpen && playerInput != null && playerInput.isActiveAndEnabled) GiveControlToPlayer(true);
+        if (constructionTools != null)
+        {
+            constructionTools.IsPaused = false;
+            constructionTools.StartMode(ConstructionMode.None);
+        }
+        shortcuts.Disable();
+        Refresh();
+    }
+
+    private void OnDestroy()
+    {
+        panel.UnregisterUIReloadCallback(BindUI);
+        if (constructionTools != null) constructionTools.Finished -= LeaveMode;
+    }
+
+    private void BindUI(PanelRenderer sender, VisualElement root, int version)
+    {
+        if (boundVersion == version) return;
+        boundVersion = version;
+        hud = root.Q("hud");
+
+        InputAction interact = playerMap.FindAction("Interact");
+        inspect = new InspectView(root.Q("inspect"), interact != null ? interact.GetBindingDisplayString(0) : "E");
+        statusSign = new StatusSign(root.Q("status"));
+        signs = new HUDSigns(root, playerMap.FindAction("SwitchCamera"));
+        BindPanels(root);
+        BindButtons(root);
+        hud.Query<Button>().ForEach(button => button.focusable = false);
+        hud.Query<ScrollView>().ForEach(scroll => scroll.focusable = false);
+        Refresh();
+    }
+
+    private void BindPanels(VisualElement root)
+    {
+        BuildRegistry registry = constructionTools.Registry;
+        RecipeBook recipeBook = new(registry.Definitions);
+        VisualElement menuRoot = root.Q("build-menu");
+        VisualElement bookRoot = root.Q("recipe-book");
+
+        menuPanel = new HUDPanel(menuRoot);
+        menu = new BuildMenuView(menuRoot, registry.Definitions, recipeBook);
+        menu.BuildWanted += Select;
+        menu.RecipesWanted += building =>
+        {
+            book.OpenFresh(building);
+            SetBook(true);
+        };
+
+        bookPanel = new HUDPanel(bookRoot);
+        book = new RecipeBookView(bookRoot, new PinnedRecipes(root.Q("pins"), mostPins), recipeBook);
+        book.BuildWanted += Select;
+        book.OpenWanted += () => SetBook(true);
+    }
+
+    private void BindButtons(VisualElement root)
+    {
+        BindButton("build-button", ToggleBuildMenu);
+        BindButton("wiring-button", () => ToggleMode(ConstructionMode.Wiring));
+        BindButton("piping-button", () => ToggleMode(ConstructionMode.Piping));
+        BindButton("delete-button", () => ToggleMode(ConstructionMode.Delete));
+        BindButton("copy-button",
+            () => SetMode(IsCopyMode(CurrentMode) ? ConstructionMode.None : ConstructionMode.Copy));
+        BindButton("recipes-button", ToggleBook);
+        BindButton("close-button", LeaveMode);
+        BindButton("close-book-button", ToggleBook);
+        BindButton("xray-sign", ToggleXRay);
+        BindButton("undo-sign", Undo);
+        BindButton("redo-sign", Redo);
+        BindButton("tier1-button", () => SetPipe(PipeKind, 1));
+        BindButton("tier2-button", () => SetPipe(PipeKind, 2));
+        BindButton("item-pipe-button", () => SetPipe(ResourceKind.Item, PipeTier));
+        BindButton("fluid-pipe-button", () => SetPipe(ResourceKind.Fluid, PipeTier));
+
+        void BindButton(string buttonName, Action clicked) => root.Q<Button>(buttonName).clicked += clicked;
+    }
+
+    private void Update()
+    {
+        if (hud == null) return;
+        if (wasTopDown != CameraController.IsTopDown)
+        {
+            wasTopDown = CameraController.IsTopDown;
+            if (!wasTopDown) LeaveMode();   // construction ends when the player lands
+            Refresh();
+        }
+
+        if (IsBookOpen) book.Search.KeepFocus();
+        else if (IsMenuOpen) menu.Search.KeepFocus();
+
+        constructionTools.IsPointerOverHUD = IsPointerOverHUD();
+        Weather weather = constructionTools.World.Weather;
+        Build build = null;
+        Pipe pipe = null;
+        if (CurrentMode == ConstructionMode.None && !IsPanelOpen)
+            constructionTools.TryGetPointedAt(out build, out pipe);
+        inspect.Show(build, pipe, weather, inspectRefreshTime);
+        signs.ShowWeather(weather, clockStep);
+
+        UseShortcuts();
+    }
+
+    private bool IsPointerOverHUD()
+    {
+        if (IsPanelOpen) return true;
+        if (Cursor.lockState == CursorLockMode.Locked || Mouse.current == null || hud.panel == null) return false;
+
+        Vector2 position = Mouse.current.position.ReadValue();
+        position.y = Screen.height - position.y;   // panels count from the top
+        position = RuntimePanelUtils.ScreenToPanel(hud.panel, position);
+        return signs.IsUnder(position, CurrentMode) || book.Pins.IsUnder(position);
+    }
+
+    private void UseShortcuts()
+    {
+        if (shortcuts.WasBackPressed) GoBack();
+        else if (shortcuts.WasRecipeBookPressed) ToggleBook();
+        else if (shortcuts.WasBuildPressed) ToggleBuildMenu();
+        else if (shortcuts.WasWirePressed) ToggleMode(ConstructionMode.Wiring);
+        else if (shortcuts.WasPipePressed) ToggleMode(ConstructionMode.Piping);
+        else if (shortcuts.WasDeletePressed) ToggleMode(ConstructionMode.Delete);
+        else if (CameraController.IsTopDown && !IsPanelOpen) UseTopDownShortcuts();
+    }
+
+    // These only work from above, and never while the keyboard belongs to a search field
+    private void UseTopDownShortcuts()
+    {
+        if (shortcuts.WasCopyPressed) SetMode(ConstructionMode.Copy);
+        else if (shortcuts.WasMovePressed) SetMode(ConstructionMode.Move);
+        else if (shortcuts.WasRedoPressed) Redo();
+        else if (shortcuts.WasUndoPressed) Undo();
+        else if (shortcuts.WasPastePressed)   // without a copy there is something to select first
+            SetMode(constructionTools.HasCopy ? ConstructionMode.Paste : ConstructionMode.Copy);
+
+        if (shortcuts.WasXRayPressed) ToggleXRay();
+        if (CurrentMode != ConstructionMode.Piping) return;
+        if (shortcuts.WasPipeTierPressed) SetPipe(PipeKind, PipeTier == 1 ? 2 : 1);
+        if (shortcuts.WasPipeKindPressed)
+            SetPipe(PipeKind == ResourceKind.Item ? ResourceKind.Fluid : ResourceKind.Item, PipeTier);
+    }
+
+    // After the tools have run, so the signs never lag behind them
+    private void LateUpdate()
+    {
+        if (hud == null) return;
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) statusSign.EndNotice();
+        if (statusSign.IsOutOfDate || signs.IsOutOfDate(constructionTools)) Refresh();
+        if (IsPanelOpen) return;
+
+        // A tool that just started may only fill in its hint on its next frame
+        bool canUseDefault = Time.frameCount > lastChangeFrame + 1;
+        statusSign.ShowHint(constructionTools.Hint, CurrentMode, SelectedBuild, canUseDefault);
+    }
+
+    private void ToggleBuildMenu()
+    {
+        if (IsMenuOpen && !IsBookOpen) LeaveMode();
+        else SetMode(ConstructionMode.Build, openMenu: true);
+    }
+
+    private void ToggleMode(ConstructionMode mode) => SetMode(CurrentMode == mode ? ConstructionMode.None : mode);
+
+    private void Select(BuildDefinition building) => SetMode(ConstructionMode.Build, building);
+
+    private void LeaveMode() => SetMode(ConstructionMode.None);
+
+    // Takes one step back: the search, then the recipe book, then the rest
+    private void GoBack()
+    {
+        if (IsBookOpen && book.Search.HasQuery) book.Search.Clear();
+        else if (IsBookOpen) SetBook(false);
+        else if (IsMenuOpen && menu.Search.HasQuery) menu.Search.Clear();
+        else LeaveMode();
+    }
+
+    private void Undo() => ShowNotice("Undo", constructionTools.Undo() ?? "There is nothing to undo");
+
+    private void Redo() => ShowNotice("Redo", constructionTools.Redo() ?? "There is nothing to redo");
+
+    private void ShowNotice(string title, string text)
+    {
+        statusSign.ShowNotice(title, text, noticeTime);
+        Refresh();
+    }
+
+    // Not a mode: it stays the way the player wants it, whatever tool they use
+    private void ToggleXRay()
+    {
+        constructionTools.XRay.IsEnabled = !constructionTools.XRay.IsEnabled;
+        Refresh();
+    }
+
+    private void SetPipe(ResourceKind kind, int tier)
+    {
+        PipeKind = kind;
+        PipeTier = tier;
+        constructionTools.SetPipe(kind, tier);
+        Refresh();
+    }
+
+    private void ToggleBook() => SetBook(!IsBookOpen);
+
+    // Leaves the mode and the tool alone, so building carries on when the book closes
+    private void SetBook(bool open)
+    {
+        if (!isActiveAndEnabled) return;
+        IsBookOpen = open;
+        ApplyPanels();
+    }
+
+    // Every change of the mode goes through here. Without a building, Build is only the open menu.
+    private void SetMode(ConstructionMode mode, BuildDefinition building = null, bool openMenu = false)
+    {
+        if (!isActiveAndEnabled) return;
+        if (mode != ConstructionMode.None && !CameraController.IsTopDown) return;   // no building in first person
+
+        statusSign?.EndNotice();
+        CurrentMode = mode;
+        SelectedBuild = building;
+        IsMenuOpen = openMenu;
+        IsBookOpen = false;
+        ApplyPanels();
+
+        if (mode == ConstructionMode.Piping) constructionTools.SetPipe(PipeKind, PipeTier);
+        constructionTools.StartMode(mode, building);
+    }
+
+    private void ApplyPanels()
+    {
+        lastChangeFrame = Time.frameCount;
+        if (hud != null)
+        {
+            menu.Search.Clear();
+            book.Search.Clear();
+            if (!IsMenuOpen || IsBookOpen) menu.Search.Blur();
+            if (!IsBookOpen) book.Search.Blur();
+        }
+        constructionTools.IsPaused = IsPanelOpen;
+        GiveControlToPlayer(!IsPanelOpen);
+        Refresh();
+    }
+
+    // While a panel is open the keyboard belongs to its search field, and the mouse to the panel
+    private void GiveControlToPlayer(bool hasControl)
+    {
+        if (hasControl) playerMap.Enable();
+        else playerMap.Disable();
+
+        bool isTopDown = CameraController.IsTopDown;
+        CursorLockMode lockWhilePlaying = isTopDown ? CursorLockMode.Confined : CursorLockMode.Locked;
+        Cursor.lockState = hasControl ? lockWhilePlaying : CursorLockMode.None;
+        Cursor.visible = !hasControl || isTopDown;
+    }
+
+    private void Refresh()
+    {
+        if (hud == null) return;
+        hud.style.display = isActiveAndEnabled ? DisplayStyle.Flex : DisplayStyle.None;
+        hud.EnableInClassList("first-person", !CameraController.IsTopDown);   // hides what only works from above
+
+        menuPanel.SetOpen(IsMenuOpen && !IsBookOpen);
+        bookPanel.SetOpen(IsBookOpen);
+        statusSign.Refresh(CurrentMode, SelectedBuild, IsPanelOpen);
+        signs.Refresh(this, constructionTools);
+    }
+}

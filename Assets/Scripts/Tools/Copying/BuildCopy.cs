@@ -1,0 +1,187 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// A copied piece of the factory: buildings, pipes and the wires between them, without what is inside.
+// It doesn't point at the originals, so they can be deleted afterwards. Positions count from its bottom-left cell.
+// Once players can pick a recipe themselves, that choice belongs in CopiedBuild too.
+public class BuildCopy
+{
+    public readonly struct CopiedBuild
+    {
+        public readonly BuildDefinition Definition;
+        public readonly int Rotation;
+        public readonly Vector2Int Position;
+        public Vector2Int Size => Definition.GetSize(Rotation);
+
+        public CopiedBuild(BuildDefinition definition, int rotation, Vector2Int position)
+        {
+            Definition = definition;
+            Rotation = rotation;
+            Position = position;
+        }
+    }
+
+    public readonly struct CopiedPipe
+    {
+        public readonly PipeDefinition Definition;
+        public readonly Vector2Int Position;
+        public readonly PipeSides Connections;   // to pipes that are copied too
+        public readonly PipeSides Ports;         // sides with a port of a copied machine
+        public readonly PipeSides Open;          // where it was cut off or just ended, so it can join what is there
+
+        public CopiedPipe(PipeDefinition definition, Vector2Int position,
+            PipeSides connections, PipeSides ports, PipeSides open)
+        {
+            Definition = definition;
+            Position = position;
+            Connections = connections;
+            Ports = ports;
+            Open = open;
+        }
+    }
+
+    public readonly struct CopiedWire
+    {
+        public readonly int A, B;   // indices in Builds
+        public readonly Voltage AtA, AtB;
+
+        public CopiedWire(int a, int b, Voltage atA, Voltage atB)
+        {
+            A = a;
+            B = b;
+            AtA = atA;
+            AtB = atB;
+        }
+    }
+
+    public IReadOnlyList<CopiedBuild> Builds => builds;
+    public IReadOnlyList<CopiedPipe> Pipes => pipes;
+    public IReadOnlyList<CopiedWire> Wires => wires;
+    public Vector2Int Size { get; }
+    public Vector2Int Origin { get; }   // the bottom-left cell where it was copied
+    public int Turns { get; }           // quarter turns since then, 0 to 3
+
+    private readonly List<CopiedBuild> builds = new();
+    private readonly List<CopiedPipe> pipes = new();
+    private readonly List<CopiedWire> wires = new();
+    private readonly HashSet<Vector2Int> pipeCells = new();
+    private readonly List<(Vector3 from, Vector3 to)> strands = new();   // the ends of every wire
+
+    // The selection must have something in it
+    public BuildCopy(World world, IReadOnlyList<Build> selectedBuilds, IReadOnlyList<Pipe> selectedPipes)
+    {
+        (Vector2Int min, Vector2Int max) = GetBounds(selectedBuilds, selectedPipes);
+        Origin = min;
+        Size = max - min;
+
+        Dictionary<Build, int> indices = new();
+        foreach (Build build in selectedBuilds)
+        {
+            indices.Add(build, builds.Count);
+            builds.Add(new CopiedBuild(build.Definition, build.Rotation, build.Position - Origin));
+        }
+        foreach (Build build in selectedBuilds) CopyWires(build, indices);
+
+        // All cells first, because every pipe looks at the ones around it
+        foreach (Pipe pipe in selectedPipes) pipeCells.Add(pipe.Position - Origin);
+        foreach (Pipe pipe in selectedPipes) pipes.Add(Copy(world, pipe, indices));
+        FindStrands();
+    }
+
+    // max is just outside the top-right cell
+    private static (Vector2Int min, Vector2Int max) GetBounds(IReadOnlyList<Build> builds, IReadOnlyList<Pipe> pipes)
+    {
+        Vector2Int min = new(int.MaxValue, int.MaxValue);
+        Vector2Int max = new(int.MinValue, int.MinValue);
+        foreach (Build build in builds) Include(build.Position, build.Size);
+        foreach (Pipe pipe in pipes) Include(pipe.Position, Vector2Int.one);
+        return (min, max);
+
+        void Include(Vector2Int position, Vector2Int size)
+        {
+            min = Vector2Int.Min(min, position);
+            max = Vector2Int.Max(max, position + size);
+        }
+    }
+
+    // Only wires to other copied buildings, and every wire once
+    private void CopyWires(Build build, Dictionary<Build, int> indices)
+    {
+        foreach (Wire wire in build.Wires)
+            if (wire.A == build && indices.TryGetValue(wire.B, out int other))
+                wires.Add(new CopiedWire(indices[build], other, wire.VoltageA, wire.VoltageB));
+    }
+
+    private CopiedPipe Copy(World world, Pipe pipe, Dictionary<Build, int> copiedBuilds)
+    {
+        PipeSides connections = PipeSides.None;
+        PipeSides ports = PipeSides.None;
+        PipeSides open = PipeSides.None;
+        PipeSides portSides = world.GetPortSides(pipe.Position, pipe.Kind);
+
+        foreach (PipeSides side in PipeSidesExtensions.Each)
+        {
+            Vector2Int next = pipe.Position + side.Offset();
+            if (pipe.Connections.Has(side))
+            {
+                if (HasPipeAt(next - Origin)) connections |= side;
+                else open |= side;
+            }
+            else if (portSides.Has(side))
+            {
+                if (world.TryGetBuild(next, out Build build) && copiedBuilds.ContainsKey(build)) ports |= side;
+                else open |= side;
+            }
+        }
+        if (open == PipeSides.None) open = world.GetStraightExit(pipe.Position, pipe.Kind);
+        return new CopiedPipe(pipe.Definition, pipe.Position - Origin, connections, ports, open);
+    }
+
+    // The same copy, turned a quarter clockwise
+    public BuildCopy Rotate() => new(this);
+
+    private BuildCopy(BuildCopy unturned)
+    {
+        Origin = unturned.Origin;
+        Turns = (unturned.Turns + 1) % 4;
+        Size = new Vector2Int(unturned.Size.y, unturned.Size.x);
+
+        foreach (CopiedBuild build in unturned.builds)
+            builds.Add(new CopiedBuild(build.Definition, (build.Rotation + 1) % 4, Turn(build.Position, build.Size)));
+        foreach (CopiedPipe pipe in unturned.pipes)
+        {
+            Vector2Int position = Turn(pipe.Position, Vector2Int.one);
+            pipeCells.Add(position);
+            pipes.Add(new CopiedPipe(pipe.Definition, position,
+                pipe.Connections.Rotate(1), pipe.Ports.Rotate(1), pipe.Open.Rotate(1)));
+        }
+        wires.AddRange(unturned.wires);
+        FindStrands();
+
+        // The bottom-left cell after the turn used to be the bottom-right one
+        Vector2Int Turn(Vector2Int position, Vector2Int size)
+        {
+            Vector2Int bottomRight = new(position.x + size.x - 1, position.y);
+            return GridMath.ToWorldCell(bottomRight, unturned.Size, 1, Vector2Int.zero);
+        }
+    }
+
+    private void FindStrands()
+    {
+        foreach (CopiedWire wire in wires)
+            strands.AddRange(Wire.GetStrands(GetWirePoints(wire.A, wire.AtA), GetWirePoints(wire.B, wire.AtB)));
+    }
+
+    private List<Vector3> GetWirePoints(int index, Voltage voltage) =>
+        builds[index].Definition.GetWirePoints(voltage, builds[index].Rotation, builds[index].Position);
+
+    // The ends of its wires when it is placed with its bottom-left cell here. Clears the list first.
+    public void GetStrands(Vector2Int origin, List<(Vector3 from, Vector3 to)> result)
+    {
+        result.Clear();
+        Vector3 offset = new(origin.x, 0f, origin.y);
+        foreach ((Vector3 from, Vector3 to) in strands) result.Add((from + offset, to + offset));
+    }
+
+    public bool HasPipeAt(Vector2Int cell) => pipeCells.Contains(cell);
+}

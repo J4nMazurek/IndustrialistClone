@@ -1,0 +1,216 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// The factory without anything to look at: what stands where and what is joined to what. Change it through
+// WorldController, which also shows the change and remembers it for undo.
+// Buildings, pipes and wires share one row of instance IDs. Buildings and pipes also share the grid.
+public class World
+{
+    public SparseInfiniteGrid<int> Cells { get; } = new(0);   // the instance ID in every cell, 0 = empty
+    public Dictionary<int, Build> Builds { get; } = new();
+    public Dictionary<int, Pipe> Pipes { get; } = new();
+    public Dictionary<int, Wire> Wires { get; } = new();
+    public Weather Weather { get; } = new();                  // and the time of day
+
+    // Goes up whenever something is placed, removed, joined or wired, so others know when to look again
+    public int Revision { get; private set; }
+
+    private readonly PipeNetworks networks;
+    private readonly PowerGrids grids;
+    private int nextInstanceID = 1;   // 0 means empty
+
+    public World()
+    {
+        networks = new PipeNetworks(this);
+        grids = new PowerGrids(this);
+    }
+
+    // One step: hands out power, runs the machines and moves resources through the pipes
+    public void Tick(float deltaTime)
+    {
+        Weather.Tick(deltaTime);
+        grids.Tick(deltaTime);
+        foreach (Build build in Builds.Values) build.Tick(deltaTime, Weather);
+        networks.Tick(deltaTime);
+    }
+
+    public bool IsFree(Vector2Int cell) => Cells[cell.x, cell.y] == 0;
+
+    public bool TryGetBuild(Vector2Int cell, out Build build) =>
+        Builds.TryGetValue(Cells[cell.x, cell.y], out build);
+
+    public bool TryGetPipe(Vector2Int cell, out Pipe pipe) =>
+        Pipes.TryGetValue(Cells[cell.x, cell.y], out pipe);
+
+    // ---- Buildings ----
+
+    public bool CanPlace(BuildDefinition definition, int rotation, Vector2Int position)
+    {
+        Vector2Int size = definition.GetSize(rotation);
+        for (int x = 0; x < size.x; x++)
+            for (int y = 0; y < size.y; y++)
+                if (Cells[position.x + x, position.y + y] != 0) return false;
+
+        return true;
+    }
+
+    public bool TryPlace(BuildDefinition definition, int rotation, Vector2Int position, out Build build)
+    {
+        build = null;
+        if (!CanPlace(definition, rotation, position)) return false;
+
+        build = new Build(nextInstanceID++, definition, position, rotation);
+        Add(build);
+        return true;
+    }
+
+    // Puts back something that was removed, with everything that was in it. False if the place is taken by now.
+    public bool Restore(Build build)
+    {
+        if (Builds.ContainsKey(build.InstanceID)) return false;
+        if (!CanPlace(build.Definition, build.Rotation, build.Position)) return false;
+
+        Add(build);
+        grids.MarkOutdated();   // it may still think that it gets power
+        return true;
+    }
+
+    public bool RemoveBuild(int instanceID)
+    {
+        if (!Builds.Remove(instanceID, out Build build)) return false;
+
+        while (build.Wires.Count > 0) RemoveWire(build.Wires[0].InstanceID);
+        SetCells(build, 0);
+        PipesChanged();
+        return true;
+    }
+
+    private void Add(Build build)
+    {
+        Builds.Add(build.InstanceID, build);
+        SetCells(build, build.InstanceID);
+        PipesChanged();
+    }
+
+    private void SetCells(Build build, int value)
+    {
+        for (int x = 0; x < build.Size.x; x++)
+            for (int y = 0; y < build.Size.y; y++)
+                Cells[build.Position.x + x, build.Position.y + y] = value;
+    }
+
+    // ---- Pipes ----
+
+    // Applies a plan from PipePlanner
+    public void PlacePipes(Dictionary<Vector2Int, PlannedPipe> plan)
+    {
+        foreach ((Vector2Int cell, PlannedPipe planned) in plan)
+        {
+            if (!TryGetPipe(cell, out Pipe pipe))
+            {
+                pipe = new Pipe(nextInstanceID++, planned.Definition, cell);
+                Add(pipe);
+            }
+            pipe.Definition = planned.Definition;
+            pipe.Connections = planned.Connections;
+        }
+        PipesChanged();
+    }
+
+    // Changes a pipe that is there already. The pipes it is joined to have to be changed along with it.
+    public void SetPipe(Pipe pipe, PlannedPipe state)
+    {
+        pipe.Definition = state.Definition;
+        pipe.Connections = state.Connections;
+        PipesChanged();
+    }
+
+    // It still knows its old network, so it gets back its share of what was inside
+    public bool Restore(Pipe pipe)
+    {
+        if (!IsFree(pipe.Position)) return false;
+
+        Add(pipe);
+        foreach (PipeSides side in PipeSidesExtensions.Each)
+            if (TryGetJoined(pipe, side, out Pipe next)) next.Connections |= side.Opposite();
+        PipesChanged();
+        return true;
+    }
+
+    public bool RemovePipe(int instanceID)
+    {
+        if (!Pipes.Remove(instanceID, out Pipe pipe)) return false;
+
+        Cells[pipe.Position.x, pipe.Position.y] = 0;
+        foreach (PipeSides side in PipeSidesExtensions.Each)
+            if (TryGetJoined(pipe, side, out Pipe next)) next.Connections &= ~side.Opposite();
+        PipesChanged();
+        return true;
+    }
+
+    public bool TryGetJoined(Pipe pipe, PipeSides side, out Pipe next)
+    {
+        next = null;
+        return pipe.Connections.Has(side) && TryGetPipe(pipe.Position + side.Offset(), out next);
+    }
+
+    private void Add(Pipe pipe)
+    {
+        Pipes.Add(pipe.InstanceID, pipe);
+        Cells[pipe.Position.x, pipe.Position.y] = pipe.InstanceID;
+    }
+
+    // Also after a change to the buildings, because their ports belong to the networks
+    private void PipesChanged()
+    {
+        networks.MarkOutdated();
+        Revision++;
+    }
+
+    // ---- Wires ----
+
+    public bool TryConnect(Build a, Build b, out Wire wire)
+    {
+        wire = null;
+        if (WireRules.Check(a, b, out Voltage atA, out Voltage atB) != WireProblem.None) return false;
+
+        wire = new Wire(nextInstanceID++, a, b, atA, atB);
+        Add(wire);
+        return true;
+    }
+
+    // Both of its buildings have to be there
+    public bool Restore(Wire wire)
+    {
+        if (!Builds.ContainsKey(wire.A.InstanceID) || !Builds.ContainsKey(wire.B.InstanceID)) return false;
+        if (Wires.ContainsKey(wire.InstanceID)) return false;
+
+        wire.Flow = 0f;
+        Add(wire);
+        return true;
+    }
+
+    public bool RemoveWire(int instanceID)
+    {
+        if (!Wires.Remove(instanceID, out Wire wire)) return false;
+
+        wire.A.Wires.Remove(wire);
+        wire.B.Wires.Remove(wire);
+        WiresChanged();
+        return true;
+    }
+
+    private void Add(Wire wire)
+    {
+        Wires.Add(wire.InstanceID, wire);
+        wire.A.Wires.Add(wire);
+        wire.B.Wires.Add(wire);
+        WiresChanged();
+    }
+
+    private void WiresChanged()
+    {
+        grids.MarkOutdated();
+        Revision++;
+    }
+}

@@ -2,7 +2,7 @@ Shader "Custom/PlacementPreview"
 {
     Properties
     {
-        [HDR] _Color ("Color", Color) = (0.2, 0.7, 2.0, 1)
+        [HideInInspector] [HDR] _Color ("Color, set by PlacementPreview", Color) = (0.2, 0.7, 2.0, 1)
         _FillAlpha ("Fill Alpha", Range(0,1)) = 0.2
         _RimPower ("Rim Power", Range(0.5, 8)) = 2.5
         _RimStrength ("Rim Strength", Range(0, 5)) = 2

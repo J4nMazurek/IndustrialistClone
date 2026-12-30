@@ -1,0 +1,55 @@
+using System;
+using System.Globalization;
+using UnityEngine;
+
+// Turns numbers and definitions into the texts of the HUD: "1.5 MW", "60 °C", "uses 40 kW".
+public static class HUDTexts
+{
+    public static string Number(float value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+
+    public static string Rate(float perSecond) =>
+        perSecond.ToString(perSecond >= 100f ? "0" : "G3", CultureInfo.InvariantCulture) + "/s";
+
+    public static string Degrees(float temperature) =>
+        temperature.ToString("0", CultureInfo.InvariantCulture) + " °C";
+
+    public static string Power(float kilowatts) => Scale(kilowatts, "kW", "MW");
+    public static string Energy(float kilojoules) => Scale(kilojoules, "kJ", "MJ");
+
+    private static string Scale(float value, string small, string big)
+    {
+        if (Mathf.Abs(value) >= 999.5f)   // less than that isn't rounded to 1000
+            return Number(value / 1000f) + " " + big;
+        return value.ToString("0", CultureInfo.InvariantCulture) + " " + small;
+    }
+
+    // What a building does with power in one line. Null if it does nothing with it.
+    public static string DescribePower(PowerDefinition power) => power.Role switch
+    {
+        PowerRole.Consumer when power.Kilowatts > 0f => $"uses {Power(power.Kilowatts)}",
+        PowerRole.Generator when power.Source is PowerSource.Sun or PowerSource.Wind =>
+            $"makes up to {Power(power.Kilowatts)}",
+        PowerRole.Generator => $"makes {Power(power.Kilowatts)}",
+        PowerRole.Battery => $"stores {Energy(power.Stores)}, gives {Power(power.Kilowatts)}",
+        PowerRole.Pole => $"carries {Power(power.Kilowatts)}, reaches {power.Reach:0} m" + DescribeHighVoltage(power),
+        _ => null
+    };
+
+    private static string DescribeHighVoltage(PowerDefinition pole)
+    {
+        if (!pole.HasHigh) return "";
+        return pole.HasNormal ? ", joins high voltage to the rest" : ", needs a Substation";
+    }
+
+    // What the wires of a building can go to
+    public static string DescribeWires(PowerDefinition power)
+    {
+        if (!power.HasHigh) return "Connects to everything except high voltage";
+        return power.HasNormal
+            ? "Joins high voltage to everything else"
+            : "Connects to high voltage poles and Substations";
+    }
+
+    public static bool Matches(string name, string query) =>
+        name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+}

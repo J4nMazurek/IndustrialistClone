@@ -1,0 +1,94 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Shows a BuildRow: ghosts, nodes, wires and the reach of the last pole. Also says what a click does with it.
+public class BuildRowPreview
+{
+    private readonly List<Ghost> ghosts = new();
+    private readonly List<BuildGuide> guides = new();
+    private readonly List<(Vector3 from, Vector3 to)> strands = new();
+    private Voltage voltage;
+    private WireProblem problem;   // of the last wire that was tried
+    private int blocked;
+
+    public void Show(BuildRow row, World world, PlacementPreview preview, XRayView xray)
+    {
+        ghosts.Clear();
+        guides.Clear();
+        strands.Clear();
+        voltage = Voltage.Low;
+        problem = WireProblem.None;
+        blocked = 0;
+
+        foreach (Vector2Int origin in row.Origins)
+        {
+            bool fits = world.CanPlace(row.Definition, row.Rotation, origin);
+            if (!fits) blocked++;
+            ghosts.Add(Ghost.Of(row.Definition, row.Rotation, origin, fits));
+            guides.Add(new BuildGuide(row.Definition, row.Rotation, origin));
+        }
+        Build last = row.HasWires ? AddWires(row, world) : null;
+
+        preview.ShowGhosts(ghosts);
+        xray.ShowGuides(guides);
+        preview.ShowWire(strands, voltage, row.Origins.Count > 1 || problem == WireProblem.None);
+        if (row.IsPole && last != null) preview.ShowReach(WirePoints.GetAnyCenter(last), row.Definition.Power.Reach);
+        else preview.HideReach();
+    }
+
+    // Skips the ones that don't fit. Returns the last building of the row, even if that is one of those.
+    private Build AddWires(BuildRow row, World world)
+    {
+        bool isSingle = row.Origins.Count == 1;
+        Build previous = row.FindFirstLink(world);
+        Build last = null;
+        for (int i = 0; i < row.Origins.Count; i++)
+        {
+            last = Build.NotInWorld(row.Definition, row.Origins[i], row.Rotation);
+            if (!ghosts[i].IsValid) continue;
+            if (previous != null) problem = AddWire(previous, last, isSingle);
+            previous = row.IsWiredTogether ? last : null;
+        }
+
+        if (row.Target != null && previous != null) AddWire(previous, row.Target, false);
+        return last;
+    }
+
+    private WireProblem AddWire(Build a, Build b, bool showsTooFar)
+    {
+        WireProblem found = WireRules.Check(a, b, out Voltage atA, out Voltage atB);
+        if (found != WireProblem.None && !(showsTooFar && found == WireProblem.TooFar)) return found;
+        strands.AddRange(Wire.GetStrands(a.GetWirePoints(atA), b.GetWirePoints(atB)));
+        voltage = WirePoints.GetHighest(atA, atB);
+        return found;
+    }
+
+    public string Describe(BuildRow row)
+    {
+        int count = row.Origins.Count;
+        if (count == 0) return "Let go to hang a wire between them, no poles needed";
+        bool hasEnds = row.Source != null || row.Target != null;
+        if (count > 1 || (row.Pull != Vector2Int.zero && hasEnds)) return DescribeRow(row);
+
+        if (row.Source != null) return $"Hold and drag to run poles from the {row.Source.Definition.Title}";
+        if (blocked > 0) return "Something is in the way";
+        if (row.IsChained && row.LastPlaced != null && row.HasWires)
+            return problem == WireProblem.TooFar
+                ? $"Too far for a wire to the last one, it can be {row.Definition.Power.Reach:0} m"
+                : "Click to place it with a wire to the last one";
+        if (!row.IsPole) return "R to rotate, hold and drag to build a row";
+        return row.LastPlaced == null
+            ? "Click to place, hold and drag for a line of poles"
+            : "Hold and drag for a line, or Shift+click to wire it to the last one";
+    }
+
+    private string DescribeRow(BuildRow row)
+    {
+        int fitting = row.Origins.Count - blocked;
+        string text = row.IsPole ? ConstructionTool.Count(fitting, "pole") : $"{fitting} in a row";
+        if (row.IsLongest) text += ", the most at once";
+        if (blocked > 0) text += blocked == 1 ? ", 1 doesn't fit" : $", {blocked} don't fit";
+        if (row.HasWires && !row.IsWiredTogether) text += ", Shift to wire them together";
+        return text + ", right click to cancel";
+    }
+}

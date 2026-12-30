@@ -2,10 +2,8 @@
 #ifndef RAIN_SHELTER_INCLUDED
 #define RAIN_SHELTER_INCLUDED
 
-#define LOWEST_ROOF 1.0   // metres, the same as in RainShelter.cs
-
 TEXTURE2D(_RainShelter);
-float4 _RainShelterArea;   // middle x and z, 1 / size, 0 = there is no map
+float4 _RainShelterArea;   // middle x and z, 1 / size, height of the lowest roof (0 = there is no map)
 
 // Height of the highest thing at a place on the ground, 0 outside the map
 float GetRoof (float2 place)
@@ -31,7 +29,7 @@ float GetDryness (float2 place)
 {
     const float2 around[5] = { float2(0, 0), float2(0.3, 0.1), float2(-0.1, 0.3), float2(-0.3, -0.1), float2(0.1, -0.3) };
     float dry = 0;
-    for (int i = 0; i < 5; i++) dry += step(LOWEST_ROOF, GetRoof(place + around[i])) * 0.2;
+    for (int i = 0; i < 5; i++) dry += step(_RainShelterArea.w, GetRoof(place + around[i])) * 0.2;
     return dry;
 }
 

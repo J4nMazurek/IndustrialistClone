@@ -5,7 +5,7 @@ Shader "Custom/Smoke"
     Properties
     {
         [NoScaleOffset] _MainTex ("RG facing, B lasting, A density", 2D) = "white" {}
-        _Opacity ("Opacity", Range(0, 1)) = 1
+        [HideInInspector] _Opacity ("Opacity, set by MachineEffects", Range(0, 1)) = 1
         _Softness ("Fades out near other things, metres", Range(0.05, 3)) = 0.8
         _NearFade ("Fades out near the camera, metres", Range(0.1, 5)) = 2
         _XRayFade ("How much of it goes in the x-ray view", Range(0, 1)) = 0.8
@@ -33,7 +33,7 @@ Shader "Custom/Smoke"
             CBUFFER_START(UnityPerMaterial)
                 float _Opacity, _Softness, _NearFade, _Wrap, _XRayFade;
             CBUFFER_END
-            float _XRayView;   // 0 to 1, BlueprintView sets it
+            float _XRayView;   // 0 to 1, XRayView sets it
 
             struct Attributes { float4 position : POSITION; half4 color : COLOR; float2 uv : TEXCOORD0; };
             struct Varyings

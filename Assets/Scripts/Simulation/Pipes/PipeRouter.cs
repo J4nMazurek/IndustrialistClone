@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+// Finds the way between two cells: shortest first, then the one with the fewest bends.
+public static class PipeRouter
+{
+    // Start and end are always allowed, so check those first. Everything in between has to be free.
+    // Only if there is no such way, the route runs through pipes that definition would upgrade.
+    // flip bends the other way round where both ways are possible. avoid can be null.
+    // heading is the direction a line that isn't placed yet arrives at the start in.
+    public static bool TryFindRoute(World world, Vector2Int start, Vector2Int end, PipeDefinition definition,
+        bool flip, HashSet<Vector2Int> avoid, List<Vector2Int> route, PipeSides heading = PipeSides.None)
+    {
+        route.Clear();
+        route.Add(start);
+        if (start == end) return true;
+
+        PipeSides leave = heading != PipeSides.None ? heading : world.GetStraightExit(start, definition.Kind);
+        PipeSides arrive = world.GetStraightExit(end, definition.Kind).Opposite();
+        if (TryOneCorner(world, start, end, leave, arrive, flip, avoid, route)) return true;
+
+        // Rather go around cells in front of a port, a pipe there would connect to it or block it
+        PipeSearch search = new(world, start, end, leave, arrive, flip, avoid);
+        return search.TryFind(route, true, null) ||
+            search.TryFind(route, false, null) ||
+            search.TryFind(route, false, definition);
+    }
+
+    // True if a pipe can go through a cell. upgrade: also through pipes this one can replace, null = only free cells.
+    public static bool IsOpen(World world, Vector2Int cell, HashSet<Vector2Int> avoid, bool avoidPorts,
+        PipeDefinition upgrade)
+    {
+        if (!world.IsFree(cell) && !(world.TryGetPipe(cell, out Pipe pipe) && pipe.CanUpgradeTo(upgrade))) return false;
+        if (avoid != null && avoid.Contains(cell)) return false;
+        return !avoidPorts || !world.IsInFrontOfPort(cell);
+    }
+
+    // Most lines are a straight or a single corner, which needs no search
+    private static bool TryOneCorner(World world, Vector2Int start, Vector2Int end, PipeSides leave, PipeSides arrive,
+        bool flip, HashSet<Vector2Int> avoid, List<Vector2Int> route)
+    {
+        List<Vector2Int> alongX = new();   // first along X and then along Z
+        List<Vector2Int> alongZ = new();
+        bool isXFree = TryWalk(world, start, new Vector2Int(end.x, start.y), end, avoid, alongX);
+        bool isZFree = TryWalk(world, start, new Vector2Int(start.x, end.y), end, avoid, alongZ);
+        if (!isXFree && !isZFree) return false;
+
+        bool usesZ = isZFree;
+        if (isXFree && isZFree)
+        {
+            bool hasZFewerBends = CountBends(alongZ, leave, arrive) < CountBends(alongX, leave, arrive);
+            usesZ = hasZFewerBends != flip;
+        }
+
+        route.Clear();
+        route.AddRange(usesZ ? alongZ : alongX);
+        return true;
+    }
+
+    // Goes straight to the corner and from there straight to the end
+    private static bool TryWalk(World world, Vector2Int start, Vector2Int corner, Vector2Int end,
+        HashSet<Vector2Int> avoid, List<Vector2Int> route)
+    {
+        route.Add(start);
+        return TryWalkStraight(world, corner, end, avoid, route) && TryWalkStraight(world, end, end, avoid, route);
+    }
+
+    private static bool TryWalkStraight(World world, Vector2Int target, Vector2Int end, HashSet<Vector2Int> avoid,
+        List<Vector2Int> route)
+    {
+        Vector2Int cell = route[route.Count - 1];
+        Vector2Int step = new(Math.Sign(target.x - cell.x), Math.Sign(target.y - cell.y));
+        while (cell != target)
+        {
+            cell += step;
+            if (cell != end && !IsOpen(world, cell, avoid, true, null)) return false;
+            route.Add(cell);
+        }
+        return true;
+    }
+
+    private static int CountBends(List<Vector2Int> route, PipeSides leave, PipeSides arrive)
+    {
+        int bends = 0;
+        PipeSides direction = leave;
+        for (int i = 1; i < route.Count; i++)
+        {
+            PipeSides next = route[i - 1].Towards(route[i]);
+            if (direction != PipeSides.None && next != direction) bends++;
+            direction = next;
+        }
+        if (arrive != PipeSides.None && direction != arrive) bends++;
+        return bends;
+    }
+}

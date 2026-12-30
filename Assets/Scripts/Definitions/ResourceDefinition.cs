@@ -1,0 +1,45 @@
+using UnityEngine;
+
+// The numbers are saved in the definitions, so add new ones at the end
+public enum ResourceKind { Item, Fluid }
+public enum FluidLook { Liquid, Gas, Molten }   // the same order as in the shader that draws the pipes
+public enum ResourceGroup { Raw, Crushed, Metal, Parts, Materials, Fluids, Waste }
+
+// An item or a fluid.
+// Hot Water and Hot Coolant are not resources of their own but names for a fluid that is hot.
+[CreateAssetMenu(fileName = "NewResourceDefinition", menuName = "Definitions/Resource")]
+public class ResourceDefinition : ScriptableObject
+{
+    public string Key;
+    public string DisplayName;
+    public Sprite Icon;
+    [Tooltip("Different items can share a pipe, fluids can't.")]
+    public ResourceKind Kind;
+
+    [Header("Recipe book")]
+    public ResourceGroup Group;
+    [Tooltip("Within its group, lowest first.")]
+    public int MenuOrder;
+
+    [Header("In the pipes")]
+    [Tooltip("What it looks like inside the pipes in the x-ray view. A bit brighter than the real thing.")]
+    public Color PipeColor = Color.white;
+    [Tooltip("Only for fluids. Liquids are a stream, gases are puffs, and molten metal glows.")]
+    public FluidLook PipeLook;
+
+    [Header("Temperature in °C, only for fluids")]
+    [Tooltip("What it is when it's made, unless the recipe says otherwise.")]
+    public float Temperature = 18f;
+    [Tooltip("What it's called when it is hot, like Hot Water. Empty = the same name.")]
+    public string HotName;
+    [Tooltip("Empty = the same picture.")]
+    public Sprite HotIcon;
+    public Color HotPipeColor = Color.white;
+
+    public bool IsHot(float temperature) =>
+        Kind == ResourceKind.Fluid && !string.IsNullOrEmpty(HotName) && temperature >= GameRules.Heat.HotFrom;
+
+    public string GetName(float temperature) => IsHot(temperature) ? HotName : DisplayName;
+
+    public Sprite GetIcon(float temperature) => IsHot(temperature) && HotIcon != null ? HotIcon : Icon;
+}

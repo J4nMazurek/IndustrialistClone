@@ -1,0 +1,110 @@
+using UnityEngine;
+using UnityEngine.UIElements;
+using static HUDParts;
+using static HUDTexts;
+
+// The sign with what is inside the machine or pipe the player points at, how hot it is, what it does with
+// power, and why a machine isn't working. The sentences are in InspectTexts.
+public class InspectView
+{
+    private readonly VisualElement root;
+    private readonly string interactKey;
+    private object shown;        // a Build or a Pipe, null = the sign is hidden
+    private float nextRefresh;   // in Time.unscaledTime
+
+    public InspectView(VisualElement root, string interactKey)
+    {
+        this.root = root;
+        this.interactKey = interactKey;
+    }
+
+    // Pass null for both the build and the pipe to hide it.
+    public void Show(Build build, Pipe pipe, Weather weather, float refreshTime)
+    {
+        object target = build != null ? build : pipe;
+        bool isUpToDate = target == null || Time.unscaledTime < nextRefresh;
+        if (target == shown && isUpToDate) return;
+        shown = target;
+        nextRefresh = Time.unscaledTime + refreshTime;
+
+        root.EnableInClassList("shown", target != null);
+        root.Clear();
+        if (build != null) AddBuild(build, weather);
+        else if (pipe != null) AddPipe(pipe);
+    }
+
+    private void AddBuild(Build build, Weather weather)
+    {
+        root.Add(Text(build.Definition.Title, "inspect-name"));
+        root.Add(Text(InspectTexts.GetState(build, weather, interactKey),
+            InspectTexts.HasProblem(build) ? "inspect-state problem" : "inspect-state"));
+        AddPower(build);
+        if (build.ActiveRecipe != null) AddRecipe(build, build.ActiveRecipe);
+    }
+
+    private void AddPower(Build build)
+    {
+        PowerDefinition power = build.Definition.Power;
+        switch (power.Role)
+        {
+            case PowerRole.Consumer when power.Kilowatts > 0f:
+                AddPowerLine(InspectTexts.GetConnection(build), InspectTexts.GetUse(build));
+                break;
+            case PowerRole.Generator:
+                AddPowerLine($"Makes {Power(build.PowerMade)}", InspectTexts.GetGeneratorUse(build));
+                break;
+            case PowerRole.Battery:
+                AddPowerLine($"{Energy(build.Stored)} / {Energy(power.Stores)}", InspectTexts.GetBatteryUse(build));
+                break;
+            case PowerRole.Pole:
+                AddPowerLine($"Moves {Power(build.PowerPassed)} of {Power(power.Kilowatts)}", $"Reaches {power.Reach:0} m");
+                break;
+        }
+
+        // In a chain the others get their power through this one
+        if (power.Role != PowerRole.Pole && InspectTexts.PassesPowerOn(build))
+            AddPowerLine($"Passes on {Power(build.PowerPassed)}",
+                build.IsFull ? "At its maximum, use a pole" : $"{Power(power.PassesOn)} at most");
+    }
+
+    private void AddPowerLine(string title, string detail) =>
+        root.Add(CreateBox("inspect-line",
+            CreateBox("inspect-icon power"),
+            CreateBox("inspect-texts", Text(title, "inspect-item"), Text(detail, "inspect-amount"))));
+
+    private void AddRecipe(Build build, RecipeDefinition recipe)
+    {
+        for (int i = 0; i < recipe.Inputs.Length; i++)
+            AddContent(build.GetInput(i), recipe.Inputs[i].Resource, build.GetInputCapacity(i), "In  ");
+        for (int i = 0; i < recipe.Outputs.Length; i++)
+            AddContent(build.GetOutput(i), recipe.Outputs[i].Resource, build.GetOutputCapacity(i), "Out  ");
+    }
+
+    private void AddPipe(Pipe pipe)
+    {
+        PipeNetwork network = pipe.Network;
+        root.Add(Text(pipe.Definition.DisplayName, "inspect-name"));
+        if (network == null) return;
+
+        root.Add(Text(InspectTexts.GetState(network), "inspect-state"));
+        foreach (NodeState content in network.Contents)
+            AddContent(content, content.Resource, network.Capacity);
+    }
+
+    private void AddContent(NodeState content, ResourceDefinition resource, int capacity, string side = "")
+    {
+        bool isEmpty = content.Amount <= 0;
+        float temperature = isEmpty ? resource.Temperature : content.Temperature;
+
+        VisualElement line = CreateBox("inspect-line",
+            Picture(resource.GetIcon(temperature), "inspect-icon"),
+            CreateBox("inspect-texts",
+                Text(resource.GetName(temperature), "inspect-item"),
+                Text($"{side}{content.Amount} / {capacity}", "inspect-amount")));
+
+        bool isHot = temperature >= GameRules.Heat.HotFrom;
+        if (!isEmpty && resource.Kind == ResourceKind.Fluid)
+            line.Add(Text(Degrees(temperature), isHot ? "inspect-heat hot" : "inspect-heat"));
+        root.Add(line);
+    }
+}

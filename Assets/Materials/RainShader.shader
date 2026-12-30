@@ -3,7 +3,6 @@ Shader "Custom/Rain"
 {
     Properties
     {
-        _Speed ("Speed in m/s", Range(1, 40)) = 13
         _Opacity ("Opacity", Range(0, 2)) = 1
     }
 
@@ -23,11 +22,12 @@ Shader "Custom/Rain"
             #include "RainShelter.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-                float _Speed, _Opacity;
+                float _Opacity;
             CBUFFER_END
-            float _RainAmount;
+            float _RainAmount, _RainFallSpeed;
             float4 _RainCentre, _RainSize;   // w of the size: 0 = around you, 1 = seen from above
             float4 _RainDrop;                // length, half width, slant, strength
+            float4 _WindDirection;
             half4 _RainColor;
 
             struct Attributes { float3 place : POSITION; float3 corner : TEXCOORD0; };
@@ -38,10 +38,10 @@ Shader "Custom/Rain"
                 Varyings output;
                 float3 size = _RainSize.xyz;
                 float3 local = input.place - _RainCentre.xyz / size;
-                local.y -= _Time.y * _Speed * (0.8 + 0.4 * input.corner.z) / size.y;   // not all equally fast
+                local.y -= _Time.y * _RainFallSpeed * (0.8 + 0.4 * input.corner.z) / size.y;   // not all equally fast
                 local = frac(local) - 0.5;
 
-                float2 lean = float2(0.944, 0.33) * _RainDrop.z;   // the wind, the same way as in SkyShader
+                float2 lean = _WindDirection.xy * _RainDrop.z;
                 float3 middle = _RainCentre.xyz + local * size;
                 middle.xz -= lean * local.y * size.y;
 

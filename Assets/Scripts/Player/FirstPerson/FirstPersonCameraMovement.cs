@@ -1,44 +1,38 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+// Looking around in first person, and what running, sliding and crouching do to the view.
+// Sits on the Player. CameraController turns it off in the top-down view.
 [RequireComponent(typeof(PlayerInput))]
 [DefaultExecutionOrder(-99)]
 public class FirstPersonCameraMovement : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private Camera playerCamera;
+    [SerializeField] private PlayerInput playerInput;
 
     [Header("Look")]
+    [Tooltip("Degrees per pixel.")]
     [SerializeField] private float mouseSensitivity = 0.12f;
+    [Tooltip("Degrees per second.")]
     [SerializeField] private float controllerSensitivity = 180f;
     [SerializeField, Range(0f, 89f)] private float maxLookAngle = 89f;
 
     [Header("Camera Effects")]
+    [Tooltip("How quickly the view follows when you crouch. Higher is snappier.")]
     [SerializeField, Min(0f)] private float cameraHeightResponse = 16f;
+    [Tooltip("Degrees added to the field of view at full speed.")]
     [SerializeField, Min(0f)] private float sprintFOVBoost = 4f;
     [SerializeField, Min(0f)] private float slideFOVBoost = 8f;
     [SerializeField, Min(0f)] private float fovResponse = 9f;
 
+    public float Yaw { get; private set; }
+    public Vector3 RestPosition { get; private set; }   // of the camera when standing, from the player
+    public float BaseFOV { get; private set; }          // when walking or standing still
+
     private FirstPersonPlayerMovement playerMovement;
-    [SerializeField]
-    private PlayerInput playerInput;
-
     private InputAction lookAction;
-
-    private float yaw;
     private float pitch;
-    private Vector3 cameraRestPosition;
-    private float baseFOV;
-
-    public float Yaw => yaw;
-    public Vector3 RestPosition => cameraRestPosition;
-    public float BaseFOV => baseFOV;
-
-    public void SetLook(float newYaw, float newPitch)
-    {
-        yaw = Mathf.Repeat(newYaw, 360f);
-        pitch = Mathf.Clamp(newPitch, -maxLookAngle, maxLookAngle);
-    }
 
     private void Awake()
     {
@@ -54,93 +48,73 @@ public class FirstPersonCameraMovement : MonoBehaviour
             return;
         }
 
-        cameraRestPosition = playerCamera.transform.localPosition;
-
-        yaw = playerCamera.transform.eulerAngles.y;
-
-        pitch = Mathf.DeltaAngle(
-            0f, playerCamera.transform.eulerAngles.x
-        );
-
-        baseFOV = playerCamera.fieldOfView;
+        RestPosition = playerCamera.transform.localPosition;
+        BaseFOV = playerCamera.fieldOfView;
+        Yaw = playerCamera.transform.eulerAngles.y;
+        pitch = Mathf.DeltaAngle(0f, playerCamera.transform.eulerAngles.x);
     }
 
     private void Start()
     {
         lookAction = playerInput.actions.FindAction("Player/Look", true);
-
         Cursor.lockState = CursorLockMode.Locked;
     }
 
     private void Update()
     {
-        if (lookAction == null)
-            return;
-
-        HandleLook();
-        HandleCameraEffects();
+        if (lookAction == null) return;
+        UpdateLook();
+        UpdateFieldOfView();
+        UpdateHeight();
     }
 
-    private void HandleLook()
+    public void SetLook(float newYaw, float newPitch)
     {
-        if (!lookAction.enabled)
-            return;
+        Yaw = Mathf.Repeat(newYaw, 360f);
+        pitch = Mathf.Clamp(newPitch, -maxLookAngle, maxLookAngle);
+    }
+
+    private void UpdateLook()
+    {
+        if (!lookAction.enabled) return;
 
         Vector2 lookInput = lookAction.ReadValue<Vector2>();
+
+        // A mouse gives how far it moved this frame, a stick how far it is held
         bool isPointer = lookAction.activeControl?.device is Pointer;
+        float sensitivity = isPointer ? mouseSensitivity : controllerSensitivity * Time.deltaTime;
 
-        float multiplier = isPointer
-            ? mouseSensitivity
-            : controllerSensitivity * Time.deltaTime;
-
-        yaw = Mathf.Repeat(yaw + lookInput.x * multiplier, 360f);
-
-        pitch = Mathf.Clamp(
-            pitch - lookInput.y * multiplier,
-            -maxLookAngle,
-            maxLookAngle
-        );
-
-        playerCamera.transform.rotation =
-            Quaternion.Euler(pitch, yaw, 0f);
+        SetLook(Yaw + lookInput.x * sensitivity, pitch - lookInput.y * sensitivity);
+        playerCamera.transform.rotation = Quaternion.Euler(pitch, Yaw, 0f);
     }
 
-    private void HandleCameraEffects()
+    private void UpdateFieldOfView()
     {
         float speed = playerMovement.Speed;
+        float walkSpeed = playerMovement.WalkSpeed;
+        float sprintSpeed = playerMovement.SprintSpeed;
+        float slideSpeed = Mathf.Max(sprintSpeed + 0.01f, playerMovement.SlideMaxSpeed);
 
-        float sprintAmount = Mathf.InverseLerp(
-            playerMovement.WalkSpeed,
-            playerMovement.SprintSpeed,
-            speed
-        );
+        float sprintAmount = Mathf.InverseLerp(walkSpeed, sprintSpeed, speed);
+        float slideAmount = Mathf.InverseLerp(sprintSpeed, slideSpeed, speed);
 
-        float slideAmount = Mathf.InverseLerp(
-            playerMovement.SprintSpeed,
-            Mathf.Max(
-                playerMovement.SprintSpeed + 0.01f,
-                playerMovement.SlideMaxSpeed
-            ),
-            speed
-        );
-
-        float targetFOV = baseFOV +
+        float targetFOV = BaseFOV +
             sprintFOVBoost * sprintAmount +
             Mathf.Max(0f, slideFOVBoost - sprintFOVBoost) * slideAmount;
 
         playerCamera.fieldOfView = Mathf.Lerp(
             playerCamera.fieldOfView,
             targetFOV,
-            1f - Mathf.Exp(-fovResponse * Time.deltaTime)
-        );
+            CameraMath.Ease(fovResponse, Time.deltaTime));
+    }
 
-        Vector3 targetCameraPosition = cameraRestPosition +
-            Vector3.down * playerMovement.HeightDifference;
+    private void UpdateHeight()
+    {
+        Vector3 targetPosition = RestPosition + Vector3.down * playerMovement.HeightDifference;
 
         playerCamera.transform.localPosition = Vector3.Lerp(
             playerCamera.transform.localPosition,
-            targetCameraPosition,
-            1f - Mathf.Exp(-cameraHeightResponse * Time.deltaTime)
-        );
+            targetPosition,
+            CameraMath.Ease(cameraHeightResponse, Time.deltaTime));
     }
 }
