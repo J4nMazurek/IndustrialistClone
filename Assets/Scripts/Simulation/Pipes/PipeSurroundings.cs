@@ -38,6 +38,43 @@ public static class PipeSurroundings
         return false;
     }
 
+    // The port of another machine right against this one, if things can go from one to the other
+    public static bool TryGetTouchingPort(this World world, NodeDefinition node, Vector2Int nodeCell,
+        Vector2Int pipeCell, out Build other, out int otherNode)
+    {
+        otherNode = -1;
+        if (!world.TryGetBuild(pipeCell, out other)) return false;
+
+        for (int i = 0; i < other.Nodes.Length; i++)
+        {
+            // They have to face each other, so each one's pipe cell is the cell behind the other
+            if (other.GetPipeCell(i) != nodeCell || other.GetNodeCell(i) != pipeCell) continue;
+
+            NodeDefinition facing = other.Definition.Nodes[i];
+            bool isPair = (node.Direction, facing.Direction) is
+                (NodeDirection.Output, NodeDirection.Input) or (NodeDirection.Input, NodeDirection.Output);
+            if (facing.Kind != node.Kind || !isPair) continue;
+
+            otherNode = i;
+            return true;
+        }
+        return false;
+    }
+
+    // Where a line that goes straight into a junction comes out again. False if there is none that it fits.
+    public static bool TryCrossJunction(this World world, Vector2Int cell, PipeSides direction, ResourceKind kind,
+        out Vector2Int exit)
+    {
+        exit = cell + direction.Offset();
+        bool hasCrossed = false;
+        while (world.TryGetPipe(exit, direction, out Pipe pipe) && pipe.IsInJunction && pipe.Kind == kind)
+        {
+            exit += direction.Offset();
+            hasCrossed = true;
+        }
+        return hasCrossed;
+    }
+
     // The sides of a pipe where it is joined to a thinner one: a higher tier.
     // The plan is for pipes that aren't placed yet.
     public static PipeSides GetThinnerSides(this World world, Vector2Int cell, PipeDefinition definition,

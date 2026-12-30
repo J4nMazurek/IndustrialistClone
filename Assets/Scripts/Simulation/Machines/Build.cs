@@ -37,6 +37,7 @@ public class Build
     public bool IsFull { get; set; }         // passes on as much as it can, so others may get too little
     public bool HasSource { get; set; }      // the wires bring power here from a generator or battery, or it is one
     public Build BlockedBy { get; set; }     // the full building that keeps power from getting here, or null
+    public Junction Junction { get; }   // null for everything else
     public List<Wire> Wires { get; } = new();   // both the ones that bring power and the ones that take it away
 
     private readonly MachineNodes nodes;
@@ -72,6 +73,7 @@ public class Build
         nodes = new MachineNodes(definition);
         takenTemperatures = new float[definition.Nodes.Length];
         if (definition.Power.Role == PowerRole.Generator) generator = new Generator(definition.Power);
+        if (definition.IsJunction) Junction = new Junction(instanceID, definition, position, Rotation);
 
         // Machines with a single recipe don't need the player to choose
         SetRecipe(definition.Recipes.Length == 1 ? definition.Recipes[0] : null);

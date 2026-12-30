@@ -29,6 +29,7 @@ public class BuildRegistry : ScriptableObject
             if (!keys.Add(definition.Key))
                 throw new InvalidOperationException($"Duplicate build key: {definition.Key}");
             MachineNodes.CheckRecipes(definition);
+            if (definition.IsJunction) Junction.Check(definition);
         }
     }
 

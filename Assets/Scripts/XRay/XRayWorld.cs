@@ -122,7 +122,7 @@ public class XRayWorld
     // What the shader has to know about a pipe, as bits: the open sides, the sides things come in and go out,
     // its place along the arrows and whether it's for fluids
     private static int PackPipe(PipeCell cell) =>
-        (int)(cell.Pipe.Connections | cell.Ports) | (int)cell.MovesIn << 4 | (int)cell.MovesOut << 8 |
+        (int)cell.OpenSides | (int)cell.MovesIn << 4 | (int)cell.MovesOut << 8 |
         ((int)cell.Step & (ItemPlaces.Count - 1)) << 12 | (cell.Pipe.Kind == ResourceKind.Fluid ? 1 << 16 : 0);
 
     // One line for the whole wire, also where the model has several side by side

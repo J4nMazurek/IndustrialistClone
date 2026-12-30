@@ -7,6 +7,7 @@
     --orange: rgb(196, 86, 27);
     --green: rgb(0, 119, 74);
     --red: rgb(192, 29, 36);
+    --purple: rgb(110, 58, 143);
     --black: rgb(17, 17, 17);
     --white: rgb(255, 255, 255);
     --grey: rgb(226, 229, 230);
@@ -554,16 +555,19 @@
 #hud #factory-tab { background-color: var(--blue); }
 #hud #extractor-tab { background-color: var(--orange); }
 #hud #logistics-tab { background-color: var(--green); }
+#hud #pipes-tab { background-color: var(--purple); }
 
 #power-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/power.svg"); -unity-background-image-tint-color: rgb(17, 17, 17); }
 #factory-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/factory.svg"); }
 #extractor-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/extractor.svg"); }
 #logistics-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/logistics.svg"); }
+#pipes-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/pipe.svg"); }
 
 .category-power .board-head { background-color: var(--yellow); }
 .category-factory .board-head { background-color: var(--blue); }
 .category-extractor .board-head { background-color: var(--orange); }
 .category-logistics .board-head { background-color: var(--green); }
+.category-pipes .board-head { background-color: var(--purple); }
 
 #hud .category-power .board-title { color: var(--black); }
 #hud .category-power .close { color: var(--black); border-color: var(--black); }
@@ -621,6 +625,7 @@
 #hud .category-factory .tile.marked { background-color: var(--blue); }
 #hud .category-extractor .tile.marked { background-color: var(--orange); }
 #hud .category-logistics .tile.marked { background-color: var(--green); }
+#hud .category-pipes .tile.marked { background-color: var(--purple); }
 #hud .tile.marked > .tile-name { color: var(--white); }
 #hud .category-power .tile.marked > .tile-name { color: var(--black); }
 

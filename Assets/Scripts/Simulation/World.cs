@@ -18,6 +18,7 @@ public class World
     private readonly PipeNetworks networks;
     private readonly Electricity electricity;
     private int nextInstanceID = 1;   // 0 means empty
+    private int junctionCount;        // without any, pipes don't have to look for them
 
     public World()
     {
@@ -42,22 +43,48 @@ public class World
     public bool TryGetPipe(Vector2Int cell, out Pipe pipe) =>
         Pipes.TryGetValue(Cells[cell.x, cell.y], out pipe);
 
+    // The pipe that is reached by going into a cell in this direction. Also finds the ones inside a junction.
+    public bool TryGetPipe(Vector2Int cell, PipeSides direction, out Pipe pipe)
+    {
+        if (TryGetPipe(cell, out pipe)) return true;
+        return TryGetBuild(cell, out Build build) && build.Junction != null &&
+            build.Junction.TryGetPipe(cell, direction, out pipe);
+    }
+
     // ---- Buildings ----
 
+    // A junction also fits on top of pipes that go straight through it. WorldController takes those away first.
     public bool CanPlace(BuildDefinition definition, int rotation, Vector2Int position)
     {
+        Junction junction = null;
         Vector2Int size = definition.GetSize(rotation);
         for (int x = 0; x < size.x; x++)
             for (int y = 0; y < size.y; y++)
-                if (Cells[position.x + x, position.y + y] != 0) return false;
+            {
+                Vector2Int cell = position + new Vector2Int(x, y);
+                if (IsFree(cell)) continue;
+                if (!definition.IsJunction || !TryGetPipe(cell, out Pipe pipe)) return false;
+                junction ??= new Junction(0, definition, position, rotation);
+                if (!junction.CanReplace(this, pipe)) return false;
+            }
 
         return true;
     }
 
+    private bool IsFree(Vector2Int position, Vector2Int size)
+    {
+        for (int x = 0; x < size.x; x++)
+            for (int y = 0; y < size.y; y++)
+                if (!IsFree(position + new Vector2Int(x, y))) return false;
+
+        return true;
+    }
+
+    // Only on free ground
     public bool TryPlace(BuildDefinition definition, int rotation, Vector2Int position, out Build build)
     {
         build = null;
-        if (!CanPlace(definition, rotation, position)) return false;
+        if (!IsFree(position, definition.GetSize(rotation))) return false;
 
         build = new Build(nextInstanceID++, definition, position, rotation);
         Add(build);
@@ -68,7 +95,7 @@ public class World
     public bool Restore(Build build)
     {
         if (Builds.ContainsKey(build.InstanceID)) return false;
-        if (!CanPlace(build.Definition, build.Rotation, build.Position)) return false;
+        if (!IsFree(build.Position, build.Size)) return false;
 
         Add(build);
         electricity.MarkOutdated();   // it may still think that it gets power
@@ -78,6 +105,7 @@ public class World
     public bool RemoveBuild(int instanceID)
     {
         if (!Builds.Remove(instanceID, out Build build)) return false;
+        if (build.Junction != null) junctionCount--;
 
         while (build.Wires.Count > 0) RemoveWire(build.Wires[0].InstanceID);
         SetCells(build, 0);
@@ -88,6 +116,7 @@ public class World
     private void Add(Build build)
     {
         Builds.Add(build.InstanceID, build);
+        if (build.Junction != null) junctionCount++;
         SetCells(build, build.InstanceID);
         PipesChanged();
     }
@@ -148,6 +177,31 @@ public class World
         return true;
     }
 
+    // All of them, also the ones inside junctions
+    public IEnumerable<Pipe> GetAllPipes()
+    {
+        foreach (Pipe pipe in Pipes.Values) yield return pipe;
+        foreach (Build build in Builds.Values)
+        {
+            if (build.Junction == null) continue;
+            foreach (Pipe pipe in build.Junction.Pipes) yield return pipe;
+        }
+    }
+
+    public bool Contains(Pipe pipe) =>
+        pipe.IsInJunction ? Builds.ContainsKey(pipe.InstanceID) : Pipes.ContainsKey(pipe.InstanceID);
+
+    // The pipe that shares its contents with this one on that side, if there is one. Goes in and out of junctions.
+    public bool TryGetNext(Pipe pipe, PipeSides side, out Pipe next)
+    {
+        next = null;
+        bool isJoined = pipe.Connections.Has(side);
+        if (!isJoined && (junctionCount == 0 || pipe.IsInJunction)) return false;
+        if (!TryGetPipe(pipe.Position + side.Offset(), side, out next) || next.Kind != pipe.Kind) return false;
+        return isJoined || next.IsInJunction;   // whatever ends at a junction is joined to it
+    }
+
+    // Only between normal pipes, because the ones in a junction never change
     public bool TryGetJoined(Pipe pipe, PipeSides side, out Pipe next)
     {
         next = null;

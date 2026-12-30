@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 // Groups all pipes that are joined into networks, and does that again after something changed.
 // Belongs to a World.
@@ -6,6 +7,7 @@ public class PipeNetworks
 {
     private readonly World world;
     private readonly List<PipeNetwork> networks = new();
+    private readonly List<PortLink> links = new();   // ports that touch, without a pipe
     private bool isOutdated;
 
     // Only used while rebuilding
@@ -22,16 +24,22 @@ public class PipeNetworks
     {
         if (isOutdated) Rebuild();
         foreach (PipeNetwork network in networks) network.Tick(deltaTime);
+        foreach (PortLink link in links) link.Tick();
     }
 
     private void Rebuild()
     {
         isOutdated = false;
         networks.Clear();
+        links.Clear();
 
-        foreach (Pipe pipe in world.Pipes.Values)
+        foreach (Pipe pipe in world.GetAllPipes())
             if (grouped.Add(pipe)) networks.Add(CreateNetwork(pipe));
-        foreach (Build build in world.Builds.Values) AddPorts(build);
+        foreach (Build build in world.Builds.Values)
+        {
+            AddPorts(build);
+            AddLinks(build);
+        }
 
         grouped.Clear();
         oldNetworks.Clear();
@@ -56,7 +64,7 @@ public class PipeNetworks
             network.Add(pipe);
 
             foreach (PipeSides side in PipeSidesExtensions.Each)
-                if (world.TryGetJoined(pipe, side, out Pipe next) && next.Kind == pipe.Kind && grouped.Add(next))
+                if (world.TryGetNext(pipe, side, out Pipe next) && grouped.Add(next))
                     open.Add(next);
         }
 
@@ -68,7 +76,26 @@ public class PipeNetworks
     private void AddPorts(Build build)
     {
         for (int i = 0; i < build.Nodes.Length; i++)
-            if (world.TryGetPipe(build.GetPipeCell(i), out Pipe pipe) && pipe.Kind == build.Definition.Nodes[i].Kind)
-                pipe.Network.AddPort(build, i);
+        {
+            NodeDefinition node = build.Definition.Nodes[i];
+            if (node.Direction == NodeDirection.Through) continue;   // a junction is part of the network itself
+
+            Vector2Int cell = build.GetPipeCell(i);
+            PipeSides direction = build.GetNodeCell(i).Towards(cell);
+            if (world.TryGetPipe(cell, direction, out Pipe pipe) && pipe.Kind == node.Kind) pipe.Network.AddPort(build, i);
+        }
+    }
+
+    // Joins outputs to inputs that they touch. Only from the outputs, so every pair is found once.
+    private void AddLinks(Build build)
+    {
+        for (int i = 0; i < build.Nodes.Length; i++)
+        {
+            NodeDefinition node = build.Definition.Nodes[i];
+            if (node.Direction != NodeDirection.Output) continue;
+
+            if (world.TryGetTouchingPort(node, build.GetNodeCell(i), build.GetPipeCell(i), out Build other, out int input))
+                links.Add(new PortLink(build, i, other, input));
+        }
     }
 }

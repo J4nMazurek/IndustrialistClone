@@ -39,6 +39,7 @@ public class InspectView
         root.Add(Text(InspectTexts.GetState(build, weather, interactKey),
             InspectTexts.HasProblem(build) ? "inspect-state problem" : "inspect-state"));
         AddPower(build);
+        if (build.Junction != null) AddJunction(build.Junction);
         if (build.ActiveRecipe != null) AddRecipe(build, build.ActiveRecipe);
     }
 
@@ -80,6 +81,18 @@ public class InspectView
             AddContent(build.GetOutput(i), recipe.Outputs[i].Resource, build.GetOutputCapacity(i), "Out  ");
     }
 
+    // What is in each of the two lines. Its pipes share that, and a line can come through twice.
+    private void AddJunction(Junction junction)
+    {
+        PipeNetwork last = null;
+        foreach (Pipe pipe in junction.Pipes)
+        {
+            if (pipe.Network == null || pipe.Network == last) continue;
+            last = pipe.Network;
+            AddContents(last);
+        }
+    }
+
     private void AddPipe(Pipe pipe)
     {
         PipeNetwork network = pipe.Network;
@@ -87,6 +100,11 @@ public class InspectView
         if (network == null) return;
 
         root.Add(Text(InspectTexts.GetState(network), "inspect-state"));
+        AddContents(network);
+    }
+
+    private void AddContents(PipeNetwork network)
+    {
         foreach (NodeState content in network.Contents)
             AddContent(content, content.Resource, network.Capacity);
     }

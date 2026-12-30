@@ -20,19 +20,25 @@ public class PipeArrows
     public List<PipeCell> Cells { get; } = new();   // the oldest pipe first
     public List<Group> Groups { get; } = new();
 
-    private readonly Dictionary<int, PipeCell> cellsByID = new();
+    private readonly Dictionary<Pipe, PipeCell> cellsByPipe = new();
     private readonly List<PipeCell> members = new();   // of the current group
     private readonly List<PipeCell> counted = new();
     private readonly PipeOrder order = new();
 
     // The same pipes always give the same result, also when undo put them back in another order
     [NoAutoStaticsCleanup]
-    private static readonly Comparison<PipeCell> ByAge = (a, b) => a.Pipe.InstanceID.CompareTo(b.Pipe.InstanceID);
+    private static readonly Comparison<PipeCell> ByAge = (a, b) =>
+    {
+        // The pipes of a junction share its ID. The lower line first, so the upper one is drawn over it.
+        if (a.Pipe.InstanceID != b.Pipe.InstanceID) return a.Pipe.InstanceID.CompareTo(b.Pipe.InstanceID);
+        return a.Pipe.Level != b.Pipe.Level ? a.Pipe.Level.CompareTo(b.Pipe.Level) : ByPosition(a, b);
+    };
     [NoAutoStaticsCleanup]
     private static readonly Comparison<PipeCell> ByPosition = (a, b) =>
     {
         Vector2Int p = a.Pipe.Position, q = b.Pipe.Position;
-        return p.y != q.y ? p.y.CompareTo(q.y) : p.x.CompareTo(q.x);
+        if (p != q) return p.y != q.y ? p.y.CompareTo(q.y) : p.x.CompareTo(q.x);
+        return a.Pipe.Level.CompareTo(b.Pipe.Level);
     };
 
     // False if nothing about the pipes changed. Groups that are still the same keep their arrows,
@@ -57,12 +63,12 @@ public class PipeArrows
         for (int i = 0; i < Cells.Count; i++)
         {
             PipeCell cell = Cells[i];
-            if (world.Pipes.ContainsKey(cell.Pipe.InstanceID))
+            if (world.Contains(cell.Pipe))
             {
                 Cells[kept++] = cell;
                 continue;
             }
-            cellsByID.Remove(cell.Pipe.InstanceID);
+            cellsByPipe.Remove(cell.Pipe);
             for (int side = 0; side < 4; side++)
                 if (cell.Beside[side] != null) cell.Beside[side].Beside[(side + 2) % 4] = null;
         }
@@ -73,27 +79,46 @@ public class PipeArrows
 
     private bool AddNewCells(World world)
     {
-        if (Cells.Count == world.Pipes.Count) return false;   // the old ones are gone already
-        foreach (Pipe pipe in world.Pipes.Values)
+        int oldCount = Cells.Count;
+        foreach (Pipe pipe in world.GetAllPipes())
         {
-            if (cellsByID.ContainsKey(pipe.InstanceID)) continue;
+            if (cellsByPipe.ContainsKey(pipe)) continue;
             PipeCell cell = new(pipe);
-            cellsByID.Add(pipe.InstanceID, cell);
+            cellsByPipe.Add(pipe, cell);
             Cells.Add(cell);
             for (int i = 0; i < 4; i++)
             {
-                Vector2Int position = pipe.Position + PipeSidesExtensions.Each[i].Offset();
-                if (!TryGetCell(world, position, pipe.Kind, out PipeCell next)) continue;
+                PipeSides side = PipeSidesExtensions.Each[i];
+                if (pipe.IsInJunction && !pipe.Connections.Has(side))
+                {
+                    FindCrossing(world, cell, side);
+                    continue;
+                }
+                if (!TryGetCell(world, pipe.Position + side.Offset(), side, pipe.Kind, out PipeCell next)) continue;
                 cell.Beside[i] = next;
                 next.Beside[(i + 2) % 4] = cell;
             }
         }
+        if (Cells.Count == oldCount) return false;
         Cells.Sort(ByAge);
         return true;
     }
 
-    private bool TryGetCell(World world, Vector2Int position, ResourceKind kind, out PipeCell cell) =>
-        cellsByID.TryGetValue(world.Cells[position.x, position.y], out cell) && cell.Pipe.Kind == kind;
+    // The pipe in the same cell of a junction that runs to this side
+    private void FindCrossing(World world, PipeCell cell, PipeSides side)
+    {
+        if (!TryGetCell(world, cell.Pipe.Position, side, cell.Pipe.Kind, out PipeCell other)) return;
+        cell.Crossing = other;
+        other.Crossing = cell;
+    }
+
+    // The one that is reached by going into this position in that direction
+    private bool TryGetCell(World world, Vector2Int position, PipeSides direction, ResourceKind kind, out PipeCell cell)
+    {
+        cell = null;
+        return world.TryGetPipe(position, direction, out Pipe pipe) && pipe.Kind == kind &&
+            cellsByPipe.TryGetValue(pipe, out cell);
+    }
 
     private void FindPorts(World world)
     {
@@ -106,10 +131,12 @@ public class PipeArrows
             for (int i = 0; i < build.Nodes.Length; i++)
             {
                 NodeDefinition node = build.Definition.Nodes[i];
-                Vector2Int position = build.GetPipeCell(i);
-                if (!TryGetCell(world, position, node.Kind, out PipeCell cell)) continue;
+                if (node.Direction == NodeDirection.Through) continue;
 
+                Vector2Int position = build.GetPipeCell(i);
                 PipeSides side = position.Towards(build.GetNodeCell(i));
+                if (!TryGetCell(world, position, side.Opposite(), node.Kind, out PipeCell cell)) continue;
+
                 cell.Ports |= side;
                 if (node.Direction == NodeDirection.Output)
                 {
@@ -150,13 +177,19 @@ public class PipeArrows
     {
         int taken = 0;   // as bits. Neighbours that come later look at this one instead.
         foreach (PipeCell cell in members)
-            foreach (PipeCell beside in cell.Beside)
-                if (beside != null && beside.Group >= 0 && beside.Group != group)
-                    taken |= 1 << Groups[beside.Group].Tint;
+        {
+            foreach (PipeCell beside in cell.Beside) AddTaken(beside);
+            AddTaken(cell.Crossing);
+        }
 
         int tint = Groups[group].Oldest.InstanceID % Tints;
         for (int tries = 0; tries < Tints && (taken & (1 << tint)) != 0; tries++) tint = (tint + 1) % Tints;
         return tint;
+
+        void AddTaken(PipeCell other)
+        {
+            if (other != null && other.Group >= 0 && other.Group != group) taken |= 1 << Groups[other.Group].Tint;
+        }
     }
 
     private void FindWay()

@@ -35,9 +35,18 @@ public static class PipePlanner
         for (int i = 0; i < path.Count; i++)
         {
             if (!TryPlanCell(world, path[i], definition, plan, ref hasChanges)) return false;
-            if (i > 0 && !TryJoin(path[i - 1], path[i], plan, ref hasChanges)) return false;
+            if (i == 0 || IsThroughJunction(world, path[i - 1], path[i], definition.Kind)) continue;
+            if (!TryJoin(path[i - 1], path[i], plan, ref hasChanges)) return false;
         }
         return hasChanges;
+    }
+
+    // Then the line goes on at the other side, and the junction joins the two by itself
+    private static bool IsThroughJunction(World world, Vector2Int from, Vector2Int to, ResourceKind kind)
+    {
+        foreach (PipeSides side in PipeSidesExtensions.Each)
+            if (world.TryCrossJunction(from, side, kind, out Vector2Int exit) && exit == to) return true;
+        return false;
     }
 
     // False if something else is in the way

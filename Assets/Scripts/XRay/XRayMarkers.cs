@@ -27,10 +27,16 @@ public class XRayMarkers
         {
             Vector2Int nodeCell = GridMath.ToWorldCell(node.GetCell(definition.Size), definition.Size, rotation, position);
             Vector2Int pipeCell = GridMath.ToWorldCell(node.PipeCell, definition.Size, rotation, position);
-            bool isJoined = world.TryGetPipe(pipeCell, out Pipe pipe) && pipe.Kind == node.Kind;
+            bool isThrough = node.Direction == NodeDirection.Through;
+            if (isThrough && !isGuide) continue;   // a placed junction shows its pipes
 
             bool isInput = node.Direction == NodeDirection.Input;
-            Color32 color = isInput ? look.InputColor : look.OutputColor;
+            bool isTouching = world.TryGetTouchingPort(node, nodeCell, pipeCell, out _, out _);
+            if (isTouching && isInput && !isGuide) continue;   // the output it touches is drawn in the same spot
+
+            bool isJoined = isTouching ||
+                (world.TryGetPipe(pipeCell, nodeCell.Towards(pipeCell), out Pipe pipe) && pipe.Kind == node.Kind);
+            Color32 color = isThrough ? look.GetPipeColor(node.Kind, 0) : isInput ? look.InputColor : look.OutputColor;
 
             if (isGuide)   // the cell a pipe has to go
                 mesh.Add(new XRayShape

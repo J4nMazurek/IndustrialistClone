@@ -12,6 +12,7 @@ public class BuildRowPreview
     private Voltage voltage;
     private WireProblem problem;   // of the last wire that was tried
     private int blocked;
+    private bool slowsDown;        // a junction that is slower than the pipes it joins
 
     public void Show(BuildRow row, World world, PlacementPreview preview, XRayView xray)
     {
@@ -23,11 +24,14 @@ public class BuildRowPreview
         voltage = Voltage.Low;
         problem = WireProblem.None;
         blocked = 0;
+        slowsDown = false;
 
         foreach (Vector2Int origin in row.Origins)
         {
             bool fits = world.CanPlace(row.Definition, row.Rotation, origin);
             if (!fits) blocked++;
+            if (row.Definition.IsJunction)
+                slowsDown |= Build.NotInWorld(row.Definition, origin, row.Rotation).Junction.SlowsDown(world);
             ghosts.Add(Ghost.Of(row.Definition, row.Rotation, origin, fits));
             guides.Add(new BuildGuide(row.Definition, row.Rotation, origin));
         }
@@ -78,6 +82,13 @@ public class BuildRowPreview
         if (count > 1 || (row.Pull != Vector2Int.zero && hasEnds)) return DescribeRow(row);
 
         if (row.Source != null) return $"Hold and drag to run poles from the {row.Source.Definition.Title}";
+        if (row.Definition.IsJunction)
+        {
+            if (blocked > 0) return "It fits on free ground, or on a pipe that goes straight through it";
+            return slowsDown
+                ? "Click to place, but it slows down this line. Better use a higher tier"
+                : "Click to place, also on top of a pipe. R to rotate";
+        }
         if (blocked > 0) return "Something is in the way";
         if (row.IsChained && row.LastPlaced != null && row.CanChain)
             return problem == WireProblem.TooFar

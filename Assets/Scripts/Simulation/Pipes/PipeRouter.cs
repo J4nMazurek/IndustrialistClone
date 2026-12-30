@@ -18,7 +18,7 @@ public static class PipeRouter
 
         PipeSides leave = heading != PipeSides.None ? heading : world.GetStraightExit(start, definition.Kind);
         PipeSides arrive = world.GetStraightExit(end, definition.Kind).Opposite();
-        if (TryOneCorner(world, start, end, leave, arrive, flip, avoid, route)) return true;
+        if (TryOneCorner(world, start, end, definition.Kind, leave, arrive, flip, avoid, route)) return true;
 
         // Rather go around cells in front of a port, a pipe there would connect to it or block it
         PipeSearch search = new(world, start, end, leave, arrive, flip, avoid);
@@ -36,14 +36,14 @@ public static class PipeRouter
         return !avoidPorts || !world.IsInFrontOfPort(cell);
     }
 
-    // Most lines are a straight or a single corner, which needs no search
-    private static bool TryOneCorner(World world, Vector2Int start, Vector2Int end, PipeSides leave, PipeSides arrive,
-        bool flip, HashSet<Vector2Int> avoid, List<Vector2Int> route)
+    // Most lines are a straight or a single corner, which needs no search. Only these go through junctions.
+    private static bool TryOneCorner(World world, Vector2Int start, Vector2Int end, ResourceKind kind,
+        PipeSides leave, PipeSides arrive, bool flip, HashSet<Vector2Int> avoid, List<Vector2Int> route)
     {
         List<Vector2Int> alongX = new();   // first along X and then along Z
         List<Vector2Int> alongZ = new();
-        bool isXFree = TryWalk(world, start, new Vector2Int(end.x, start.y), end, avoid, alongX);
-        bool isZFree = TryWalk(world, start, new Vector2Int(start.x, end.y), end, avoid, alongZ);
+        bool isXFree = TryWalk(world, start, new Vector2Int(end.x, start.y), end, kind, avoid, alongX);
+        bool isZFree = TryWalk(world, start, new Vector2Int(start.x, end.y), end, kind, avoid, alongZ);
         if (!isXFree && !isZFree) return false;
 
         bool usesZ = isZFree;
@@ -60,21 +60,27 @@ public static class PipeRouter
 
     // Goes straight to the corner and from there straight to the end
     private static bool TryWalk(World world, Vector2Int start, Vector2Int corner, Vector2Int end,
-        HashSet<Vector2Int> avoid, List<Vector2Int> route)
+        ResourceKind kind, HashSet<Vector2Int> avoid, List<Vector2Int> route)
     {
         route.Add(start);
-        return TryWalkStraight(world, corner, end, avoid, route) && TryWalkStraight(world, end, end, avoid, route);
+        return TryWalkStraight(world, corner, end, kind, avoid, route) &&
+            TryWalkStraight(world, end, end, kind, avoid, route);
     }
 
-    private static bool TryWalkStraight(World world, Vector2Int target, Vector2Int end, HashSet<Vector2Int> avoid,
-        List<Vector2Int> route)
+    private static bool TryWalkStraight(World world, Vector2Int target, Vector2Int end, ResourceKind kind,
+        HashSet<Vector2Int> avoid, List<Vector2Int> route)
     {
         Vector2Int cell = route[route.Count - 1];
         Vector2Int step = new(Math.Sign(target.x - cell.x), Math.Sign(target.y - cell.y));
+        PipeSides direction = cell.Towards(cell + step);
         while (cell != target)
         {
-            cell += step;
-            if (cell != end && !IsOpen(world, cell, avoid, true, null)) return false;
+            bool hasCrossed = world.TryCrossJunction(cell, direction, kind, out cell);
+            if (Vector2.Dot(target - cell, step) < 0f) return false;   // the junction leads past the target
+
+            // The cells on both sides of a junction are in front of its ports, but there that is the point
+            bool isAtJunction = hasCrossed || world.TryCrossJunction(cell, direction, kind, out _);
+            if (cell != end && !IsOpen(world, cell, avoid, !isAtJunction, null)) return false;
             route.Add(cell);
         }
         return true;

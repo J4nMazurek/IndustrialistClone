@@ -1,8 +1,9 @@
 using System;
 using UnityEngine;
 
-// The numbers are saved in the definitions, so add new ones at the end
-public enum NodeDirection { Input, Output }
+// The numbers are saved in the definitions, so add new ones at the end.
+// Through is for junctions: things go in and come out on the other side.
+public enum NodeDirection { Input, Output, Through }
 
 // A port of a building
 [Serializable]

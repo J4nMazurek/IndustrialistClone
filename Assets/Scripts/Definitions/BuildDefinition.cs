@@ -4,8 +4,8 @@ using UnityEngine;
 
 // Where a building is listed in the build menu. The numbers are saved in the definitions,
 // so add new ones at the end.
-public enum BuildCategory { Power, Factory, Extractor, Logistics }
-public enum BuildSection { Tier1, Tier2, Storage, PowerLines, Depots }
+public enum BuildCategory { Power, Factory, Extractor, Logistics, Pipes }
+public enum BuildSection { Tier1, Tier2, Storage, PowerLines, Depots, Junctions }
 
 // Everything that is the same for every building of one kind.
 // What a single placed building is doing is in Build.
@@ -43,12 +43,21 @@ public class BuildDefinition : ScriptableObject
 
     [field: SerializeField] public PowerDefinition Power { get; private set; } = new();
 
+    [field: Header("Junction, empty for everything else")]
+    [field: Tooltip("The pipe that goes through from left to right.")]
+    [field: SerializeField] public PipeDefinition LowerPipe { get; private set; }
+
+    [field: Tooltip("The pipe that crosses it from front to back.")]
+    [field: SerializeField] public PipeDefinition UpperPipe { get; private set; }
+
     [field: Header("Look")]
     [field: Tooltip("Tools > Fill Build Menu fills them in from the model.")]
     [field: SerializeField] public BuildClips Clips { get; private set; } = new();
 
     [field: Tooltip("Smoke, steam, sparks and light while it works.")]
     [field: SerializeField] public BuildEffect[] Effects { get; private set; } = Array.Empty<BuildEffect>();
+
+    public bool IsJunction => LowerPipe != null && UpperPipe != null;
 
     public string Title => string.IsNullOrWhiteSpace(DisplayName) ? name : DisplayName;
 

@@ -37,7 +37,7 @@ public static class PipeHints
 
         bool isOtherKind = world.TryGetPipe(cell, out Pipe pipe) &&
             draft.GetFixedKind() is ResourceKind kind && kind != pipe.Kind;
-        if (isOtherKind) return "Item pipes and fluid pipes can't be joined";
+        if (isOtherKind) return "Item pipes and fluid pipes can't be joined, but a junction lets them cross";
         return world.TryGetBuild(cell, out Build build)
             ? $"The {build.Definition.Title} has no free port that fits"
             : "There is no way to get there";

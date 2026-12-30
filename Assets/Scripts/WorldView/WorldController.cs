@@ -46,13 +46,32 @@ public class WorldController : MonoBehaviour
 
     public bool TryPlace(BuildDefinition definition, int rotation, Vector2Int position, out Build build)
     {
+        build = null;
+        if (!World.CanPlace(definition, rotation, position)) return false;
+
+        List<Pipe> replaced = RemovePipesUnder(definition, rotation, position);
         if (!World.TryPlace(definition, rotation, position, out build)) return false;
+        build.Junction?.TakeOver(replaced);
 
         Build placed = build;   // lambdas can't capture an out parameter
         Show(placed);
         models.RefreshPipes();
         Remember(HistoryThing.Build, 1, 0, () => RemoveWithoutUndo(placed), () => RestoreWithoutUndo(placed));
         return true;
+    }
+
+    // Only a junction can be placed on top of pipes
+    private List<Pipe> RemovePipesUnder(BuildDefinition definition, int rotation, Vector2Int position)
+    {
+        List<Pipe> removed = new();
+        if (!definition.IsJunction) return removed;
+
+        Vector2Int size = definition.GetSize(rotation);
+        for (int x = 0; x < size.x; x++)
+            for (int y = 0; y < size.y; y++)
+                if (World.TryGetPipe(position + new Vector2Int(x, y), out Pipe pipe)) removed.Add(pipe);
+        foreach (Pipe pipe in removed) RemovePipe(pipe);
+        return removed;
     }
 
     // Removes a building with its wires, a pipe or a wire

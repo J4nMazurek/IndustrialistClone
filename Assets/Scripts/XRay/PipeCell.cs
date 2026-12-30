@@ -8,11 +8,17 @@ public class PipeCell
     public readonly PipeCell[] Beside = new PipeCell[4];
     public readonly PipeCell[] Joined = new PipeCell[4];   // only the ones it is joined to
 
+    public PipeCell Crossing;   // the pipe above or below it in a junction, null = none
+
     // Machine ports
     public PipeSides Ports;
     public PipeSides Outputs;   // the ones of those that are a machine's output
     public bool HasOutput;
     public bool HasInput;
+
+    // Everywhere it should be drawn up to the edge of the cell
+    public PipeSides OpenSides => joinedSides | Pipe.Connections | Ports;
+    private PipeSides joinedSides;
 
     public bool HasChanged { get; private set; }   // since the last UpdateJoints
     private int lastState = -1;
@@ -46,13 +52,14 @@ public class PipeCell
         {
             PipeSides side = PipeSidesExtensions.Each[i];
             PipeCell next = Beside[i];
-            // Both of them know that they are joined. If one ever doesn't, it still counts from both sides.
+            // Normal pipes both know that they are joined. With a junction only the pipe inside it does.
             bool isJoined = next != null &&
                 (Pipe.Connections.Has(side) || next.Pipe.Connections.Has(PipeSidesExtensions.Each[(i + 2) % 4]));
             Joined[i] = isJoined ? next : null;
             if (isJoined) joined |= side;
         }
 
+        joinedSides = joined;
         int state = (int)joined | (int)Pipe.Connections << 4 | (int)Ports << 8 | (int)Outputs << 12 |
             (HasOutput ? 1 << 16 : 0) | (HasInput ? 1 << 17 : 0);
         HasChanged = state != lastState;

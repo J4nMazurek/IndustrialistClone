@@ -88,7 +88,12 @@ public class PipeDraft
 
     private bool TryStepTo(Vector2Int target)
     {
-        Vector2Int next = End + GetStep(target - End);
+        Vector2Int step = GetStep(target - End);
+        PipeSides direction = End.Towards(End + step);
+        bool hasCrossed = World.TryCrossJunction(End, direction, GetKindTo(target), out Vector2Int next);
+        // The other side of a junction can be further than the cursor, and then the line would go back and forth
+        if (hasCrossed && Vector2.Dot(target - next, step) < 0f) return TryGoAround(target);
+
         int visited = path.LastIndexOf(next);
         bool closesLoop = visited == 0 && path.Count > 3 && End != path[1];
 

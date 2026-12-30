@@ -42,7 +42,9 @@ public static class PipeCellFinder
             if (!isDrawing)
             {
                 if (isTaken) score += TakenPenalty;
-                if (node.Direction == NodeDirection.Output ? isFromOutput : isFromInput) score += SameDirectionPenalty;
+                bool isSameDirection = (node.Direction == NodeDirection.Output && isFromOutput) ||
+                    (node.Direction == NodeDirection.Input && isFromInput);
+                if (isSameDirection) score += SameDirectionPenalty;
             }
             if (score >= bestScore) continue;
 

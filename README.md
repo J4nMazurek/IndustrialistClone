@@ -50,6 +50,8 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 3. In `Assets/Prefabs/Definitions/Buildings`, choose **Create > Definitions > Build**. Fill in a unique key, the prefab, the size in cells, the ports (*Nodes*), the recipes, the power and the place in the menu. Copying a building that looks like it (Ctrl+D) is quicker, but change the key.
 4. Run **Tools > Fill Build Menu**. It adds the building to the menu and links its icon, wire points and animations.
 
+**A junction:** a building with a *Lower Pipe* and an *Upper Pipe*. It has to be square with a cell in the middle, and its four ports are *Through*. The rest works by itself.
+
 **A recipe:** choose **Create > Definitions > Recipe** in `Recipes`, and add it to *Recipes* on the building. Inputs and outputs go to the ports of the building in the same order.
 
 **A resource:** choose **Create > Definitions > Resource** in `Resources`. Give it a *Pipe Color* that is clearly different from the others.
@@ -72,7 +74,8 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | port | A node for pipes |
 | wire point | A place for the end of a wire |
 | cell | One square metre of the grid |
-| network | Pipes that are joined. Wires have no network, power just follows their arrows. |
+| junction | A building where two lines of pipe cross without joining |
+| network | Pipes that are joined, also through junctions. Wires have no network, power just follows their arrows. |
 
 ## The scripts
 

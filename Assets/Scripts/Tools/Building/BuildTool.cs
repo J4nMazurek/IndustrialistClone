@@ -88,8 +88,21 @@ public class BuildTool : ConstructionTool
     {
         if (Pointer.IsOverHUD || !Pointer.TryGetGroundPoint(out Vector3 point)) return false;
         row.Start = FindOrigin(point);
+        if (Building.IsJunction) TurnToFit(point);
         FindSource(GridMath.GetCell(point));
         return true;
+    }
+
+    // On a pipe an item and fluid junction only fits one way
+    private void TurnToFit(Vector3 cursor)
+    {
+        if (World.CanPlace(Building, row.Rotation, row.Start)) return;
+
+        int rotation = row.Rotation;
+        row.Rotation = (rotation + 1) % 4;
+        Vector2Int turned = FindOrigin(cursor);
+        if (World.CanPlace(Building, row.Rotation, turned)) row.Start = turned;
+        else row.Rotation = rotation;
     }
 
     // Bottom-left cell of the building under the cursor. Slides to the closest free spot that still covers

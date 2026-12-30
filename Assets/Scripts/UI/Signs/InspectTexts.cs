@@ -10,6 +10,8 @@ public static class InspectTexts
 
     public static string GetState(Build build, Weather weather, string interactKey)
     {
+        if (build.Junction != null) return "Two pipes cross here without joining";
+
         PowerDefinition power = build.Definition.Power;
         bool onlyDoesPower = power.Role is not (PowerRole.None or PowerRole.Consumer) && build.ActiveRecipe == null;
         if (!onlyDoesPower) return GetMachineState(build);

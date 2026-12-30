@@ -8,7 +8,7 @@ public class AllPipeContents
 
     private readonly PipeContentsSettings settings;
     private readonly PipeArrows pipes;
-    private readonly Dictionary<int, (PipeContents contents, float step)> lastByPipe = new();
+    private readonly Dictionary<Pipe, (PipeContents contents, float step)> lastByPipe = new();
     private readonly HashSet<PipeContents> taken = new();
     private readonly List<(PipeContents contents, float cells)> shifts = new();
 
@@ -28,7 +28,7 @@ public class AllPipeContents
         shifts.Clear();
         foreach (PipeCell cell in pipes.Cells)
         {
-            if (All[cell.Group] != null || !lastByPipe.TryGetValue(cell.Pipe.InstanceID, out var last)) continue;
+            if (All[cell.Group] != null || !lastByPipe.TryGetValue(cell.Pipe, out var last)) continue;
             PipeContents contents = taken.Add(last.contents) ? last.contents : new PipeContents(last.contents);
             All[cell.Group] = contents;
             shifts.Add((contents, cell.Step - last.step));
@@ -40,7 +40,7 @@ public class AllPipeContents
         foreach (PipeCell cell in pipes.Cells)
         {
             All[cell.Group] ??= new PipeContents(cell.Pipe.Kind, settings);
-            lastByPipe.Add(cell.Pipe.InstanceID, (All[cell.Group], cell.Step));
+            lastByPipe.Add(cell.Pipe, (All[cell.Group], cell.Step));
         }
     }
 
