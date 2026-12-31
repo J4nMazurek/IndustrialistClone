@@ -92,6 +92,24 @@ public static class PipeSurroundings
         return sides;
     }
 
+    // The model for a pipe in this cell. A fixture looks like another pipe to it, so the line goes on without a plate.
+    // The plan is for pipes that aren't placed yet, and so are the extra ports.
+    public static PipePiece GetPiece(this World world, Vector2Int cell, PipeDefinition definition, PipeSides connections,
+        Dictionary<Vector2Int, PlannedPipe> plan = null, PipeSides extraPorts = PipeSides.None)
+    {
+        PipeSides fixtures = PipeSides.None;
+        PipeSides thinner = world.GetThinnerSides(cell, definition, connections, plan);
+        foreach (PipeSides side in PipeSidesExtensions.Each)
+        {
+            if (!world.TryGetBuild(cell + side.Offset(), out Build build) || build.Fixture == null) continue;
+            if (!world.TryGetPipe(build.Position, side, out Pipe end) || end.Kind != definition.Kind) continue;
+            fixtures |= side;
+            if (end.Definition.Tier > definition.Tier) thinner |= side;
+        }
+        PipeSides ports = extraPorts | (world.GetPortSides(cell, definition.Kind) & ~fixtures);
+        return definition.GetPiece(connections | fixtures, ports, thinner);
+    }
+
     // The pipe that is or is going to be in a cell, or null
     private static PipeDefinition GetDefinition(World world, Vector2Int cell, Dictionary<Vector2Int, PlannedPipe> plan)
     {
@@ -107,7 +125,19 @@ public static class PipeSurroundings
         if (world.GetPortSides(cell, preferred) != PipeSides.None) return preferred;
 
         ResourceKind other = preferred == ResourceKind.Item ? ResourceKind.Fluid : ResourceKind.Item;
-        return world.GetPortSides(cell, other) != PipeSides.None ? other : null;
+        return world.HasFixedPort(cell, other, preferred) ? other : null;
+    }
+
+    // Ports of this kind, but not of loose fixtures that can change to the preferred one
+    private static bool HasFixedPort(this World world, Vector2Int cell, ResourceKind kind, ResourceKind preferred)
+    {
+        foreach (PipeSides side in PipeSidesExtensions.Each)
+        {
+            if (!world.TryGetPort(cell, side, out _, kind)) continue;
+            world.TryGetBuild(cell + side.Offset(), out Build build);
+            if (build.Fixture == null || !FixtureVersions.CanBecome(world, build, preferred)) return true;
+        }
+        return false;
     }
 
     // The direction that carries on straight from the only thing connected here, or None

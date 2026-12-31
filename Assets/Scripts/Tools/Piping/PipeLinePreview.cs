@@ -46,8 +46,7 @@ public class PipeLinePreview
         }
         if (definition == null) return false;   // there is no pipe of this kind and tier
 
-        piece = definition.GetPiece(connections, world.GetPortSides(cell, definition.Kind),
-            world.GetThinnerSides(cell, definition, connections, plan));
+        piece = world.GetPiece(cell, definition, connections, plan);
         return true;
     }
 }

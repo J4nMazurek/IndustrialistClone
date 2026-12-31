@@ -22,6 +22,7 @@ public class FixtureAnimator : BuildAnimator
         needle = Find(parts, "Needle");
         flap = Find(parts, "Flap");
         spinner = Find(parts, "Spinner");
+        if (handle != null) Turn(handle, GetHandleTurn(build.Fixture));   // it may be placed shut
     }
 
     private static Part Find(Transform[] parts, string name)

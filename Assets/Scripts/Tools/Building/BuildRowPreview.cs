@@ -29,12 +29,14 @@ public class BuildRowPreview
 
         foreach (Vector2Int origin in row.Origins)
         {
-            bool fits = world.CanPlace(row.Definition, row.Rotation, origin);
+            BuildDefinition definition = row.GetDefinition(origin);
+            bool fits = world.CanPlace(definition, row.Rotation, origin);
             if (!fits) blocked++;
-            if (row.Definition.HasInnerPipes)
-                slowsDown |= Build.NotInWorld(row.Definition, origin, row.Rotation).InnerPipes.SlowsDown(world);
-            ghosts.Add(Ghost.Of(row.Definition, row.Rotation, origin, fits));
-            guides.Add(new BuildGuide(row.Definition, row.Rotation, origin));
+            if (definition.HasInnerPipes)
+                slowsDown |= Build.NotInWorld(definition, origin, row.Rotation).InnerPipes.SlowsDown(world);
+            ghosts.Add(Ghost.Of(definition, row.Rotation, origin, fits)
+                .WithCaps(world, definition, row.Rotation, origin, row.Fixtures));
+            guides.Add(new BuildGuide(definition, row.Rotation, origin));
         }
         Build last = row.CanChain ? AddWires(row, world) : null;
 
@@ -89,7 +91,7 @@ public class BuildRowPreview
         if (count > 1 || (row.Pull != Vector2Int.zero && hasEnds)) return DescribeRow(row);
 
         if (row.Source != null) return $"Hold and drag to run poles from the {row.Source.Definition.Title}";
-        if (row.Definition.IsFixture) return FixtureTexts.GetHint(row.Definition, blocked > 0, slowsDown);
+        if (row.Definition.IsFixture) return FixtureTexts.GetHint(row.GetDefinition(row.Origins[0]), blocked > 0, slowsDown);
         if (row.Definition.IsJunction)
         {
             if (blocked > 0) return "It fits on free ground, or on a pipe that goes straight through it";

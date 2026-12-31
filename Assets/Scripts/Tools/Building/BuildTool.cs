@@ -221,7 +221,7 @@ public class BuildTool : ConstructionTool
         bool hasPlaced = false;
         foreach (Vector2Int origin in row.Origins)
         {
-            if (!WorldController.TryPlace(row.Definition, row.Rotation, origin, out Build placed)) continue;
+            if (!WorldController.TryPlace(row.GetDefinition(origin), row.Rotation, origin, out Build placed)) continue;
             hasPlaced = true;
             if (previous != null) Connect(previous, placed);
             previous = row.IsWiredTogether ? placed : null;
