@@ -63,6 +63,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 **A building**
 
 1. Put the prefab in `Assets/Prefabs/Build Prefabs`, with an empty object named `Node_Power_01`, `Node_Power_02`... at every place a wire can go. One is enough, unless it is a pole with several colours.
+   For a model from the modelling script, **Tools > Import Machines** makes the prefab and the icon. It also sets the size and the ports of a definition with the same name.
 2. Put its icon in `Assets/Textures/Build Icons`, with the same name as the definition you are going to make.
 3. In `Assets/Prefabs/Definitions/Buildings`, choose **Create > Definitions > Build**. Fill in a unique key, the prefab, the size in cells, the ports (*Nodes*), the recipes, the power and the place in the menu. Copying a building that looks like it (Ctrl+D) is quicker, but change the key.
 4. Run **Tools > Fill Build Menu**. It adds the building to the menu and links its icon, wire points and animations.
@@ -158,6 +159,6 @@ Every script starts with what it does and, if it's in the scene, on which object
 | `UI` | The HUD, the build menu, the recipe book and the panel to pick something. Start with `GameHUD.cs`. |
 | `Player` | Walking around and both cameras |
 
-`Assets/Editor` only has the **Fill Build Menu** tool.
+`Assets/Editor` has the tools **Fill Build Menu** and **Import Machines**. Machines from the import share the materials in `Assets/Prefabs/Models/Materials`, so a colour or how shiny it is changes on all of them at once. The pipe fixtures and the coloured caps of the poles all have one material, `Assets/Prefabs/Models/Fixtures/FixtureMat`, so that each part is drawn at once. Their colours are the pixels of `FixtureColors.png` next to it (alpha is half of the smoothness), and the textures are those of the shared materials.
 
 How it fits together: the player uses a tool, the tool asks `WorldController`, and that changes the `World`. Ten times a second the `World` moves on. Everything you see only looks at the `World` and never changes it. In operate mode `ControlHand` works the controls on a `ControlBoard` directly, which can't be undone.

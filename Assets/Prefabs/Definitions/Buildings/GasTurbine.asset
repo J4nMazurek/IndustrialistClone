@@ -15,7 +15,7 @@ MonoBehaviour:
   <Key>k__BackingField: gasturbine
   <DisplayName>k__BackingField: Gas Turbine
   <Prefab>k__BackingField: {fileID: 1564305455305788177, guid: 8477c935c74fefb46b88343b0bb754c2, type: 3}
-  <Size>k__BackingField: {x: 13, y: 6}
+  <Size>k__BackingField: {x: 18, y: 8}
   <Category>k__BackingField: 0
   <Section>k__BackingField: 1
   <MenuOrder>k__BackingField: 9
@@ -24,7 +24,7 @@ MonoBehaviour:
   - Direction: 0
     Kind: 1
     Capacity: 80
-    PipeCell: {x: 13, y: 4}
+    PipeCell: {x: 18, y: 6}
   Recipes:
   - {fileID: 11400000, guid: bd8b47be2c2a69b4798872d18337644f, type: 2}
   <Power>k__BackingField:
@@ -34,9 +34,14 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: -1.2, y: 2.7099996, z: 2.3499994}
+    - Position: {x: 6.12, y: 5.629999, z: -0.059999697}
       Voltage: 0
       Node: 0
+  <Task>k__BackingField: {fileID: 0}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
   <Clips>k__BackingField:
     Cycle: {fileID: 0}
     Start: {fileID: -584978614021267584, guid: 0ff43e1cca99bf143b729ea00fe8bc82, type: 3}
@@ -44,6 +49,16 @@ MonoBehaviour:
     Stop: {fileID: -5638654596430978299, guid: 0ff43e1cca99bf143b729ea00fe8bc82, type: 3}
     Level: {fileID: 0}
     Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
   <Effects>k__BackingField:
   - Kind: 0
     Point: FX_Smoke_01
