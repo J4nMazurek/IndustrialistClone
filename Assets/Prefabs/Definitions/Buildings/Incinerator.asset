@@ -23,18 +23,23 @@ MonoBehaviour:
   Nodes:
   - Direction: 0
     Kind: 0
-    Capacity: 50
+    Capacity: 100
     PipeCell: {x: 4, y: 1}
   Recipes: []
   <Power>k__BackingField:
-    Role: 0
-    Kilowatts: 0
+    Role: 1
+    Kilowatts: 20
     Source: 0
     Stores: 0
     OwnReach: 0
     Points:
     - Position: {x: 1.45, y: 2.3099995, z: 1.5999999}
       Voltage: 0
+  <Task>k__BackingField: {fileID: 11400000, guid: 598f09ce121edcc4abdc7925547e2440, type: 2}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
   <Clips>k__BackingField:
     Cycle: {fileID: -6476391664457637279, guid: c53eaf89d8dbcd74eb770695b13271ea, type: 3}
     Start: {fileID: 0}
@@ -42,6 +47,16 @@ MonoBehaviour:
     Stop: {fileID: 0}
     Level: {fileID: 0}
     Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
   <Effects>k__BackingField:
   - Kind: 0
     Point: FX_Smoke_01

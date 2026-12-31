@@ -23,11 +23,11 @@ MonoBehaviour:
   Nodes:
   - Direction: 0
     Kind: 1
-    Capacity: 2000
+    Capacity: 6000
     PipeCell: {x: 4, y: 1}
   - Direction: 1
     Kind: 1
-    Capacity: 2000
+    Capacity: 6000
     PipeCell: {x: -1, y: 2}
   Recipes: []
   <Power>k__BackingField:
@@ -37,6 +37,11 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points: []
+  <Task>k__BackingField: {fileID: 11400000, guid: 2d1bc1950f1c19e438cedef5a7556159, type: 2}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
   <Clips>k__BackingField:
     Cycle: {fileID: 0}
     Start: {fileID: 0}
@@ -44,3 +49,14 @@ MonoBehaviour:
     Stop: {fileID: 0}
     Level: {fileID: -9079711772009977610, guid: 3790c8c4a97048e479e59cca6549fb99, type: 3}
     Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField: []

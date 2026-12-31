@@ -23,11 +23,40 @@ MonoBehaviour:
   Nodes: []
   Recipes: []
   <Power>k__BackingField:
-    Role: 0
-    Kilowatts: 0
+    Role: 1
+    Kilowatts: 15
     Source: 0
     Stores: 0
     OwnReach: 0
     Points:
     - Position: {x: 0.28, y: 2.0599997, z: -0.5799998}
       Voltage: 0
+  <Task>k__BackingField: {fileID: 11400000, guid: 37d4aa866f4cffc4796c3a2526fb59fa, type: 2}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 4702158501215281385, guid: bc06d35ddd0e44e49b4f3ba039e0dda7, type: 3}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 6
+    Point: FX_Light_Flood_02
+    Size: 45
+    Color: {r: 1, g: 0.95, b: 0.86, a: 1}
+    From: 0
+    To: 1
