@@ -35,6 +35,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | The x-ray view: darkness, colours, sizes, pulses, items in the pipes | **Construction tools > X-ray view**. The legend has its own copy of the colours in `GameHUD.uss`. |
 | How long notices and the money of a delivery stay, how many recipes can be pinned, the steps of the clock | **UI** |
 | The FPS limits in the pause menu, and which settings a new player starts with | **UI** (*Settings*) |
+| How often the game saves by itself, and how many of those it keeps | **Saves** |
 | Colours of the sky, shade and fog, and what clouds do to them | **Sky and weather > Daylight** (the noon sky is `SkyMat`) |
 | The sun and the moon | **Sky and weather > Directional Light** |
 | How long a flow meter averages, and the temperatures of a heat gate | **World > Game rules > Pipes** |
@@ -124,6 +125,10 @@ What stands before the first `#` is on the front page. A page has no scroll bar,
 
 **A building that does something else than a recipe:** make a script that derives from `BuildTask` and one from `BuildTaskDefinition` in `Simulation/Tasks` (`FloodlightTask` is the shortest example), create its asset in `Tasks` and drag it to *Task* on the building. Its sentences go in `TaskTexts.cs`. If the player has to pick a resource for it, tick *Has Choice* and write a *Choice Hint*: the panel, copying and undo work by themselves, and the task reads `Build.Choice`. What only this building has to read or set goes on its control board in `AddTo`, also without a part on the model. If things can go wrong with it, give it `Alarms` and `Damage` (`ReactorAlarms.cs` is an example).
 
+**Saves:** a new building or task is saved without any code. Never change a *Key* of something that exists, because saves use it to find it again. Saved factories are in `%USERPROFILE%\AppData\LocalLow\DefaultCompany\IndustrialistClone\Saves`.
+
+**A building with several rooms** can get a *Room Views* component next to *Model Parts* on its prefab. Then only what is in sight from where the player stands is drawn, and lamps that reach nothing in sight are off. **Tools > Find Room Views** fills it in and takes about two minutes for the reactor. Run it again after its model, doors or lamps changed, or parts can be missing.
+
 **A recipe:** choose **Create > Definitions > Recipe** in `Recipes`, and add it to *Recipes* on the building. Inputs and outputs go to the ports of the building in the same order.
 
 **A resource:** choose **Create > Definitions > Resource** in `Resources`. Give it a *Pipe Color* that is clearly different from the others, and a *Price* a bit above that of what it's made from.
@@ -166,6 +171,7 @@ Every script starts with what it does and, if it's in the scene, on which object
 |---|---|
 | `Definitions` | What a building, recipe, resource or pipe is. The assets are made from these. |
 | `Simulation` | The rules, without anything to look at: machines, tasks, the reactor, pipes, power, weather, money. Start with `World.cs`. |
+| `Saving` | Saving and loading. Start with `SaveGames.cs`, and `SavedState.cs` has the rules of what is saved. |
 | `WorldView` | Shows the factory: models, animations, wires, undo. Start with `WorldController.cs`. |
 | `Operating` | Operate mode: buttons, levers, screens, doors and rooms. Start with `MachineOperating.cs`. |
 | `Tools` | Building, wiring, piping, deleting and copying. Start with `ConstructionTools.cs`. |

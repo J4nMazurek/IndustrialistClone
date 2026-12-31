@@ -40,13 +40,16 @@ public class OperatedModel
     public Build Build { get; }
     public Transform Model { get; }
     public ModelParts Parts { get; }
+    public RoomViews Views { get; }   // or null
     public IReadOnlyList<ControlPart> Controls => controls;
+    public bool AreDoorsShut => doors.TrueForAll(door => door.Shown == 0f);
 
     public OperatedModel(Build build, ModelParts parts)
     {
         Build = build;
         Parts = parts;
         Model = parts.transform;
+        if (parts.TryGetComponent(out RoomViews views)) Views = views;
         PutButtonsOnSticks();
         foreach (ModelPart part in parts.Parts)
             if (part.Part != null) Add(part);

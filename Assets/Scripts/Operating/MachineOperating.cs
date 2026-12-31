@@ -56,10 +56,20 @@ public class MachineOperating : MonoBehaviour
         foreach (OperatedModel machine in machines.Values)
         {
             if (machine == Seated || machine.Parts.IsInside(eye)) Inside = machine;
-            if (CameraController.IsTopDown || GetDistance(machine, eye) > settings.Distance) continue;
-            near.Add(machine);
-            machine.Update(settings, eye, Time.deltaTime);
+            bool isNear = !CameraController.IsTopDown && GetDistance(machine, eye) <= settings.Distance;
+            if (isNear)
+            {
+                near.Add(machine);
+                machine.Update(settings, eye, Time.deltaTime);
+            }
+            if (machine.Views != null) ShowViews(machine, eye, isNear);
         }
+    }
+
+    private void ShowViews(OperatedModel machine, Vector3 eye, bool isNear)
+    {
+        if (isNear && machine != Seated) machine.Views.ShowFrom(eye, machine.AreDoorsShut);
+        else machine.Views.ShowAll();
     }
 
     // To the edge of its cells

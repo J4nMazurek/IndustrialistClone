@@ -103,13 +103,22 @@ public class ModelParts : MonoBehaviour
     private Vector3 ToRooms(Vector3 point) => Quaternion.Euler(0f, -RoomTurn, 0f) * transform.InverseTransformPoint(point);
 
     // The smallest room around it, or -1
-    private int FindRoom(Vector3 point)
+    public int FindRoom(Vector3 point)
     {
         point = ToRooms(point);
         int found = -1;
         for (int i = 0; i < Rooms.Length; i++)
             if (IsIn(i, point) && (found < 0 || GetVolume(Rooms[i]) < GetVolume(Rooms[found]))) found = i;
         return found;
+    }
+
+    // Which block of a room it's in, with the room cut into that many along x and z
+    public Vector2Int FindBlock(int room, Vector2Int blocks, Vector3 point)
+    {
+        Vector3 place = ToRooms(point) - Rooms[room].min;
+        return new Vector2Int(
+            Mathf.Clamp(Mathf.FloorToInt(place.x / Rooms[room].size.x * blocks.x), 0, blocks.x - 1),
+            Mathf.Clamp(Mathf.FloorToInt(place.z / Rooms[room].size.z * blocks.y), 0, blocks.y - 1));
     }
 
     private bool IsIn(int room, Vector3 point)

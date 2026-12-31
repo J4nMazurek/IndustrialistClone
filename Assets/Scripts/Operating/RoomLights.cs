@@ -91,7 +91,8 @@ public class RoomLights : MonoBehaviour
         {
             bool isNear = !CameraController.IsTopDown &&
                 MachineOperating.GetDistance(lamp.Machine, view.transform.position) < distance;
-            Show(lamp, isNear ? lamp.GetStrength() : 0f, pulse);
+            bool isNeeded = isNear && (lamp.Machine.Views == null || lamp.Machine.Views.IsLampNeeded(lamp.Point));
+            Show(lamp, isNeeded ? lamp.GetStrength() : 0f, pulse);
         }
     }
 
