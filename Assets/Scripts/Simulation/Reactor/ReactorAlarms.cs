@@ -16,18 +16,21 @@ public class ReactorAlarms
 
         public bool IsOn { get; set; }
         public float LastOn { get; set; } = float.NegativeInfinity;   // in Reactor.Time
-        public bool IsNew { get; set; }   // flashes until somebody presses Silence
+        public float NewFor { get; set; }   // seconds it still blinks, unless somebody presses Silence
+        public bool IsNew => NewFor > 0f;
     }
 
     private const float QuietTime = 30f;   // seconds. One that comes back sooner isn't news.
 
     private readonly Reactor reactor;
+    private readonly float alarmTime;
 
     public List<Tile> Tiles { get; } = new();
     public bool IsLoud { get; private set; }   // something new and dangerous
 
     public ReactorAlarms(Reactor reactor, ReactorSafetySettings limits)
     {
+        alarmTime = limits.AlarmTime;
         this.reactor = reactor;
         ReactorCore core = reactor.Core;
         ReactorWater water = reactor.Water;
@@ -48,7 +51,7 @@ public class ReactorAlarms
             () => core.Power > 0.25f && reactor.Flow < limits.LeastFlow);
         Add("PUMP FAULT", "A pump has trouble", () => Array.Exists(reactor.Pumps, pump => !pump.IsHealthy || pump.Heat > 0.6f));
         Add("NO COOLANT", "No fresh coolant takes the heat away", () => reactor.IsHeatStuck);
-        Add("RODS UNEVEN", "Rod groups are too far apart", () => MakesPower() && reactor.Rods.HotSpot > 1f);
+        Add("RODS UNEVEN", "Rod banks are too far apart", () => MakesPower() && reactor.Rods.HotSpot > 1f);
         Add("XENON HIGH", "Xenon slows the reactor down", () => core.Xenon > limits.HighXenon);
         Add("FUEL LOW", "Fuel is running out", () => core.Power > 0.02f && fuel.Filled < limits.LowFuel);
         Add("NO POWER", "The building has no power", () => !reactor.HasPower, () => !reactor.HasPower);
@@ -59,7 +62,7 @@ public class ReactorAlarms
     private void Add(string name, string text, Func<bool> isWrong, Func<bool> mustStop = null) =>
         Tiles.Add(new Tile { Name = name, Text = text, Level = ReactorAlertLevel.Warning, IsWrong = isWrong, MustStop = mustStop });
 
-    public void Tick()
+    public void Tick(float deltaTime)
     {
         foreach (Tile tile in Tiles)
         {
@@ -68,11 +71,11 @@ public class ReactorAlarms
             if (isWrong) tile.LastOn = reactor.Time;
             if (isWrong && !tile.IsOn && !isRepeated)
             {
-                tile.IsNew = true;
+                tile.NewFor = alarmTime;
                 IsLoud = true;
                 reactor.Note(tile.Text, tile.Level);
             }
-            if (!isWrong) tile.IsNew = false;
+            else tile.NewFor = isWrong ? tile.NewFor - deltaTime : 0f;
             tile.IsOn = isWrong;
         }
         if (IsLoud && !Tiles.Exists(tile => tile.IsNew)) IsLoud = false;
@@ -88,7 +91,7 @@ public class ReactorAlarms
 
     public void Silence()
     {
-        foreach (Tile tile in Tiles) tile.IsNew = false;
+        foreach (Tile tile in Tiles) tile.NewFor = 0f;
         IsLoud = false;
     }
 

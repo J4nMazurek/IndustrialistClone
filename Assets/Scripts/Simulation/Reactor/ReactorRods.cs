@@ -23,6 +23,9 @@ public class ReactorRods
     public bool IsChosen(int group) => chosen[group];
     public void Choose(int group, bool isChosen) => chosen[group] = isChosen;
 
+    // How far out something is, the way real plants count it
+    public int ToSteps(float part) => Mathf.RoundToInt(part * settings.Steps);
+
     public float Average => (positions[0] + positions[1] + positions[2] + positions[3]) / Groups;
     public bool AreIn => Mathf.Max(positions) < 0.001f;
     public bool AreMoving

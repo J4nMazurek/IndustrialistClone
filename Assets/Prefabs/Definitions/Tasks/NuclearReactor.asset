@@ -31,7 +31,8 @@ MonoBehaviour:
       FuelTime: 5
     Rods:
       Worth: 8
-      Speed: 0.8
+      Speed: 1.3
+      Steps: 228
       DropTime: 2
       MostUneven: 0.25
       UnevenHeat: 0.8
@@ -52,10 +53,10 @@ MonoBehaviour:
       WarmsUp: 2.5
       LosesToAir: 0.02
       NormalPressure: 15.5
-      HeaterPressure: 0.25
-      HeaterWarmth: 3.4
+      HeaterPressure: 0.6
+      HeaterWarmth: 13
       WarmStart: 285
-      SprayPressure: 0.4
+      SprayPressure: 0.8
       ReliefPressure: 0.8
       ReliefWater: 0.004
       ReliefOpensAt: 17.8
@@ -89,7 +90,7 @@ MonoBehaviour:
       LowestLevel: 0.7
       LeastFlow: 0.25
       HoldsRodsBelow: 25
-      ShortPeriod: 15
+      ShortPeriod: 13
       HighPower: 1.08
       HotFuel: 1030
       HotWater: 336
@@ -97,6 +98,7 @@ MonoBehaviour:
       LowPressure: 13
       LowLevel: 0.85
       HighLevel: 1.08
+      AlarmTime: 8
       LowFuel: 0.35
       HighXenon: 1.5
       DamageFrom: 1300
@@ -116,5 +118,8 @@ MonoBehaviour:
       RodSpeed: 0.5
       LowersBetween: {x: 320, y: 334}
       WaitsAfterStop: 30
+      TriesAgainAfter: 300
+      FuelPause: 20
+      RepairSpeed: 0.5
     GraphStep: 3
     StartMinutes: 6

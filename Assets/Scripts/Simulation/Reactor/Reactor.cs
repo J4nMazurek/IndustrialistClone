@@ -58,6 +58,9 @@ public class Reactor
 
     // ---- One step. The pipes have to say in between how much heat they took, see ReactorTask. ----
 
+    // On automatic a running reactor gets its rods one by one, or a lot of fresh fuel at once makes the power jump
+    public bool CanLoadFuel => HasPower && Fuel.CanLoad(Autopilot.IsOn && !Rods.AreIn ? settings.Autopilot.FuelPause : 0f);
+
     // The heat it wants to get rid of, 1 = 100 %
     public float BeginTick(float deltaTime, bool hasPower)
     {
@@ -84,7 +87,7 @@ public class Reactor
         Water.Tick(deltaTime, Core.HeatToWater, givenHeat, Flow, Core.Power, HasPower);
 
         MoveDamage(deltaTime);
-        Alarms.Tick();
+        Alarms.Tick(deltaTime);
         Protect();
         AddToGraphs(deltaTime);
     }
@@ -114,7 +117,7 @@ public class Reactor
         int unlucky = random.Next(Pumps.Length);
         if (!Pumps[unlucky].IsOn || !Pumps[unlucky].IsHealthy) return;
         Pumps[unlucky].GiveTrouble();
-        Note($"Pump {unlucky + 1} runs hot. Switch it off to cool", ReactorAlertLevel.Warning);
+        Note($"Pump {unlucky + 1} runs hot{(Autopilot.IsOn ? "" : ". Switch it off to cool")}", ReactorAlertLevel.Warning);
     }
 
     // ---- Safety ----
@@ -126,7 +129,7 @@ public class Reactor
         IsStopped = true;
         StopReason = reason;
         Rods.Drop();
-        Note($"Emergency stop: {reason}", ReactorAlertLevel.Danger);
+        Note($"Scram: {reason}", ReactorAlertLevel.Danger);
     }
 
     // By the player. The automatic mode would start it again, so that goes off too.
@@ -144,7 +147,7 @@ public class Reactor
         IsStopped = false;
         StopReason = null;
         Rods.Release();
-        Note("Stop is reset, the rods can move");
+        Note("Scram is reset, the rods can move");
         return true;
     }
 
@@ -152,7 +155,7 @@ public class Reactor
     {
         if (isOn == HasProtection) return;
         HasProtection = isOn;
-        Note(isOn ? "Automatic stops are on" : "Automatic stops are OFF", isOn ? ReactorAlertLevel.Note : ReactorAlertLevel.Danger);
+        Note(isOn ? "Automatic scram is on" : "Automatic scram is OFF", isOn ? ReactorAlertLevel.Note : ReactorAlertLevel.Danger);
     }
 
     private void Protect()
@@ -170,7 +173,8 @@ public class Reactor
         float tooHot = Core.HottestFuel - safety.DamageFrom;
         if (tooHot > 0f) Damage = Mathf.Min(1f, Damage + tooHot * 0.01f * safety.DamageSpeed * deltaTime);
 
-        if (Damage >= safety.BreaksAt) IsBroken = true;
+        // The automatic mode doesn't go on with a damaged core, but repairs it first
+        if (Damage >= safety.BreaksAt || (Autopilot.IsOn && Damage > 0f)) IsBroken = true;
         if (IsBroken && !wasBroken)
         {
             Stop("The core is damaged");
@@ -187,7 +191,7 @@ public class Reactor
 
     public bool CanRepair => Damage > 0f && Rods.AreIn && IsStopped && Core.FuelTemperature < settings.Safety.RepairBelow;
 
-    // For as long as the player holds the button at the pool
+    // For as long as the player holds the button at the pool. The automatic mode does it by itself.
     public void Repair(float deltaTime)
     {
         if (!CanRepair) return;

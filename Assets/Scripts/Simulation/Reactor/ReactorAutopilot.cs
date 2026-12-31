@@ -1,7 +1,8 @@
 using UnityEngine;
 
 // Runs a reactor without a player: it starts it, holds a set power and keeps the water in order.
-// It is careful, so somebody at the controls gets more out of it.
+// It is careful, so somebody at the controls gets more out of it. It never needs a click: it also starts again after a
+// stop and repairs the core.
 public class ReactorAutopilot
 {
     private const float SprayOn = 16.2f, SprayOff = 15.6f;   // MPa
@@ -10,10 +11,13 @@ public class ReactorAutopilot
     private readonly ReactorAutopilotSettings settings;
     private float ramp;            // the power it is going for right now
     private float stoppedTime;     // seconds since an emergency stop
+    private float fuelWait;        // seconds until it tries again with the same fuel
+    private float poorFuel;        // the rods it had when that didn't work
 
     public bool IsOn { get; private set; } = true;
     public float Knob { get; set; }                       // 0 to 1, where the player set it
     public string Doing { get; private set; } = "";       // for the screens
+    public bool WaitsForFuel { get; private set; }
 
     public ReactorAutopilot(Reactor reactor, ReactorAutopilotSettings settings)
     {
@@ -30,7 +34,8 @@ public class ReactorAutopilot
         IsOn = isOn;
         ramp = reactor.Core.Power;
         stoppedTime = 0f;
-        if (!isOn) LeaveValves();
+        if (isOn) reactor.SwitchProtection(true);
+        else LeaveValves();
         reactor.Note(isOn ? "Automatic is in control" : "You are in control");
     }
 
@@ -48,10 +53,10 @@ public class ReactorAutopilot
         RunPumps();
         KeepWater();
 
-        if (reactor.IsBroken) Doing = "CORE DAMAGED, WAITS FOR REPAIR";
-        else if (!reactor.HasPower) Doing = "WAITS FOR ELECTRICITY";
+        if (!reactor.HasPower) Doing = "WAITS FOR ELECTRICITY";
+        else if (reactor.IsBroken) Repair(deltaTime);
         else if (reactor.IsStopped) WaitAfterStop(deltaTime);
-        else if (!reactor.Fuel.CanStart) HoldRodsIn("WAITS FOR FUEL RODS");
+        else if (NeedsFuel(deltaTime)) HoldRodsIn("WAITS FOR FUEL RODS");
         else if (!reactor.Water.IsWarm && reactor.Core.Power < 0.05f) HoldRodsIn("WARMS UP THE WATER");
         else RunRods(deltaTime);
     }
@@ -70,13 +75,33 @@ public class ReactorAutopilot
     private void KeepWater()
     {
         ReactorWater water = reactor.Water;
-        water.HasHeaters = true;
+        water.HasHeaters = !reactor.IsBroken;   // a damaged core has to cool down
         if (water.Pressure > SprayOn) water.HasSpray = true;
         else if (water.Pressure < SprayOff) water.HasSpray = false;
         water.WantsRelief = false;
         water.Feed = Mathf.Clamp01((1f - water.Level) * 10f);
         water.BoronIn = 0f;
         water.BoronOut = water.Boron > 1f ? 1f : 0f;
+    }
+
+    private void Repair(float deltaTime)
+    {
+        Doing = reactor.CanRepair ? "REPAIRS THE CORE" : "COOLS DOWN THE DAMAGED CORE";
+        reactor.Repair(deltaTime * settings.RepairSpeed);
+    }
+
+    // Used up fuel can be too weak even with the rods all the way out. They go in then, because with the rods out
+    // fresh fuel would make the power jump. It tries again after a while, as it can also be the xenon.
+    private bool NeedsFuel(float deltaTime)
+    {
+        fuelWait -= deltaTime;
+        if (reactor.Fuel.Rods > poorFuel + 0.5f) fuelWait = 0f;
+        if (reactor.Rods.Average > 0.98f && reactor.Core.Power < 0.1f && reactor.Core.Growth <= 0f)
+        {
+            fuelWait = settings.TriesAgainAfter;
+            poorFuel = reactor.Fuel.Rods;
+        }
+        return WaitsForFuel = !reactor.Fuel.CanStart || fuelWait > 0f;
     }
 
     private void HoldRodsIn(string reason)
@@ -88,7 +113,7 @@ public class ReactorAutopilot
 
     private void WaitAfterStop(float deltaTime)
     {
-        Doing = "COOLS DOWN AFTER A STOP";
+        Doing = "COOLS DOWN AFTER A SCRAM";
         stoppedTime += deltaTime;
         ramp = 0f;
         if (stoppedTime < settings.WaitsAfterStop || !reactor.TryReset()) return;

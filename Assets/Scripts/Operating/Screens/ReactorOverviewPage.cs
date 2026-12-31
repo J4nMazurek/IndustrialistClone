@@ -68,7 +68,7 @@ public class ReactorOverviewPage : ScreenPage
 
         Canvas.Text(middle, 144, Percent(core.Heat), Look.Bright, 4, TextSide.Middle);
         Canvas.Text(middle, 178, $"{Number(reactor.HeatMegawatts, "0.0")} MW heat", Look.Value, 1, TextSide.Middle);
-        DrawNextStep(middle, 193, width);
+        DrawDoing(middle, 193, width);
     }
 
     // Round like a real core, and the colour is how hot it is there. A quarter of the cells has rods in it.
@@ -111,17 +111,17 @@ public class ReactorOverviewPage : ScreenPage
         color = Look.Danger;
         if (reactor.IsBroken) return "Core damaged";
         if (!task.HasPower) return "No electricity";
-        if (reactor.IsStopped) return IsBlinkOn ? "Emergency stop" : "";
+        if (reactor.IsStopped) return IsBlinkOn ? "Scram" : "";
         color = Look.Good;
         if (reactor.Autopilot.IsOn) return "Automatic";
         color = Look.Bright;
         return "By hand";
     }
 
-    // What to do now, so nobody needs a manual
-    private void DrawNextStep(int middle, int y, int width)
+    // What the automatic mode does. By hand it only says when the rods don't listen, the rest is in the manual.
+    private void DrawDoing(int middle, int y, int width)
     {
-        string text = reactor.Autopilot.IsOn ? reactor.Autopilot.Doing : ReactorSteps.GetAdvice(task);
+        string text = reactor.Autopilot.IsOn ? reactor.Autopilot.Doing : reactor.Rods.AreHeld ? "Rods held, period too short" : "";
         Canvas.Paragraph(middle, y, width - 10, text, Look.Text, 1, TextSide.Middle, 3);
     }
 
@@ -137,7 +137,7 @@ public class ReactorOverviewPage : ScreenPage
 
         y = Row(x, y, width, "Power", Percent(core.Power), Pick(core.Power > limits.HighPower));
         y = Row(x, y, width, "Period", ReactorRodPage.GetPeriod(core), Pick(core.Period > 0f && core.Period < limits.ShortPeriod));
-        y = Row(x, y, width, "Rods out", $"{Number(reactor.Rods.Average * 100f, "0.0")}%");
+        y = Row(x, y, width, "Rods out", $"{reactor.Rods.ToSteps(reactor.Rods.Average)} steps");
         y = Row(x, y, width, "Fuel", $"{Number(core.HottestFuel)}°C", Pick(core.HottestFuel > limits.HotFuel));
         y = Row(x, y, width, "Water", $"{Number(water.Temperature)}°C", Pick(water.Temperature > limits.HotWater));
         y = Row(x, y, width, "Pressure", $"{Number(water.Pressure, "0.0")} MPa", Pick(water.Pressure > limits.HighPressure));
@@ -150,7 +150,7 @@ public class ReactorOverviewPage : ScreenPage
         y += 7;
         if (!reactor.HasProtection)
         {
-            Canvas.Text(x, y, "Automatic stops off", IsBlinkOn ? Look.Danger : Look.Dim);
+            Canvas.Text(x, y, "Automatic scram off", IsBlinkOn ? Look.Danger : Look.Dim);
             y += LineHeight;
         }
         if (!reactor.Alarms.HasAny)

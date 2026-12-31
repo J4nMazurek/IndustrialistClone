@@ -41,43 +41,6 @@ public class ReactorAlarmPage : ScreenPage
     }
 }
 
-public class ReactorStartPage : ScreenPage
-{
-    private readonly ReactorTask task;
-
-    public override float DotSize => 0.005f;
-
-    public ReactorStartPage(ReactorTask task) => this.task = task;
-
-    protected override void Draw()
-    {
-        int y = Header("Start by hand", 0, 0, 0, 2) + 4;
-        int width = Canvas.Width - Margin * 2;
-        ReactorSteps.Step[] steps = ReactorSteps.Get(task);
-        int next = System.Array.FindIndex(steps, step => !step.IsDone);
-        y = Canvas.Paragraph(Margin, y, width, GetIntro(next < 0), Look.Bright) + 8;
-
-        for (int i = 0; i < steps.Length; i++)
-        {
-            bool isNext = i == next;
-            Color32 color = steps[i].IsDone ? Look.Good : isNext ? Look.Text : Look.Dim;
-            if (isNext) Canvas.Box(0, y - 5, Canvas.Width, 47, IsBlinkOn ? Look.Header : Look.Lines);
-            Canvas.Text(Margin + 3, y, steps[i].IsDone ? "✓" : (i + 1).ToString(), color, 2);
-            Canvas.Text(Margin + 22, y, steps[i].Title, color, 2);
-            Canvas.Paragraph(Margin + 22, y + 20, width - 26, steps[i].Text, isNext ? Look.Bright : Look.Dim, 1, TextSide.Left, 3);
-            y += 50;
-        }
-    }
-
-    private string GetIntro(bool isDone)
-    {
-        if (!task.Reactor.Autopilot.IsOn) return isDone ? "All done. Flip AUTO if you want to leave." : "Do these in order.";
-        return isDone
-            ? "The reactor runs by itself now. Flip AUTO on the middle desk to do it yourself."
-            : $"Starts by itself with {ReactorSteps.GetStartPower(task)}. Flip AUTO on the middle desk to do it yourself.";
-    }
-}
-
 public class ReactorRodPage : ScreenPage
 {
     private static readonly string[] names = { "A", "B", "C", "D" };
@@ -90,19 +53,19 @@ public class ReactorRodPage : ScreenPage
     protected override void Draw()
     {
         ReactorRods rods = reactor.Rods;
-        int y = Header("Control rods") + 1;
+        int y = Header("Rod banks, steps out") + 1;
         for (int i = 0; i < ReactorRods.Groups; i++)
         {
             bool isChosen = rods.IsChosen(i);
             Canvas.Text(Margin, y + 1, names[i], isChosen ? Look.Good : Look.Dim);
             Bar(Margin + 12, y, 168, 11, rods.GetPosition(i), isChosen ? Look.Value : Look.Dim, rods.GetTarget(i));
-            Canvas.Text(Margin + 222, y + 2, $"{Number(rods.GetPosition(i) * 100f, "0.0")}%", Look.Value, 1, TextSide.Right);
+            Canvas.Text(Margin + 222, y + 2, rods.ToSteps(rods.GetPosition(i)).ToString(), Look.Value, 1, TextSide.Right);
             y += 17;
         }
         int x = Margin + 238;
         Canvas.Text(x, 20, "Slider", Look.Text);
-        Canvas.Text(x, 32, Percent(rods.Target), Look.Bright, 2);
-        Canvas.Text(x, 60, rods.IsDropping ? "Dropped" : rods.AreHeld ? "Wait" : rods.AreMoving ? "Moving" : "Still", rods.IsDropping ? Look.Danger : rods.AreHeld ? Look.Warning : Look.Text);
+        Canvas.Text(x, 32, rods.ToSteps(rods.Target).ToString(), Look.Bright, 2);
+        Canvas.Text(x, 60, rods.IsDropping ? "Dropped" : rods.AreHeld ? "Held" : rods.AreMoving ? "Moving" : "Still", rods.IsDropping ? Look.Danger : rods.AreHeld ? Look.Warning : Look.Text);
         if (rods.HotSpot > 1f) Canvas.Text(x, 74, "Uneven", Look.Warning);
     }
 }
@@ -130,8 +93,8 @@ public class ReactorAutoPage : ScreenPage
         y = Row(x, y, width, "Period", ReactorRodPage.GetPeriod(core), isFast ? Look.Danger : Look.Value);
         y = Row(x, y, width, "Reactivity", $"{(core.Reactivity >= 0f ? "+" : "")}{Number(core.Reactivity, "0.00")} $");
         y = Row(x, y, width, "Auto holds", Percent(autopilot.SetPower));
-        y = Row(x, y, width, "Stops", reactor.HasProtection ? "automatic" : "off", reactor.HasProtection ? Look.Good : Look.Danger);
-        if (reactor.IsStopped) Canvas.Paragraph(x, y + 2, width, $"Stopped: {reactor.StopReason}", Look.Danger, 1, TextSide.Left, 3);
+        y = Row(x, y, width, "Auto scram", reactor.HasProtection ? "on" : "off", reactor.HasProtection ? Look.Good : Look.Danger);
+        if (reactor.IsStopped) Canvas.Paragraph(x, y + 2, width, $"Scram: {reactor.StopReason}", Look.Danger, 1, TextSide.Left, 3);
     }
 }
 
@@ -172,7 +135,7 @@ public class ReactorPumpPage : ScreenPage
 
     protected override void Draw()
     {
-        int y = Header("Main pumps") + 1;
+        int y = Header("Coolant pumps") + 1;
         for (int i = 0; i < reactor.Pumps.Length; i++)
         {
             ReactorPump pump = reactor.Pumps[i];
@@ -228,7 +191,7 @@ public class ReactorPressurePage : ScreenPage
         ReactorWater water = reactor.Water;
         ReactorSafetySettings limits = reactor.Settings.Safety;
         bool isWrong = water.Pressure > limits.HighPressure || (reactor.Core.Power > 0.05f && water.Pressure < limits.LowPressure);
-        int y = Header("Pressure") + 2;
+        int y = Header("Pressurizer") + 2;
         Canvas.Text(Margin, y, Number(water.Pressure, "0.0"), isWrong ? Look.Danger : Look.Bright, 4);
         Canvas.Text(Margin, y + 36, "MPa", Look.Text);
         Bar(Margin, y + 50, 130, 11, water.Pressure / 20f, isWrong ? Look.Danger : Look.Value, reactor.Settings.Water.NormalPressure / 20f);
@@ -254,9 +217,9 @@ public class ReactorChemistryPage : ScreenPage
     {
         ReactorWater water = reactor.Water;
         ReactorCore core = reactor.Core;
-        int y = Header("Boric acid and xenon") + 3;
+        int y = Header("Boron and xenon") + 3;
         int width = Canvas.Width - Margin * 2;
-        y = Row(Margin, y, width, "Boric acid", $"{Number(water.Boron)} ppm");
+        y = Row(Margin, y, width, "Boron", $"{Number(water.Boron)} ppm");
         Bar(Margin, y, width, 9, water.Boron / reactor.Settings.Water.MostBoron, Look.Value);
         y += 17;
         bool isHigh = core.Xenon > reactor.Settings.Safety.HighXenon;
@@ -287,7 +250,8 @@ public class ReactorHallPage : ScreenPage
             return;
         }
         Bar(Margin, y + 4, width, 13, reactor.Repaired, Look.Good);
-        string text = reactor.CanRepair ? "Hold the button to repair" : !reactor.IsStopped ? "Stop the reactor first"
+        string text = reactor.Autopilot.IsOn ? (reactor.CanRepair ? "Repairs itself. Hold the button to help" : "Cools down and repairs itself")
+            : reactor.CanRepair ? "Hold the button to repair" : !reactor.IsStopped ? "Stop the reactor first"
             : $"Too hot to repair. Wait for {Number(reactor.Settings.Safety.RepairBelow)}°C";
         Canvas.Paragraph(Margin, y + 24, width, text, reactor.CanRepair && IsBlinkOn ? Look.Bright : Look.Text);
     }

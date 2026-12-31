@@ -5,7 +5,6 @@ using static ControlBoard;
 // What every button, lever, lamp and gauge in the reactor building does. The names are the ones on the model.
 public static class ReactorBoard
 {
-    private const float RodStep = 0.01f;   // of the buttons beside the slider
     private const string AutoLock = "Automatic is in control";
     private static readonly string[] groupNames = { "A", "B", "C", "D" };
 
@@ -27,6 +26,7 @@ public static class ReactorBoard
     private static void AddRods(ControlBoard board, Reactor reactor)
     {
         ReactorRods rods = reactor.Rods;
+        float step = 2f / reactor.Settings.Rods.Steps;
         string GetLock()
         {
             if (reactor.Autopilot.IsOn) return AutoLock;
@@ -38,7 +38,7 @@ public static class ReactorBoard
             int group = i;
             board.Add("Rods" + groupNames[i], new Control
             {
-                Label = $"Rod group {groupNames[i]}",
+                Label = $"Rod bank {groupNames[i]}",
                 Get = () => 0f,
                 Set = _ => rods.Choose(group, !rods.IsChosen(group)),
                 GetText = () => rods.IsChosen(group) ? "Follows the slider" : "Stays where it is",
@@ -50,11 +50,11 @@ public static class ReactorBoard
 
         board.Add("Rods", new Control
         {
-            Label = "Rods out", Get = () => rods.Target, Set = rods.SetTarget, Step = RodStep, GetLock = GetLock
+            Label = "Rods out", Get = () => rods.Target, Set = rods.SetTarget, Step = step, GetText = RodText, GetLock = GetLock
         });
-        board.AddButton("RodsDown", "Rods 1 % in", () => rods.SetTarget(rods.Target - RodStep), RodText, GetLock);
-        board.AddButton("RodsUp", "Rods 1 % out", () => rods.SetTarget(rods.Target + RodStep), RodText, GetLock);
-        string RodText() => $"{rods.Target * 100f:0} %";
+        board.AddButton("RodsDown", "Rods 2 steps in", () => rods.SetTarget(rods.Target - step), RodText, GetLock);
+        board.AddButton("RodsUp", "Rods 2 steps out", () => rods.SetTarget(rods.Target + step), RodText, GetLock);
+        string RodText() => $"{rods.ToSteps(rods.Target)} steps";
     }
 
     private static void AddPumps(ControlBoard board, Reactor reactor)
@@ -92,8 +92,8 @@ public static class ReactorBoard
         });
 
         AddValve("Feed", "Feed valve", () => water.Feed, value => water.Feed = value);
-        AddValve("Boron", "Boric acid in", () => water.BoronIn, value => water.BoronIn = value);
-        AddValve("Dilute", "Boric acid out", () => water.BoronOut, value => water.BoronOut = value);
+        AddValve("Boron", "Boron in", () => water.BoronIn, value => water.BoronIn = value);
+        AddValve("Dilute", "Boron out", () => water.BoronOut, value => water.BoronOut = value);
         board.AddLamp("Feed", () => new Lamp(water.Feed > 0.01f ? LampColor.Blue : LampColor.Off));
 
         void AddValve(string name, string label, Func<float> get, Action<float> set) =>
@@ -110,11 +110,12 @@ public static class ReactorBoard
             Label = "Automatic holds", Get = () => autopilot.Knob, Set = value => autopilot.Knob = value,
             GetText = () => $"{autopilot.SetPower * 100f:0} % power"
         });
-        board.AddSwitch("Protection", "Automatic stops", () => reactor.HasProtection, reactor.SwitchProtection, "OFF. Dangerous");
+        board.AddSwitch("Protection", "Automatic scram", () => reactor.HasProtection, reactor.SwitchProtection, "OFF. Dangerous",
+            getLock: LockedByAuto(reactor));
 
-        board.AddButton("Scram", "EMERGENCY STOP", reactor.StopByHand, () => reactor.IsStopped ? "Stopped" : "Always works");
+        board.AddButton("Scram", "SCRAM, the emergency stop", reactor.StopByHand, () => reactor.IsStopped ? "Stopped" : "Always works");
         board.AddLamp("Scram", () => new Lamp(reactor.IsStopped ? LampColor.Red : LampColor.Off, true));
-        board.AddButton("Reset", "Reset after a stop", () => reactor.TryReset(),
+        board.AddButton("Reset", "Reset after a scram", () => reactor.TryReset(),
             () => reactor.IsStopped ? "Ready" : "Nothing to reset",
             () => !reactor.IsStopped || reactor.CanReset ? null : GetResetProblem(reactor));
         board.AddButton("Silence", "Silence alarms", reactor.Alarms.Silence);

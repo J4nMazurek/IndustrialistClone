@@ -30,7 +30,9 @@ public class ReactorWater
 
     public float LevelInMetres => Level * settings.Metres;
     public float OutletTemperature => Temperature - settings.OutletColder;
-    public bool IsWarm => Temperature > settings.GivesHeatFrom - 15f && Pressure > settings.NormalPressure - 1.5f;
+    public float WarmFrom => settings.GivesHeatFrom - 15f;
+    public float WarmPressure => settings.NormalPressure - 1.5f;
+    public bool IsWarm => Temperature > WarmFrom && Pressure > WarmPressure;   // warm enough to start
 
     // °C at which the water boils under this pressure
     public float BoilingPoint => 100f * Mathf.Pow(Pressure / 0.1f, 0.25f);

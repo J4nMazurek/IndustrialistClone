@@ -65,7 +65,9 @@ public class ReactorRodSettings
     [Tooltip("$ that all rods together are worth.")]
     [Min(0.1f)] public float Worth = 8f;
     [Tooltip("Percent of their length per second.")]
-    [Min(0.1f)] public float Speed = 0.8f;
+    [Min(0.1f)] public float Speed = 1.3f;
+    [Tooltip("Steps from all the way in to all the way out. Only for the screens and the buttons.")]
+    [Min(1)] public int Steps = 228;
     [Tooltip("Seconds to drop all the way in at an emergency stop.")]
     [Min(0.1f)] public float DropTime = 2f;
     [Tooltip("From this difference between two groups on, the core heats up unevenly. 0.25 = 25 % of their length.")]
@@ -116,13 +118,13 @@ public class ReactorWaterSettings
     [Header("Pressure in MPa")]
     [Min(1f)] public float NormalPressure = 15.5f;
     [Tooltip("What the heaters add per second. They also warm up a cold reactor.")]
-    [Min(0f)] public float HeaterPressure = 0.25f;
+    [Min(0f)] public float HeaterPressure = 0.6f;
     [Tooltip("°C per second the heaters and the pumps warm up a cold reactor together.")]
-    [Min(0f)] public float HeaterWarmth = 3.4f;
+    [Min(0f)] public float HeaterWarmth = 13f;
     [Tooltip("°C they warm it up to.")]
     public float WarmStart = 285f;
     [Tooltip("What the spray takes away per second.")]
-    [Min(0f)] public float SprayPressure = 0.4f;
+    [Min(0f)] public float SprayPressure = 0.8f;
     [Tooltip("What the relief valve lets off per second.")]
     [Min(0f)] public float ReliefPressure = 0.8f;
     [Tooltip("The part of the water that goes along with it per second.")]
@@ -146,7 +148,7 @@ public class ReactorWaterSettings
     [Tooltip("Below this level the top of the core is dry.")]
     [Range(0f, 1f)] public float CoreDryBelow = 0.5f;
 
-    [Header("Boric acid in ppm, slows the reactor down")]
+    [Header("Boron (boric acid) in ppm, slows the reactor down")]
     [Tooltip("The most that goes in.")]
     [Min(1f)] public float MostBoron = 2000f;
     [Tooltip("$ that takes away.")]
@@ -205,7 +207,7 @@ public class ReactorSafetySettings
     [Header("It warns before that")]
     [Tooltip("Seconds. While the power grows faster than this, the rods don't go further out. Off together with the automatic stops.")]
     [Min(0f)] public float HoldsRodsBelow = 25f;
-    [Min(0f)] public float ShortPeriod = 15f;
+    [Min(0f)] public float ShortPeriod = 13f;
     [Min(0f)] public float HighPower = 1.08f;
     public float HotFuel = 1030f;
     public float HotWater = 336f;
@@ -214,6 +216,8 @@ public class ReactorSafetySettings
     [Range(0f, 1f)] public float LowLevel = 0.85f;
     [Tooltip("Too much water is a problem too, because the steam has no room.")]
     [Min(1f)] public float HighLevel = 1.08f;
+    [Tooltip("Seconds a new alarm blinks and sounds. After that its tile stays lit until it's over.")]
+    [Min(0f)] public float AlarmTime = 8f;
     [Range(0f, 1f)] public float LowFuel = 0.35f;
     [Min(0f)] public float HighXenon = 1.5f;
 
@@ -222,7 +226,7 @@ public class ReactorSafetySettings
     public float DamageFrom = 1300f;
     [Tooltip("Damage per second for every 100 °C above that, 0.01 = 1 %.")]
     [Min(0f)] public float DamageSpeed = 0.003f;
-    [Tooltip("From here on the reactor stops, and only starts again after a repair.")]
+    [Tooltip("From here on the reactor stops, and only starts again after a repair. On automatic any damage does that, and it repairs itself.")]
     [Range(0.01f, 1f)] public float BreaksAt = 0.25f;
     [Tooltip("°C per second a broken reactor is cooled.")]
     [Min(0.1f)] public float EmergencyCooling = 2f;
@@ -254,4 +258,10 @@ public class ReactorAutopilotSettings
     public Vector2 LowersBetween = new(320f, 334f);
     [Tooltip("Seconds it waits after a stop before it starts again.")]
     [Min(0f)] public float WaitsAfterStop = 30f;
+    [Tooltip("Seconds it waits for fresh fuel when what it has is too weak, before it tries again.")]
+    [Min(0f)] public float TriesAgainAfter = 300f;
+    [Tooltip("Seconds between two fresh fuel rods while it runs, so the power doesn't jump.")]
+    [Min(0f)] public float FuelPause = 20f;
+    [Tooltip("How fast it repairs the core, 1 = as fast as a player.")]
+    [Range(0.05f, 1f)] public float RepairSpeed = 0.5f;
 }

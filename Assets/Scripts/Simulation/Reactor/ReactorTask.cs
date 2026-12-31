@@ -50,7 +50,7 @@ public class ReactorTask : BuildTask
     {
         ReactorFuel fuel = Reactor.Fuel;
         NodeState rods = Build.GetInput(FuelRod);
-        if (rods.Amount > 0 && fuel.CanLoad && HasPower)
+        if (rods.Amount > 0 && HasPower && Reactor.CanLoadFuel)
         {
             fuel.Load(FindFuel(rods.Resource)?.Lasts ?? 1f);
             rods.Remove(1);
@@ -107,7 +107,8 @@ public class ReactorTask : BuildTask
         if (Build.NeedsPower && !Build.HasPower) return BuildStatus.NoPower;
         if (Reactor.Water.HeatOut > 0.01f) return BuildStatus.Working;
         if (IsOutputFull) return BuildStatus.OutputFull;
-        if (!Reactor.Fuel.CanStart && RodsWaiting == 0)
+        bool needsFuel = !Reactor.Fuel.CanStart || (Reactor.Autopilot.IsOn && Reactor.Autopilot.WaitsForFuel);
+        if (needsFuel && RodsWaiting == 0)
         {
             slot = FuelRod;
             return BuildStatus.MissingInput;
@@ -129,9 +130,10 @@ public class ReactorTask : BuildTask
     {
         get
         {
-            if (Reactor.IsBroken) return "The core is damaged. Repair it at the pool inside";
+            if (Reactor.IsBroken)
+                return Reactor.Autopilot.IsOn ? "The core is damaged. It cools down and repairs itself" : "The core is damaged. Repair it at the pool inside";
             if (Reactor.IsStopped && HasPower && !Reactor.Autopilot.IsOn)
-                return $"Emergency stop: {Reactor.StopReason}. Reset it in the control room";
+                return $"Scram (emergency stop): {Reactor.StopReason}. Reset it in the control room";
             if (GetStatus(out _) != BuildStatus.Working) return null;
             if (Reactor.Water.HeatOut > 0.01f)
                 return $"{Reactor.Core.Heat:0%} power, {(Reactor.Autopilot.IsOn ? "on automatic" : "controlled by hand")}";

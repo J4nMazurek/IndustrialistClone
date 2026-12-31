@@ -17,7 +17,6 @@ public static class ScreenPages
         {
             "Overview" => new ReactorOverviewPage(task),
             "Alarms" => new ReactorAlarmPage(reactor),
-            "StartUp" => new ReactorStartPage(task),
             "Rods" => new ReactorRodPage(reactor),
             "Auto" => new ReactorAutoPage(reactor),
             "Fuel" => new ReactorFuelPage(task),

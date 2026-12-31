@@ -9,6 +9,7 @@ public class ReactorFuel
     private readonly ReactorFuelSettings settings;
     private readonly Queue<float> lasts = new();   // of every rod, see ReactorFuelKind. The oldest one is used up first.
     private float loading;   // seconds until the next one can go in
+    private float sinceLoad = float.PositiveInfinity;   // seconds
     private float felt;      // rods, follows slowly so a new one doesn't give the power a kick
 
     public float Rods { get; private set; }        // what is left, counted in fresh rods
@@ -20,7 +21,7 @@ public class ReactorFuel
 
     // Spent rods take up room until somebody takes them away
     public bool HasRoom => Mathf.CeilToInt(Rods - 0.001f) + SpentRods < settings.Rods;
-    public bool CanLoad => loading <= 0f && HasRoom;
+    public bool CanLoad(float pause) => loading <= 0f && HasRoom && sinceLoad >= pause;   // pause = seconds between two rods
 
     public ReactorFuel(ReactorFuelSettings settings) => this.settings = settings;
 
@@ -31,6 +32,7 @@ public class ReactorFuel
     public void Tick(float deltaTime, float power)
     {
         loading = Mathf.Max(0f, loading - deltaTime);
+        sinceLoad += deltaTime;
         felt = Mathf.Lerp(felt, Rods, deltaTime / FeltTime);
         Use(power * deltaTime / LastsNow);
     }
@@ -52,6 +54,7 @@ public class ReactorFuel
         Rods += 1f;
         lasts.Enqueue(rodLasts);
         loading = settings.LoadTime;
+        sinceLoad = 0f;
     }
 
     public void TakeSpent(int count) => SpentRods -= count;
