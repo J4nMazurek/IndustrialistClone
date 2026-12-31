@@ -133,6 +133,18 @@ Shader "Custom/XRay"
             #define POWER 5
             #define LIT_POWER 6
             #define TILE 7
+            #define FIXTURE 8
+
+            // The same numbers as FixtureKind
+            #define ONE_WAY 1
+            #define VALVE 2
+            #define FILTER 3
+            #define OVERFLOW 4
+            #define SPLITTER 5
+            #define MERGER 6
+            #define METER 7
+            #define HEAT_GATE 8
+            #define DRAIN 9
 
             // The same numbers as FluidLook
             #define GAS 1
@@ -152,7 +164,7 @@ Shader "Custom/XRay"
             #define REACH 1.6   // how far a quad goes past its shape, for the glow
 
             // Small things keep a minimum size, so they stay readable from far away. By kind, pixels on a 1080p screen.
-            static const float SMALLEST[8] = { 0, 3.5, 1.6, 10, 10, 8, 13, 0 };
+            static const float SMALLEST[9] = { 0, 3.5, 1.6, 10, 10, 8, 13, 0, 9 };
 
             float4 _LayerAlpha;    // the same order as XRayLayer
             float _ArrowSize;      // metres
@@ -531,6 +543,102 @@ Shader "Custom/XRay"
                 return half4(color * a, a);
             }
 
+            // ---- The symbols of pipe fixtures. Straight on is up. ----
+
+            // Distance to a triangle that points up, with the middle of its base at 0
+            float Triangle (float2 p, float width, float height)
+            {
+                float2 side = normalize(float2(height, width));
+                return max(-p.y, dot(float2(abs(p.x), p.y - height), side));
+            }
+
+            float Bar (float2 p, float2 halfSize)
+            {
+                float2 q = abs(p) - halfSize;
+                return max(q.x, q.y);
+            }
+
+            float FixtureSymbol (float2 p, int fixture)
+            {
+                float2 m = float2(abs(p.x), p.y);   // most of them are the same on both sides
+                float2 aside = float2(-m.y, m.x);   // turned, so up is to the side
+                switch (fixture)
+                {
+                    case ONE_WAY:   // an arrow that ends at a bar
+                        return min(Triangle(p + float2(0, 0.62), 0.6, 0.98), Bar(p - float2(0, 0.52), float2(0.6, 0.12)));
+                    case VALVE:   // a bow-tie
+                        return max(abs(p.y) - 0.62, dot(abs(p) - float2(0.08, 0), float2(0.79, -0.61)));
+                    case FILTER:   // a funnel
+                    {
+                        float cone = max(max(-p.y - 0.62, p.y - 0.1), dot(m - float2(0.17, 0.1), float2(0.8, 0.6)));
+                        return min(cone, Bar(p - float2(0, 0.32), float2(0.17, 0.34)));
+                    }
+                    case OVERFLOW:   // a big arrow, and a little that gets away on both sides
+                    {
+                        float arrow = min(Triangle(p - float2(0, 0.05), 0.44, 0.62), Bar(p + float2(0, 0.3), float2(0.17, 0.38)));
+                        return min(arrow, Triangle(aside - float2(0.25, 0.4), 0.27, 0.3));
+                    }
+                    case SPLITTER:   // three the same
+                    {
+                        float lines = min(Bar(p + float2(0, 0.12), float2(0.1, 0.56)), Bar(p, float2(0.5, 0.1)));
+                        return min(lines, min(Triangle(p - float2(0, 0.4), 0.27, 0.32), Triangle(aside - float2(0, 0.4), 0.27, 0.32)));
+                    }
+                    case MERGER:   // two thin lines join a thick one
+                    {
+                        float arrow = min(Triangle(p - float2(0, 0.12), 0.44, 0.58), Bar(p + float2(0, 0.26), float2(0.15, 0.42)));
+                        return min(arrow, Segment(m - float2(0.62, -0.5), float2(-0.62, 0.55)) - 0.09);
+                    }
+                    case METER:   // a dial
+                    {
+                        float ring = abs(length(p) - 0.58) - 0.09;
+                        return min(ring, min(Segment(p + float2(0.12, 0.14), float2(0.4, 0.46)) - 0.08, length(p + float2(0.12, 0.14)) - 0.14));
+                    }
+                    case DRAIN:   // a round grate
+                    {
+                        float slots = min(Bar(p, float2(0.44, 0.07)), Bar(float2(p.x, abs(p.y) - 0.28), float2(0.34, 0.07)));
+                        return max(length(p) - 0.66, -slots);
+                    }
+                }
+                return 9;
+            }
+
+            // Hot goes straight on and cold to the sides, with a thermometer in the middle
+            half3 HeatGate (half3 back, float2 p, float pixels, half3 ink)
+            {
+                float2 m = float2(abs(p.x), p.y);
+                back = lerp(back, half3(0.8, 0.03, 0.01), Cover(Triangle(p - float2(0, 0.42), 0.34, 0.34), pixels));
+                back = lerp(back, half3(0.01, 0.15, 0.8), Cover(Triangle(float2(-m.y, m.x) - float2(0.1, 0.42), 0.3, 0.32), pixels));
+                float glass = min(length(p + float2(0, 0.42)) - 0.2, Segment(p + float2(0, 0.42), float2(0, 0.62)) - 0.1);
+                back = lerp(back, ink, Cover(glass - 0.09, pixels));
+                float mercury = min(length(p + float2(0, 0.42)) - 0.17, Segment(p + float2(0, 0.42), float2(0, 0.4)) - 0.06);
+                back = lerp(back, half3(0.9, 0.9, 0.9), Cover(glass, pixels));
+                return lerp(back, half3(0.8, 0.03, 0.01), Cover(mercury, pixels));
+            }
+
+            // A tile over the whole cell with the symbol of what it does, or a picture of what a filter lets through.
+            // For the number see XRayMarkers.AddFixture.
+            half4 Fixture (float2 p, half3 color, float pixels, float number)
+            {
+                int bits = (int)(number + 0.5);
+                int fixture = bits & 31, picture = (bits >> 6) - 1;
+                bool isShut = bits & 32;
+                float2 q = abs(p) - 0.76;
+                float d = length(max(q, 0)) + min(max(q.x, q.y), 0) - 0.16;
+                half4 result = Badge(p, d, color, pixels, 0);
+                result.a = max(result.a, Cover(d, pixels));   // or the pipe under it shines through the symbol
+                half3 ink = isShut ? half3(1, 1, 1) : half3(0.01, 0.015, 0.03);
+                if (picture >= 0)
+                {
+                    float2 uv = p / 1.7;
+                    if (max(abs(uv.x), abs(uv.y)) >= 0.5) return result;
+                    float level = log2(_PictureSize / (1.7 * pixels));
+                    return Over(SAMPLE_TEXTURE2D_ARRAY_LOD(_Pictures, sampler_Pictures, uv + 0.5, picture, level), result);
+                }
+                if (fixture == HEAT_GATE) result.rgb = HeatGate(result.rgb, p, pixels, ink);
+                else result.rgb = lerp(result.rgb, ink, Cover(FixtureSymbol(p, fixture), pixels));
+                return result;
+            }
+
             half4 frag (Varyings i) : SV_Target
             {
                 int kind = (int)(i.info.x + 0.5);
@@ -547,6 +655,7 @@ Shader "Custom/XRay"
                 else if (kind == POWER || kind == LIT_POWER)
                     result = PowerNode(p, color, pixels, number, kind == POWER && i.state.x > 0.5);
                 else if (kind == TILE) result = Tile(p, color, pixels, number);
+                else if (kind == FIXTURE) result = Fixture(p, color, pixels, number);
                 return result * i.color.a;
             }
             ENDHLSL

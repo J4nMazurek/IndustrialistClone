@@ -43,6 +43,7 @@ public class PlacementEffects : MonoBehaviour
 
     public void PlacedPipe(Vector2Int cell) => placedPipes.Add(cell);
     public void Placed(Wire wire) => hasPlacedWire = true;
+    public void Switched() => hasPlacedWire = true;   // a handle clicks like a wire
 
     public void Removed(Build build) => AddRemoved(build.Position, build.Size);
     public void Removed(Pipe pipe) => AddRemoved(pipe.Position, Vector2.one);

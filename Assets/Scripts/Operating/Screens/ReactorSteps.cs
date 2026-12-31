@@ -25,7 +25,7 @@ public static class ReactorSteps
         bool hasStarted = core.Power > 0.01f && !reactor.IsStopped;
         return new[]
         {
-            new Step("Power and fuel", "Electricity on, fuel rods in the core", task.HasPower && reactor.Fuel.CanStart),
+            new Step("Power and fuel", $"{GetStartPower(task)} and fuel rods in the core", task.HasPower && reactor.Fuel.CanStart),
             new Step("Pumps", "Switch on all four, sliders to 80%", reactor.Flow > 0.45f),
             new Step("Heaters", $"Switch on. Wait for {reactor.Settings.Water.GivesHeatFrom - 15f:0}°C and {reactor.Settings.Water.NormalPressure - 1.5f:0} MPa",
                 reactor.Water.IsWarm),
@@ -34,6 +34,10 @@ public static class ReactorSteps
             new Step("Raise the power", "Slowly to what you want. Level and pressure stay green", isRunning)
         };
     }
+
+    // Its own turbines can't help yet, so a battery that is too small runs dry halfway
+    public static string GetStartPower(ReactorTask task) =>
+        $"{HUDTexts.Power(task.NeedsKilowatts)} from outside for about {task.Reactor.Settings.StartMinutes:0} minutes";
 
     // For the big screen, when somebody is in control
     public static string GetAdvice(ReactorTask task)

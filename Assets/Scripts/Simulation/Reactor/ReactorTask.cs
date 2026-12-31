@@ -27,6 +27,7 @@ public class ReactorTask : BuildTask
     }
 
     public bool HasPower => Build.IsOn && (!Build.NeedsPower || Build.HasPower);
+    public float NeedsKilowatts => Build.Definition.Power.Kilowatts;
     public int RodsWaiting => Build.GetInput(FuelRod).Amount;
     public int SpentWaiting => Build.GetOutput(SpentFuel).Amount;
     public bool IsOutputFull => Build.GetOutput(HotCoolant).Amount >= Build.GetOutputCapacity(HotCoolant);

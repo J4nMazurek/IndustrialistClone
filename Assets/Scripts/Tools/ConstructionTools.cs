@@ -109,7 +109,11 @@ public class ConstructionTools : MonoBehaviour
         }
     }
 
-    public void SetPipe(ResourceKind kind, int tier) => pipeTool.SetPipe(kind, tier);
+    public void SetPipe(ResourceKind kind, int tier)
+    {
+        pipeTool.SetPipe(kind, tier);
+        buildTool.SetPipe(kind, tier);
+    }
 
     // Only for the tools. The HUD stops the tool right away, so return after calling it.
     public void Finish() => Finished?.Invoke();

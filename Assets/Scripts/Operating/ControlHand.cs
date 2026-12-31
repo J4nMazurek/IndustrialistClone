@@ -15,6 +15,7 @@ public class ControlHand : MonoBehaviour
 
     [SerializeField] private PlayerInput playerInput;
     [SerializeField] private ConstructionTools tools;
+    [SerializeField] private WorldController worldController;
     [SerializeField] private MachineOperating operating;
     [SerializeField] private FirstPersonCameraMovement look;
 
@@ -144,12 +145,14 @@ public class ControlHand : MonoBehaviour
     private static string GetInteractText(Build build)
     {
         if (build == null) return null;
-        return build.Definition.HasChoice ? "Pick what it is for" : build.Task?.InteractText;
+        if (build.Definition.HasChoice) return "Pick what it is for";
+        return build.Fixture != null ? FixtureTexts.GetInteractText(build.Fixture) : build.Task?.InteractText;
     }
 
     public void Interact(Build build)
     {
         if (build.Definition.HasChoice) ChoiceWanted?.Invoke(build);
+        else if (build.Fixture != null) worldController.SwitchFixture(build);   // a valve, drain or heat gate
         else build.Task?.Interact();
     }
 

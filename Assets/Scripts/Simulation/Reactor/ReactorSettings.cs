@@ -16,6 +16,8 @@ public class ReactorSettings
     public ReactorAutopilotSettings Autopilot = new();
     [Tooltip("Seconds between two points of the graphs. They show the last 100 points.")]
     [Min(0.1f)] public float GraphStep = 3f;
+    [Tooltip("Minutes from cold until its turbines run. Only for the texts, so change it when the start takes longer.")]
+    [Min(1f)] public float StartMinutes = 6f;
 }
 
 [Serializable]

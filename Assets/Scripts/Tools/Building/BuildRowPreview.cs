@@ -13,7 +13,7 @@ public class BuildRowPreview
     private Voltage voltage;
     private WireProblem problem;   // of the last wire that was tried
     private int blocked;
-    private bool slowsDown;        // a junction that is slower than the pipes it joins
+    private bool slowsDown;        // a junction or fixture that is slower than the pipes it joins
 
     public void Show(BuildRow row, World world, PlacementPreview preview, XRayView xray)
     {
@@ -31,8 +31,8 @@ public class BuildRowPreview
         {
             bool fits = world.CanPlace(row.Definition, row.Rotation, origin);
             if (!fits) blocked++;
-            if (row.Definition.IsJunction)
-                slowsDown |= Build.NotInWorld(row.Definition, origin, row.Rotation).Junction.SlowsDown(world);
+            if (row.Definition.HasInnerPipes)
+                slowsDown |= Build.NotInWorld(row.Definition, origin, row.Rotation).InnerPipes.SlowsDown(world);
             ghosts.Add(Ghost.Of(row.Definition, row.Rotation, origin, fits));
             guides.Add(new BuildGuide(row.Definition, row.Rotation, origin));
         }
@@ -89,6 +89,7 @@ public class BuildRowPreview
         if (count > 1 || (row.Pull != Vector2Int.zero && hasEnds)) return DescribeRow(row);
 
         if (row.Source != null) return $"Hold and drag to run poles from the {row.Source.Definition.Title}";
+        if (row.Definition.IsFixture) return FixtureTexts.GetHint(row.Definition, blocked > 0, slowsDown);
         if (row.Definition.IsJunction)
         {
             if (blocked > 0) return "It fits on free ground, or on a pipe that goes straight through it";

@@ -9,6 +9,7 @@ public class GameRules : MonoBehaviour
 {
     [SerializeField] private StepRules steps = new();
     [SerializeField] private HeatRules heat = new();
+    [SerializeField] private PipeRules pipes = new();
     [SerializeField] private PowerRules power = new();
     [SerializeField] private WeatherRules weather = new();
     [SerializeField] private DayRules day = new();
@@ -17,6 +18,7 @@ public class GameRules : MonoBehaviour
     // Awake sets them, so they don't have to be cleaned up between two play sessions
     [NoAutoStaticsCleanup] public static StepRules Steps { get; private set; } = new();
     [NoAutoStaticsCleanup] public static HeatRules Heat { get; private set; } = new();
+    [NoAutoStaticsCleanup] public static PipeRules Pipes { get; private set; } = new();
     [NoAutoStaticsCleanup] public static PowerRules Power { get; private set; } = new();
     [NoAutoStaticsCleanup] public static WeatherRules Weather { get; private set; } = new();
     [NoAutoStaticsCleanup] public static DayRules Day { get; private set; } = new();
@@ -26,6 +28,7 @@ public class GameRules : MonoBehaviour
     {
         Steps = steps;
         Heat = heat;
+        Pipes = pipes;
         Power = power;
         Weather = weather;
         Day = day;
@@ -56,6 +59,15 @@ public class HeatRules
     [Min(1f)] public float CoolingTime = 600f;
     [Tooltip("A pipe with this much fluid in every cell cools as fast as a machine. With less it cools faster.")]
     [Min(1f)] public float PipeAmount = 40f;
+}
+
+[Serializable]
+public class PipeRules
+{
+    [Tooltip("Flow meters show the average of this many seconds. Longer is steadier, shorter reacts quicker.")]
+    [Min(0.1f)] public float MeterTime = 5f;
+    [Tooltip("°C that a heat gate can be set to. Every click goes to the next one.")]
+    public float[] GateTemperatures = { 60f, 100f, 150f, 200f, 300f };
 }
 
 [Serializable]

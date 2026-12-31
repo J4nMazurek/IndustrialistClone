@@ -16,10 +16,10 @@ public class BuildCopy
 
         public CopiedBuild(BuildDefinition definition, int rotation, Vector2Int position, BuildSettings settings)
         {
+            Settings = settings;
             Definition = definition;
             Rotation = rotation;
             Position = position;
-            Settings = settings;
         }
     }
 
@@ -149,8 +149,8 @@ public class BuildCopy
         Size = new Vector2Int(unturned.Size.y, unturned.Size.x);
 
         foreach (CopiedBuild build in unturned.builds)
-            builds.Add(new CopiedBuild(build.Definition, (build.Rotation + 1) % 4,
-                Turn(build.Position, build.Size), build.Settings));
+            builds.Add(new CopiedBuild(build.Definition, (build.Rotation + 1) % 4, Turn(build.Position, build.Size),
+                build.Settings));
         foreach (CopiedPipe pipe in unturned.pipes)
         {
             Vector2Int position = Turn(pipe.Position, Vector2Int.one);

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-public enum HistoryThing { Build, Pipe, Wire, Choice }
+public enum HistoryThing { Build, Pipe, Wire, Choice, Setting }
 
 // One step of undo: all changes of one frame, and how to tell the player about them.
 public class HistoryStep
@@ -14,6 +14,7 @@ public class HistoryStep
     private readonly int[] removed = new int[ThingCount];
     private int turnedWires;
     private int changedChoices;
+    private int changedSettings;
 
     public int Frame { get; private set; }
 
@@ -26,6 +27,7 @@ public class HistoryStep
         removed[(int)thing] += removedCount;
         if (thing == HistoryThing.Wire && placedCount == 0 && removedCount == 0) turnedWires++;
         if (thing == HistoryThing.Choice) changedChoices++;
+        if (thing == HistoryThing.Setting) changedSettings++;
     }
 
     public void Undo()
@@ -48,6 +50,7 @@ public class HistoryStep
         if (removedThings != null) return $"Put back {removedThings}";
         if (turnedWires > 0) return $"Turned {Count(turnedWires, "wire")} back";
         if (changedChoices > 0) return "It has its old choice back";
+        if (changedSettings > 0) return "Turned the handle back";
         return "The pipes are back the way they were";
     }
 
@@ -60,6 +63,7 @@ public class HistoryStep
         if (removedThings != null) return $"Deleted {removedThings} again";
         if (turnedWires > 0) return $"Turned {Count(turnedWires, "wire")} around again";
         if (changedChoices > 0) return "It has the new choice again";
+        if (changedSettings > 0) return "Turned the handle again";
         return "Changed the pipes again";
     }
 

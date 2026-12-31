@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The link between the rules (World) and what you see and hear. Sits on "World" in the Hierarchy.
-// Tools change the factory only through TryPlace, Remove, TryConnect, TurnAround, PlacePipes and SetChoice, because those
-// also show the change and remember it for undo.
+// Tools change the factory only through TryPlace, Remove, TryConnect, TurnAround, PlacePipes, SetChoice and
+// SwitchFixture, because those also show the change and remember it for undo.
 [DefaultExecutionOrder(-10)]   // the world moves on before anything shows it
 public class WorldController : MonoBehaviour
 {
@@ -52,20 +52,33 @@ public class WorldController : MonoBehaviour
 
         List<Pipe> replaced = RemovePipesUnder(definition, rotation, position);
         if (!World.TryPlace(definition, rotation, position, out build)) return false;
-        build.Junction?.TakeOver(replaced);
+        build.InnerPipes?.TakeOver(replaced);
 
         Build placed = build;   // lambdas can't capture an out parameter
         Show(placed);
         models.RefreshPipes();
-        Remember(HistoryThing.Build, 1, 0, () => RemoveWithoutUndo(placed), () => RestoreWithoutUndo(placed));
+        Remember(HistoryThing.Build, 1, 0, Undo, Redo);
         return true;
+
+        // What is in the line goes back to the pipes that were there, and into the building again
+        void Undo()
+        {
+            RemoveWithoutUndo(placed);
+            placed.InnerPipes?.GiveBack(replaced);
+        }
+
+        void Redo()
+        {
+            placed.InnerPipes?.TakeOver(replaced);
+            RestoreWithoutUndo(placed);
+        }
     }
 
-    // Only a junction can be placed on top of pipes
+    // Only junctions and fixtures can be placed on top of pipes
     private List<Pipe> RemovePipesUnder(BuildDefinition definition, int rotation, Vector2Int position)
     {
         List<Pipe> removed = new();
-        if (!definition.IsJunction) return removed;
+        if (!definition.HasInnerPipes) return removed;
 
         Vector2Int size = definition.GetSize(rotation);
         for (int x = 0; x < size.x; x++)
@@ -141,6 +154,17 @@ public class WorldController : MonoBehaviour
         return true;
     }
 
+    // Opens or closes a valve, or whatever the handle of a fixture does
+    public bool SwitchFixture(Build build)
+    {
+        if (build.Fixture == null || !build.Fixture.CanSwitch) return false;
+        int old = build.Fixture.Setting;
+        int next = (old + 1) % build.Fixture.SettingCount;
+        SetFixtureWithoutUndo(build, next);
+        Remember(HistoryThing.Setting, 0, 0, () => SetFixtureWithoutUndo(build, old), () => SetFixtureWithoutUndo(build, next));
+        return true;
+    }
+
     // Places a line of pipes that PipePlanner worked out
     public void PlacePipes(Dictionary<Vector2Int, PlannedPipe> plan)
     {
@@ -158,8 +182,8 @@ public class WorldController : MonoBehaviour
     {
         ResourceDefinition old = build.Choice;
         if (choice == old) return;
-        build.Choice = choice;
-        Remember(HistoryThing.Choice, 0, 0, () => build.Choice = old, () => build.Choice = choice);
+        World.SetChoice(build, choice);
+        Remember(HistoryThing.Choice, 0, 0, () => World.SetChoice(build, old), () => World.SetChoice(build, choice));
     }
 
     // Undo and redo return what happened, for the player. Null if there was nothing to do.
@@ -207,6 +231,12 @@ public class WorldController : MonoBehaviour
     {
         World.TurnAround(wire);
         placementEffects.Placed(wire);
+    }
+
+    private void SetFixtureWithoutUndo(Build build, int setting)
+    {
+        World.SetFixture(build, setting);
+        placementEffects.Switched();
     }
 
     public void RemoveWithoutUndo(Pipe pipe)

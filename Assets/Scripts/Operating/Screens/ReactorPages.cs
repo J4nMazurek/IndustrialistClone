@@ -55,9 +55,7 @@ public class ReactorStartPage : ScreenPage
         int width = Canvas.Width - Margin * 2;
         ReactorSteps.Step[] steps = ReactorSteps.Get(task);
         int next = System.Array.FindIndex(steps, step => !step.IsDone);
-        y = Canvas.Paragraph(Margin, y, width, task.Reactor.Autopilot.IsOn
-            ? "The reactor runs by itself now. Flip AUTO on the middle desk to do it yourself."
-            : next < 0 ? "All done. Flip AUTO if you want to leave." : "Do these in order.", Look.Bright) + 8;
+        y = Canvas.Paragraph(Margin, y, width, GetIntro(next < 0), Look.Bright) + 8;
 
         for (int i = 0; i < steps.Length; i++)
         {
@@ -69,6 +67,14 @@ public class ReactorStartPage : ScreenPage
             Canvas.Paragraph(Margin + 22, y + 20, width - 26, steps[i].Text, isNext ? Look.Bright : Look.Dim, 1, TextSide.Left, 3);
             y += 50;
         }
+    }
+
+    private string GetIntro(bool isDone)
+    {
+        if (!task.Reactor.Autopilot.IsOn) return isDone ? "All done. Flip AUTO if you want to leave." : "Do these in order.";
+        return isDone
+            ? "The reactor runs by itself now. Flip AUTO on the middle desk to do it yourself."
+            : $"Starts by itself with {ReactorSteps.GetStartPower(task)}. Flip AUTO on the middle desk to do it yourself.";
     }
 }
 

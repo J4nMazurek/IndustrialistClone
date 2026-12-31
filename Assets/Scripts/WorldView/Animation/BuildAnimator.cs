@@ -7,7 +7,7 @@ public abstract class BuildAnimator
     protected readonly Build build;
     protected readonly BuildClips clips;
     protected readonly AnimationSettings settings;
-    private readonly ClipPlayer player;
+    private readonly ClipPlayer player;   // null if it moves without clips
     private readonly BuildGlow glow;   // null if the clips already switch its lamps
 
     private float idleTime;            // seconds since it last worked
@@ -40,6 +40,7 @@ public abstract class BuildAnimator
 
     protected virtual bool IsOn()
     {
+        if (build.Fixture != null) return build.Fixture.Flow > 0f;
         bool isOnlyGenerator = build.IsGenerator && build.ActiveRecipe == null;
         if (!isOnlyGenerator && (build.ActiveRecipe != null || build.Task != null)) return build.GetStatus(out _) == BuildStatus.Working;
         return build.IsGenerator ? build.PowerMade > 0f : build.SendsPower;

@@ -17,4 +17,16 @@ public class AnimationSettings
     [Min(0.1f)] public float SolarTurnTime = 8f;
     [Tooltip("Steps from sunrise to sunset. A panel costs nothing between two steps.")]
     [Range(10, 5000)] public int SolarSteps = 500;
+
+    [Header("Valves, meters and other pipe fixtures. The degrees their parts turn")]
+    [Tooltip("From open to closed.")]
+    public float HandleTurn = 90f;
+    [Tooltip("From empty to as much as the pipe can move.")]
+    public float NeedleTurn = 240f;
+    [Tooltip("From closed to open.")]
+    public float FlapTurn = 55f;
+    [Tooltip("Per second, at the most the pipe can move.")]
+    public float SpinnerSpeed = 360f;
+    [Tooltip("How quickly the parts follow. Higher = quicker.")]
+    [Min(0.1f)] public float FixtureSpeed = 6f;
 }

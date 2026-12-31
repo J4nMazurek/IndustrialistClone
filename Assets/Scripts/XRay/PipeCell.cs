@@ -8,7 +8,8 @@ public class PipeCell
     public readonly PipeCell[] Beside = new PipeCell[4];
     public readonly PipeCell[] Joined = new PipeCell[4];   // only the ones it is joined to
 
-    public PipeCell Crossing;   // the pipe above or below it in a junction, null = none
+    // The pipes in the same cell of a junction or fixture, by the side they run to
+    public readonly PipeCell[] Crossing = new PipeCell[4];
 
     // Machine ports
     public PipeSides Ports;
@@ -41,6 +42,16 @@ public class PipeCell
     public bool IsNearInput;     // the closest port is an input. Also true on the main line where there is no output.
 
     public PipeCell(Pipe pipe) => Pipe = pipe;
+
+    public bool HasArrowIn
+    {
+        get
+        {
+            for (int i = 0; i < 4; i++)
+                if (Joined[i] != null && Joined[i].ArrowsOut.Has(PipeSidesExtensions.Each[(i + 2) % 4])) return true;
+            return false;
+        }
+    }
 
     public bool PointsTo(PipeCell next) => next.Rank > Rank;
 

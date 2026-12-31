@@ -30,6 +30,7 @@ public class BuildRegistry : ScriptableObject
                 throw new InvalidOperationException($"Duplicate build key: {definition.Key}");
             MachineNodes.CheckRecipes(definition);
             if (definition.IsJunction) Junction.Check(definition);
+            if (definition.IsFixture) Fixture.Check(definition);
         }
     }
 
@@ -52,9 +53,12 @@ public class BuildRegistry : ScriptableObject
         string[] guids = UnityEditor.AssetDatabase.FindAssets("t:BuildDefinition", new[] { BuildingFolder });
         Array.Sort(guids, StringComparer.Ordinal);
 
-        UnityEditor.Undo.RecordObject(this, "Refresh Definitions");
-        definitions = Array.ConvertAll(guids, guid =>
+        BuildDefinition[] found = Array.ConvertAll(guids, guid =>
             UnityEditor.AssetDatabase.LoadAssetAtPath<BuildDefinition>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid)));
+        if (definitions != null && System.Linq.Enumerable.SequenceEqual(found, definitions)) return;   // or the file is written again for nothing
+
+        UnityEditor.Undo.RecordObject(this, "Refresh Definitions");
+        definitions = found;
         UnityEditor.EditorUtility.SetDirty(this);
     }
 #endif

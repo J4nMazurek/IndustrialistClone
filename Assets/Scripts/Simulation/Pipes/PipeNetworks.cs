@@ -80,8 +80,14 @@ public class PipeNetworks
             NodeDefinition node = build.Definition.Nodes[i];
             if (node.Direction == NodeDirection.Through) continue;   // a junction is part of the network itself
 
+            // The pipe in front of it, but a fixture stands at the end of its own pipes
             Vector2Int cell = build.GetPipeCell(i);
             PipeSides direction = build.GetNodeCell(i).Towards(cell);
+            if (build.Fixture != null)
+            {
+                build.Fixture.GetEnd(i).Network.AddPort(build, i);
+                continue;
+            }
             if (world.TryGetPipe(cell, direction, out Pipe pipe) && pipe.Kind == node.Kind) pipe.Network.AddPort(build, i);
         }
     }
@@ -89,6 +95,7 @@ public class PipeNetworks
     // Joins outputs to inputs that they touch. Only from the outputs, so every pair is found once.
     private void AddLinks(Build build)
     {
+        if (build.InnerPipes != null) return;
         for (int i = 0; i < build.Nodes.Length; i++)
         {
             NodeDefinition node = build.Definition.Nodes[i];

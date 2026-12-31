@@ -12,6 +12,7 @@ public static class InspectTexts
     {
         if (build.Junction != null) return "Two pipes cross here without joining";
         if (!build.IsOn) return "Switched off";
+        if (build.Fixture != null) return FixtureTexts.GetState(build, interactKey);
         if (TaskTexts.GetState(build) is string taskState) return taskState;
 
         PowerDefinition power = build.Definition.Power;
@@ -34,6 +35,7 @@ public static class InspectTexts
 
     public static bool HasProblem(Build build)
     {
+        if (build.Fixture != null) return FixtureTexts.HasProblem(build);
         if (TaskTexts.HasProblem(build)) return true;
         bool isStuck = build.GetStatus(out _) is
             BuildStatus.TooCold or BuildStatus.TooHot or BuildStatus.OutputFull or BuildStatus.NoPower;

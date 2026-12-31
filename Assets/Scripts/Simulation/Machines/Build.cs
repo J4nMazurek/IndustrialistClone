@@ -35,8 +35,10 @@ public class Build
     public bool IsGenerator => generator != null;
     public float PowerMade => generator?.Made ?? 0f;   // kW
     public float PowerLost => generator?.Lost ?? 0f;   // kW nobody could use or store
-    public Junction Junction { get; }   // null for everything else
-    public BuildTask Task { get; }      // the same
+    public InnerPipes InnerPipes { get; }   // of a junction or a fixture, null for everything else
+    public Junction Junction => InnerPipes as Junction;
+    public Fixture Fixture => InnerPipes as Fixture;
+    public BuildTask Task { get; }      // null for most buildings
     public ResourceDefinition Choice { get; set; }   // what the player picked for it, like what a filter lets through
     public List<Wire> Wires { get; } = new();   // of all its power nodes
 
@@ -78,7 +80,8 @@ public class Build
         nodes = new MachineNodes(definition);
         takenTemperatures = new float[definition.Nodes.Length];
         if (definition.Power.Role == PowerRole.Generator) generator = new Generator(definition.Power);
-        if (definition.IsJunction) Junction = new Junction(instanceID, definition, position, Rotation);
+        if (definition.IsJunction) InnerPipes = new Junction(instanceID, definition, position, Rotation);
+        else if (definition.IsFixture) InnerPipes = Fixture.Create(this);
         if (definition.Task != null) Task = definition.Task.Create(this);
 
         // Machines with a single recipe don't need the player to choose. A task that does the work itself only
@@ -188,6 +191,7 @@ public class Build
     {
         bool hasWorked = Work(deltaTime);
         Task?.Tick(deltaTime);
+        Fixture?.Tick(deltaTime);
         if (generator == null) return;
         if (IsOn) PowerNodes[0].Stored = generator.Run(PowerNodes[0].Stored, hasWorked, weather, deltaTime);
         else generator.Rest();
@@ -285,6 +289,7 @@ public class Build
     public int Insert(int nodeIndex, ResourceDefinition resource, int amount, float temperature)
     {
         if (amount <= 0) return 0;
+        if (Fixture != null) return Fixture.Insert(nodeIndex, resource, amount, temperature);
 
         int slot = nodes.GetInputSlot(nodeIndex);
         if (slot < 0) return 0;

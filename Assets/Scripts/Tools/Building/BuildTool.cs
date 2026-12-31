@@ -15,6 +15,7 @@ public class BuildTool : ConstructionTool
         private readonly Vector2Int start;
         private readonly Vector2Int pull;
         private readonly int rotation;
+        private readonly BuildDefinition definition;
         private readonly bool isChained;
         private readonly Build source;
         private readonly Build target;
@@ -25,6 +26,7 @@ public class BuildTool : ConstructionTool
             start = row.Start;
             pull = row.Pull;
             rotation = row.Rotation;
+            definition = row.Definition;
             isChained = row.IsChained;
             source = row.Source;
             target = row.Target;
@@ -32,8 +34,8 @@ public class BuildTool : ConstructionTool
         }
 
         public bool IsSameAs(RowState other) =>
-            start == other.start && pull == other.pull && rotation == other.rotation && isChained == other.isChained &&
-            source == other.source && target == other.target && revision == other.revision;
+            start == other.start && pull == other.pull && rotation == other.rotation && definition == other.definition &&
+            isChained == other.isChained && source == other.source && target == other.target && revision == other.revision;
     }
 
     // Set it before the tool starts
@@ -41,13 +43,23 @@ public class BuildTool : ConstructionTool
 
     private readonly BuildRow row = new();
     private readonly BuildRowPreview rowPreview = new();
+    private readonly FixtureFitter fitter = new();
     private RowState? shownRow;   // null = nothing is showing
+    private Vector2Int? turnedCell;   // where the player turned a fixture, so it stays that way there
     private bool isTurnedByHand;  // since the press, so a row of poles leaves it alone
 
     public override void StartTool()
     {
         base.StartTool();
         row.Definition = Building;
+        turnedCell = null;
+    }
+
+    // The pipe that fixtures are for on ground without one
+    public void SetPipe(ResourceKind kind, int tier)
+    {
+        fitter.Kind = kind;
+        fitter.Tier = tier;
     }
 
     public override void StopTool()
@@ -81,6 +93,12 @@ public class BuildTool : ConstructionTool
 
     private void Turn(bool isDragging)
     {
+        if (Building.IsFixture)
+        {
+            row.Rotation = FixtureFitter.GetNextRotation(World, row.Definition, row.Start, row.Rotation);
+            turnedCell = row.Start;
+            return;
+        }
         isTurnedByHand = true;
         Vector2Int oldSize = row.Size;
         row.Rotation = (row.Rotation + 1) % 4;
@@ -92,8 +110,19 @@ public class BuildTool : ConstructionTool
         if (Pointer.IsOverHUD || !Pointer.TryGetGroundPoint(out Vector3 point)) return false;
         row.Start = FindOrigin(point);
         if (Building.IsJunction) TurnToFit(point);
+        if (Building.IsFixture) FitFixture();
         FindSource(GridMath.GetCell(point));
         return true;
+    }
+
+    // Its rotation follows the flow until the player turns it
+    private void FitFixture()
+    {
+        row.Definition = fitter.GetVersion(World, Building, row.Start);
+        bool isTurnedHere = turnedCell == row.Start && World.CanPlace(row.Definition, row.Rotation, row.Start);
+        if (isTurnedHere) return;
+        turnedCell = null;
+        row.Rotation = fitter.GetRotation(World, row.Definition, row.Start, row.Rotation);
     }
 
     // On a pipe an item and fluid junction only fits one way
@@ -192,7 +221,7 @@ public class BuildTool : ConstructionTool
         bool hasPlaced = false;
         foreach (Vector2Int origin in row.Origins)
         {
-            if (!WorldController.TryPlace(Building, row.Rotation, origin, out Build placed)) continue;
+            if (!WorldController.TryPlace(row.Definition, row.Rotation, origin, out Build placed)) continue;
             hasPlaced = true;
             if (previous != null) Connect(previous, placed);
             previous = row.IsWiredTogether ? placed : null;
