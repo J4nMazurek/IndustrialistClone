@@ -37,8 +37,8 @@ public class Crane
     public int Steps { get; private set; }                // goes up with every step
 
     // From -1 to 1
-    public Vector2 Travel { get; set; }   // x = to the side, y = ahead
-    public float Lift { get; set; }
+    [field: NotSaved] public Vector2 Travel { get; set; }   // x = to the side, y = ahead
+    [field: NotSaved] public float Lift { get; set; }
 
     public bool IsMagnetOn { get; private set; }
     public CraneYard.Load Load { get; private set; }

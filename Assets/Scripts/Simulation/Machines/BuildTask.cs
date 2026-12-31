@@ -79,6 +79,9 @@ public abstract class BuildTask
     public virtual object CopySettings() => null;
     public virtual void PasteSettings(object settings) { }   // what CopySettings of the same kind of task gave
 
+    // After it was filled with what was saved, for what isn't saved itself
+    public virtual void FinishLoading() { }
+
     // Its own signals, and what the buttons, levers, lamps and gauges on its model do. What every building has is there
     // already, see BuildSignals. Only called when somebody asks for the board.
     public virtual void AddTo(ControlBoard board) { }

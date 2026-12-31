@@ -20,9 +20,15 @@ public class PipeNetworks
     // Call it after a change to pipes or buildings. The next step rebuilds everything at once.
     public void MarkOutdated() => isOutdated = true;
 
-    public void Tick(float deltaTime)
+    // Normally the next step does it
+    public void Refresh()
     {
         if (isOutdated) Rebuild();
+    }
+
+    public void Tick(float deltaTime)
+    {
+        Refresh();
         foreach (PipeNetwork network in networks) network.Tick(deltaTime);
         foreach (PortLink link in links) link.Tick();
     }

@@ -219,6 +219,15 @@ public class WorldController : MonoBehaviour
         Remember(HistoryThing.Choice, 0, 0, () => SetChoiceWithoutUndo(build, old, wasHot), () => SetChoiceWithoutUndo(build, choice, isHot));
     }
 
+    // After a factory is loaded: the models of everything, without sounds and dust
+    public void ShowAll()
+    {
+        foreach (Build build in World.Builds.Values) AddModel(build);
+        foreach (Wire wire in World.Wires.Values) models.Add(wire);
+        foreach (Pipe pipe in World.Pipes.Values) models.MarkChanged(pipe);
+        models.RefreshPipes();
+    }
+
     // Undo and redo return what happened, for the player. Null if there was nothing to do.
     public string Undo()
     {

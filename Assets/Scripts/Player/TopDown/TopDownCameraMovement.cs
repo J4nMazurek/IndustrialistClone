@@ -63,6 +63,7 @@ public class TopDownCameraMovement : MonoBehaviour
 
     public Vector3 GroundPoint => new(position.x, groundHeight, position.y);
     public float VisibleHeight => GetViewHeight(height);
+    public float Height => height;   // above the ground, as if it had the lens of first person
     public float FieldOfView =>
         Mathf.Lerp(closeFOV, farFOV, Mathf.InverseLerp(minHeight, maxHeight, height));
 

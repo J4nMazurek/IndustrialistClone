@@ -7,7 +7,7 @@ public class ReactorFuel
     private const float FeltTime = 15f;   // seconds
 
     private readonly ReactorFuelSettings settings;
-    private readonly Queue<float> lasts = new();   // of every rod, see ReactorFuelKind. The oldest one is used up first.
+    private readonly List<float> lasts = new();   // of every rod, see ReactorFuelKind. The oldest one is used up first.
     private float loading;   // seconds until the next one can go in
     private float sinceLoad = float.PositiveInfinity;   // seconds
     private float felt;      // rods, follows slowly so a new one doesn't give the power a kick
@@ -38,7 +38,7 @@ public class ReactorFuel
     }
 
     // Seconds the rod that is being used up lasts at full power
-    public float LastsNow => settings.RodLasts * (lasts.Count > 0 ? lasts.Peek() : 1f);
+    public float LastsNow => settings.RodLasts * (lasts.Count > 0 ? lasts[0] : 1f);
 
     private void Use(float rods)
     {
@@ -46,13 +46,13 @@ public class ReactorFuel
         Rods = Mathf.Max(0f, Rods - rods);
         int used = before - Mathf.CeilToInt(Rods - 0.001f);
         SpentRods += used;
-        for (int i = 0; i < used && lasts.Count > 0; i++) lasts.Dequeue();
+        lasts.RemoveRange(0, Mathf.Min(used, lasts.Count));
     }
 
     public void Load(float rodLasts = 1f)
     {
         Rods += 1f;
-        lasts.Enqueue(rodLasts);
+        lasts.Add(rodLasts);
         loading = settings.LoadTime;
         sinceLoad = 0f;
     }

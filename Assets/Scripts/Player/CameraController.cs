@@ -92,6 +92,27 @@ public class CameraController : MonoBehaviour
         progress = 0f;
     }
 
+    // For a save
+    public PlayerPlace GetPlace() => new()
+    {
+        Position = body.position, Yaw = firstPersonCamera.Yaw, Pitch = firstPersonCamera.Pitch,
+        IsTopDown = IsTopDown, ViewCenter = topDownCamera.GroundPoint, ViewHeight = topDownCamera.Height
+    };
+
+    // Right away, without flying there. Only from first person.
+    public void GoTo(PlayerPlace place)
+    {
+        transform.position = place.Position;
+        body.position = place.Position;
+        firstPersonCamera.Face(place.Yaw, place.Pitch);
+        if (!place.IsTopDown) return;
+
+        StartRising();
+        topDownCamera.SetView(place.ViewCenter, place.ViewHeight);
+        isFlying = true;
+        progress = 1f;   // the next frame lands it there
+    }
+
     private void StartRising()
     {
         eyePosition = playerCamera.transform.position;

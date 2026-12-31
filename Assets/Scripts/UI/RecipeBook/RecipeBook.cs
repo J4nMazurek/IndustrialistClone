@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -53,6 +54,8 @@ public class RecipeBook
 
     private static int CompareOrder(ResourceDefinition a, ResourceDefinition b) =>
         a.Group != b.Group ? a.Group.CompareTo(b.Group) : a.MenuOrder.CompareTo(b.MenuOrder);
+
+    public Entry Find(Predicate<Entry> isRight) => entries.Find(isRight);
 
     public List<Entry> GetRecipes(BuildDefinition machine) => entries.FindAll(entry => entry.Machine == machine);
 

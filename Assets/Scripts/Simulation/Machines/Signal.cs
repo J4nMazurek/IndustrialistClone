@@ -73,6 +73,9 @@ public class Signal
         return true;
     }
 
+    // When a factory is loaded. Its value comes back with the building itself.
+    public void Restore(SetBy by) => LastSetBy = by;
+
     private float Fit(float value) => Kind switch
     {
         SignalKind.Switch => value > 0.5f ? 1f : 0f,

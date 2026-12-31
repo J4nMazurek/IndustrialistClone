@@ -14,7 +14,7 @@ public class CraneTask : BuildTask
     public GameObject Prefab => Build.Definition.Prefab;
     public override Alarms Alarms { get; }
     public float Saved { get; private set; }   // seconds the hall still has to make up
-    public bool IsDriven { get; private set; }         // somebody sits in the cabin
+    [field: NotSaved] public bool IsDriven { get; private set; }         // somebody sits in the cabin
     public bool IsHornOn { get; set; }
 
     public CraneTask(Build build, CraneSettings settings) : base(build)

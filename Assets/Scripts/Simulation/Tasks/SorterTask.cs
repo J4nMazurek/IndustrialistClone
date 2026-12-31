@@ -10,10 +10,10 @@ public class SorterTask : BuildTask, IHasWays
     public IReadOnlyList<long> Passed => passed;
 
     private readonly SorterTaskDefinition definition;
-    private readonly int[] outputs;       // nodes
+    [NotSaved] private readonly int[] outputs;       // nodes
     private readonly long[] passed;       // by output
-    private readonly bool[] isConnected;
-    private int seenRevision = -1;        // of the world, when isConnected was worked out
+    [NotSaved] private readonly bool[] isConnected;
+    [NotSaved] private int seenRevision = -1;        // of the world, when isConnected was worked out
     private float allowance;              // how many items may still pass in this step
     private int turn;                     // which output goes first when it splits
 

@@ -33,6 +33,7 @@ public class FirstPersonCameraMovement : MonoBehaviour
 
     private FirstPersonPlayerMovement playerMovement;
     private InputAction lookAction;
+    public float Pitch => pitch;
     private float pitch;
 
     private void Awake()
@@ -73,6 +74,13 @@ public class FirstPersonCameraMovement : MonoBehaviour
     {
         Yaw = Mathf.Repeat(newYaw, 360f);
         pitch = Mathf.Clamp(newPitch, -maxLookAngle, maxLookAngle);
+    }
+
+    // The same without waiting for the mouse to move
+    public void Face(float newYaw, float newPitch)
+    {
+        SetLook(newYaw, newPitch);
+        playerCamera.transform.rotation = Quaternion.Euler(pitch, Yaw, 0f);
     }
 
     private void UpdateLook()

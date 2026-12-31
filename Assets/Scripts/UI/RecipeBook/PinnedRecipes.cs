@@ -23,6 +23,18 @@ public class PinnedRecipes
 
     public bool Contains(RecipeBook.Entry entry) => pins.Contains(entry);
 
+    public IReadOnlyList<RecipeBook.Entry> All => pins;
+
+    // The ones of a saved factory, instead of those that are there
+    public void Set(IEnumerable<RecipeBook.Entry> entries)
+    {
+        pins.Clear();
+        foreach (RecipeBook.Entry entry in entries)
+            if (pins.Count < mostPins) pins.Add(entry);
+        Refresh();
+        Changed?.Invoke();
+    }
+
     public bool IsUnder(Vector2 position) => IsOverChild(root, position);
 
     // Pins it or takes it off. When there is no room, the oldest one makes room.

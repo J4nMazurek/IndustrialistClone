@@ -6,10 +6,10 @@ public enum AlertLevel { Note, Warning, Danger }
 // One thing that can be wrong with a machine
 public class Alarm
 {
-    public string Number;             // A1, A2 and so on: the same on the tile, in the events and in the manual
-    public string Name;               // short, for the tile on the wall
-    public string Text;               // a whole sentence
-    public AlertLevel Level;
+    [NotSaved] public string Number;             // A1, A2 and so on: the same on the tile, in the events and in the manual
+    [NotSaved] public string Name;               // short, for the tile on the wall
+    [NotSaved] public string Text;               // a whole sentence
+    [NotSaved] public AlertLevel Level;
     public Func<bool> IsWrong;
     public Func<bool> MustStop;       // a higher limit at which the machine stops by itself, null = only a warning
 

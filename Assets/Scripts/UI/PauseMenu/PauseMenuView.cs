@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// The pause menu: sound, picture, and leaving the game. Every change counts right away.
+// The pause menu: saving and loading, sound, picture, and leaving the game. Every change counts right away.
 // Its rows are in GameHUD.uxml.
 public class PauseMenuView
 {
@@ -17,14 +17,19 @@ public class PauseMenuView
     private readonly Slider volume;
     private readonly Label volumeNumber;
     private readonly VisualElement window, resolution, vSync, frameRate, showsFPS;
-    private readonly Button quit;
+    private readonly Button quit, startNew;
+    private readonly VisualElement mainPage, savesPage;
+    private readonly Label title, factoryName;
+    private readonly SaveGames saves;
+    private readonly SavesView savesView;
 
     private bool hasNewVolume;   // since the last sample
-    private bool isQuitAsked;
+    private bool isQuitAsked, isNewAsked;
 
-    public PauseMenuView(VisualElement root, GameSettings settings)
+    public PauseMenuView(VisualElement root, GameSettings settings, SaveGames saves)
     {
         this.settings = settings;
+        this.saves = saves;
 
         volume = root.Q<Slider>("volume");
         volumeNumber = root.Q<Label>("volume-number");
@@ -37,6 +42,18 @@ public class PauseMenuView
         vSync = BindChoice("vsync-choice", settings.SetVSync);
         frameRate = BindStepper("fps-limit-choice", settings.StepFrameRate);
         showsFPS = BindChoice("show-fps-choice", settings.SetShowsFPS);
+
+        title = root.Q<Label>("pause-title");
+        factoryName = root.Q<Label>("factory-name");
+        mainPage = root.Q("pause-body");
+        savesPage = root.Q("saves-body");
+        savesView = new SavesView(savesPage, title, saves);
+        savesView.Saved += () => ResumeWanted?.Invoke();
+        root.Q<Button>("open-save-button").clicked += OpenToSave;
+        root.Q<Button>("open-load-button").clicked += OpenToLoad;
+        root.Q<Button>("saves-back-button").clicked += ShowMainPage;
+        startNew = root.Q<Button>("new-button");
+        startNew.clicked += StartNew;
 
         quit = root.Q<Button>("quit-button");
         quit.clicked += Quit;
@@ -63,18 +80,56 @@ public class PauseMenuView
 
     public void Open()
     {
-        isQuitAsked = false;
         hasNewVolume = false;
         screen.Read();
+        ShowMainPage();
+    }
+
+    public void OpenToSave()
+    {
+        savesView.OpenToSave();
+        ShowPage();
+    }
+
+    public void OpenToLoad()
+    {
+        savesView.OpenToLoad();
+        ShowPage();
+    }
+
+    // False if there is nothing to go back to
+    public bool TryGoBack()
+    {
+        if (!savesView.IsOpen) return false;
+        ShowMainPage();
+        return true;
+    }
+
+    private void ShowMainPage()
+    {
+        isQuitAsked = isNewAsked = false;
+        savesView.Close();
+        title.text = "Paused";
+        ShowPage();
         Refresh();
     }
 
-    public void Close() => settings.Save();
+    private void ShowPage()
+    {
+        mainPage.style.display = savesView.IsOpen ? DisplayStyle.None : DisplayStyle.Flex;
+        savesPage.style.display = savesView.IsOpen ? DisplayStyle.Flex : DisplayStyle.None;
+    }
+
+    public void Close()
+    {
+        savesView.Close();
+        settings.Save();
+    }
 
     private void Change(Action change)
     {
         change();
-        isQuitAsked = false;
+        isQuitAsked = isNewAsked = false;
         Refresh();
     }
 
@@ -91,12 +146,25 @@ public class PauseMenuView
         hasNewVolume = false;
     }
 
-    // Nothing is saved yet, so one wrong click may not cost a factory
+    // Both save automatically first, but one wrong click shouldn't throw anybody out
+    private void StartNew()
+    {
+        if (isNewAsked)
+        {
+            saves.StartNew();
+            return;
+        }
+        isNewAsked = true;
+        isQuitAsked = false;
+        Refresh();
+    }
+
     private void Quit()
     {
         if (!isQuitAsked)
         {
             isQuitAsked = true;
+            isNewAsked = false;
             Refresh();
             return;
         }
@@ -125,7 +193,10 @@ public class PauseMenuView
             !settings.HasVSync, settings.CanStepFrameRate);
         ShowChoice(showsFPS, settings.ShowsFPS);
 
-        quit.text = isQuitAsked ? "Quit without saving?" : "Quit game";
+        factoryName.text = saves.FactoryName.Length > 0 ? saves.FactoryName : "Not saved yet";
+        startNew.text = isNewAsked ? "Leave this one?" : "New";
+        startNew.EnableInClassList("asked", isNewAsked);
+        quit.text = isQuitAsked ? "Really quit?" : "Quit game";
         quit.EnableInClassList("asked", isQuitAsked);
     }
 

@@ -16,16 +16,16 @@ public class PowerNode
     public List<Wire> Wires { get; } = new();   // both the ones that bring power and the ones that take it away
 
     public double Stored { get; set; }         // kJ. As a float, small amounts would get lost in a full battery.
-    public float Limit { get; set; }           // kW it can send. The player can lower it on some buildings.
+    [field: NotSaved] public float Limit { get; set; }   // kW it can send. The player can lower it on some buildings.
     public float Arrives { get; private set; }   // kW, in the last hop
     public float Leaves { get; private set; }
     public bool IsFull => fullTime > 0f;       // it carries all it can, so what comes after it may get too little
 
     // Only for Electricity, for the hop that is going on. In kJ.
-    public double Left;       // what it can still send
-    public double Room;       // what it can still take
-    public int WiresOut;      // that can still take something from it
-    public int WiresIn;       // that can still bring something
+    [NotSaved] public double Left;       // what it can still send
+    [NotSaved] public double Room;       // what it can still take
+    [NotSaved] public int WiresOut;      // that can still take something from it
+    [NotSaved] public int WiresIn;       // that can still bring something
 
     private readonly PowerDefinition power;
     private double sent, taken;

@@ -20,10 +20,11 @@ public class CraneYard
     private readonly System.Random random;
     private Load settling;                    // slides into the middle of the place it was put on
     private Vector2 settlesAt;
+    private int target;                       // which of the spots
 
     public Load[] Loads { get; }
     public Load Wanted { get; private set; }                // the part of the order
-    public CraneSettings.Spot Target { get; private set; }  // and where it goes
+    public CraneSettings.Spot Target => settings.Spots[target];   // and where it goes
     public int Placed { get; private set; }
 
     public CraneYard(CraneSettings settings, int seed)
@@ -101,14 +102,15 @@ public class CraneYard
         for (int i = 0; i < 200; i++)
         {
             Load load = Loads[random.Next(Loads.Length)];
-            CraneSettings.Spot spot = settings.Spots[random.Next(settings.Spots.Length)];
+            int place = random.Next(settings.Spots.Length);
+            CraneSettings.Spot spot = settings.Spots[place];
             bool isEasy = i > 100;   // anything that fits, so there is always an order
             if (load == last || !IsFree(spot, load) || Vector2.Distance(spot.Place, load.Place) < 1f) continue;
             if (!isEasy && (hasRoom ? !spot.IsWagon || IsOnWagon(load) : !IsOnWagon(load) || spot.IsWagon)) continue;
-            (Wanted, Target) = (load, spot);
+            (Wanted, target) = (load, place);
             return;
         }
-        (Wanted, Target) = (Loads[0], settings.Spots[2]);
+        (Wanted, target) = (Loads[0], 2);
     }
 
     private static bool IsOnWagon(Load load) => load.Foot > 0.3f;

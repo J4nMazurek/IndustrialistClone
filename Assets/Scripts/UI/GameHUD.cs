@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -17,6 +18,7 @@ public class GameHUD : MonoBehaviour
     [SerializeField] private ControlHand controlHand;
     [SerializeField] private MachineOperating operating;
     [SerializeField] private ManualReader manualReader;
+    [SerializeField] private SaveGames saves;
 
     [Header("Signs")]
     [Tooltip("Seconds that a notice stays, like what was just undone.")]
@@ -63,6 +65,9 @@ public class GameHUD : MonoBehaviour
     private ChoiceView choice;
     private PauseMenuView pauseMenu;
     private FPSSign fpsSign;
+    private RecipeBook recipeBook;
+    private List<string> pinsToRestore;   // these two came before the UXML
+    private (string title, string text)? waitingNotice;
 
     private Build choosingFor;       // the building the player is picking something for, or null
     private InputActionMap playerMap;
@@ -143,12 +148,13 @@ public class GameHUD : MonoBehaviour
         hud.Query<Button>().ForEach(button => button.focusable = false);
         hud.Query<ScrollView>().ForEach(scroll => scroll.focusable = false);
         Refresh();
+        if (waitingNotice is (string title, string text)) ShowNotice(title, text);
     }
 
     private void BindPanels(VisualElement root)
     {
         BuildRegistry registry = constructionTools.Registry;
-        RecipeBook recipeBook = new(registry.Definitions);
+        recipeBook = new RecipeBook(registry.Definitions);
         VisualElement menuRoot = root.Q("build-menu");
         VisualElement bookRoot = root.Q("recipe-book");
 
@@ -173,9 +179,10 @@ public class GameHUD : MonoBehaviour
 
         VisualElement pauseRoot = root.Q("pause-menu");
         pausePanel = new HUDPanel(pauseRoot);
-        pauseMenu = new PauseMenuView(pauseRoot, settings);
+        pauseMenu = new PauseMenuView(pauseRoot, settings, saves);
         pauseMenu.ResumeWanted += () => SetPaused(false);
         pauseMenu.SampleWanted += constructionTools.Effects.PlaySample;
+        if (pinsToRestore != null) SetPins(pinsToRestore);
     }
 
     private void BindButtons(VisualElement root)
@@ -261,6 +268,8 @@ public class GameHUD : MonoBehaviour
     {
         if (shortcuts.WasBackPressed) GoBack();
         else if (IsPaused) return;
+        else if (shortcuts.WasSavePressed) SaveQuickly();
+        else if (shortcuts.WasLoadPressed) OpenLoadPage();
         else if (shortcuts.WasRecipeBookPressed) ToggleBook();
         else if (manualReader.IsOpen) return;   // the numbers are for the tabs of the manual then
         else if (shortcuts.WasBuildPressed) ToggleBuildMenu();
@@ -315,6 +324,7 @@ public class GameHUD : MonoBehaviour
     // Takes one step back: the search, then the recipe book, then the rest. With nothing left it pauses.
     private void GoBack()
     {
+        if (IsPaused && pauseMenu.TryGoBack()) return;
         if (IsPaused) SetPaused(false);
         else if (IsBookOpen && book.Search.HasQuery) book.Search.Clear();
         else if (IsBookOpen) SetBook(false);
@@ -330,8 +340,42 @@ public class GameHUD : MonoBehaviour
 
     private void Redo() => ShowNotice("Redo", constructionTools.Redo() ?? "There is nothing to redo");
 
-    private void ShowNotice(string title, string text)
+    private void SaveQuickly()
     {
+        string name = saves.SuggestName();
+        string problem = saves.Save(name);
+        ShowNotice(problem == null ? "Saved" : "Not saved", problem ?? name);
+    }
+
+    private void OpenLoadPage()
+    {
+        SetPaused(true);
+        if (IsPaused) pauseMenu.OpenToLoad();
+    }
+
+    // For a save: the keys of the machine and the recipe
+    public List<string> GetPins()
+    {
+        List<string> keys = new();
+        if (book == null) return keys;
+        foreach (RecipeBook.Entry entry in book.Pins.All) keys.Add($"{entry.Machine.Key} {entry.Recipe.Key}");
+        return keys;
+    }
+
+    public void SetPins(List<string> keys)
+    {
+        pinsToRestore = book == null ? keys : null;
+        if (book == null) return;
+        List<RecipeBook.Entry> pins = new();
+        foreach (string key in keys)
+            if (recipeBook.Find(entry => $"{entry.Machine.Key} {entry.Recipe.Key}" == key) is RecipeBook.Entry found) pins.Add(found);
+        book.Pins.Set(pins);
+    }
+
+    public void ShowNotice(string title, string text)
+    {
+        waitingNotice = hud == null ? (title, text) : null;
+        if (hud == null) return;
         statusSign.ShowNotice(title, text, noticeTime);
         Refresh();
     }

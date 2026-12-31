@@ -180,9 +180,18 @@
         <ui:VisualElement name="pause-menu">
             <ui:VisualElement name="pause-board" class="board">
                 <ui:VisualElement class="board-head">
-                    <ui:Label text="Paused" class="board-title"/>
+                    <ui:Label name="pause-title" text="Paused" class="board-title"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="pause-body">
+                    <ui:Label text="Factory" class="section-title"/>
+                    <ui:VisualElement class="setting">
+                        <ui:Label name="factory-name" class="setting-name" picking-mode="Ignore"/>
+                        <ui:VisualElement class="choice">
+                            <ui:Button name="open-save-button" text="Save" class="option yes"/>
+                            <ui:Button name="open-load-button" text="Load" class="option yes"/>
+                            <ui:Button name="new-button" text="New" class="option no"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                     <ui:Label text="Sound" class="section-title"/>
                     <ui:VisualElement class="setting">
                         <ui:Label text="Volume" class="setting-name" picking-mode="Ignore"/>
@@ -234,6 +243,18 @@
                         </ui:Button>
                         <ui:Button name="quit-button" text="Quit game"/>
                     </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="saves-body">
+                    <ui:VisualElement name="save-name-row">
+                        <ui:TextField name="save-name" class="search" max-length="40"/>
+                        <ui:Button name="save-button" text="Save"/>
+                    </ui:VisualElement>
+                    <ui:Label name="save-note"/>
+                    <ui:ScrollView name="save-list" horizontal-scroller-visibility="Hidden"/>
+                    <ui:Button name="saves-back-button">
+                        <ui:Label text="Esc" name="saves-back-key" picking-mode="Ignore"/>
+                        <ui:Label text="Back" name="saves-back-label" picking-mode="Ignore"/>
+                    </ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

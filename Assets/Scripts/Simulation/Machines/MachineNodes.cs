@@ -8,8 +8,8 @@ public class MachineNodes
     public NodeState[] All { get; }   // same order as in the definition
 
     private readonly BuildDefinition definition;
-    private readonly int[] inputs;    // for every input slot, which node it is
-    private readonly int[] outputs;
+    [NotSaved] private readonly int[] inputs;    // for every input slot, which node it is
+    [NotSaved] private readonly int[] outputs;
 
     public MachineNodes(BuildDefinition definition)
     {

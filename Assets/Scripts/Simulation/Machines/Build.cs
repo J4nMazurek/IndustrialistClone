@@ -59,6 +59,7 @@ public class Build
     // for it, so it costs nothing for all the other buildings.
     public ControlBoard Board => board ??= BuildSignals.CreateBoard(this);
     private ControlBoard board;
+    public bool HasBoard => board != null;
 
     // What a copy of it should have: the way it was before logic changed it. A copy has no logic of its own.
     public float GetWithoutLogic(string key, float now) =>
@@ -71,10 +72,10 @@ public class Build
     private readonly Generator generator;    // null for everything else
 
     // Buildings don't move, so these are only worked out once
-    private readonly Vector2Int[] pipeCells;
-    private readonly Vector2Int[] nodeCells;
-    private readonly Vector3[] wirePoints;    // the same order as the Points of its PowerDefinition
-    private readonly Vector3[] wireMarkers;   // where the x-ray view draws them
+    [NotSaved] private readonly Vector2Int[] pipeCells;
+    [NotSaved] private readonly Vector2Int[] nodeCells;
+    [NotSaved] private readonly Vector3[] wirePoints;    // the same order as the Points of its PowerDefinition
+    [NotSaved] private readonly Vector3[] wireMarkers;   // where the x-ray view draws them
 
     private bool picksRecipe;                       // takes the recipe that fits what arrives
     private float passProgress;                     // 0 to 1, see PassOn

@@ -13,7 +13,7 @@ public class CellArm
     public Vector3 Hand { get; private set; }     // the gripper
     public Vector3 Lowest { get; }                // how far it goes from its rest
     public Vector3 Highest { get; }
-    public bool IsHeld { get; set; }              // somebody has the grip
+    [field: NotSaved] public bool IsHeld { get; set; }              // somebody has the grip
     public bool IsGripping { get; set; }          // the trigger
     public float WantedTurn { get; set; }         // from -1 to 1
     public float Turn { get; private set; }       // in degrees

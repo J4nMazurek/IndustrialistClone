@@ -13,6 +13,7 @@ public class BuildRegistry : ScriptableObject
     [SerializeField] private PipeDefinition[] pipes;
 
     public IReadOnlyList<BuildDefinition> Definitions => definitions;
+    public IReadOnlyList<PipeDefinition> Pipes => pipes;
     public int Count => definitions.Length;
 
     // Catches setup mistakes when the game starts. The keys have to be unique, so that saved games can use them later.

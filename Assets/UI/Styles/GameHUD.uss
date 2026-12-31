@@ -477,7 +477,7 @@
     padding: 0;
     font-size: 19px;
     --unity-cursor-color: rgb(17, 17, 17);
-    --unity-selection-color: rgb(247, 198, 0);
+    --unity-selection-color: rgba(247, 198, 0, 0.5);   /* it is drawn over the text */
 }
 
 #hud .search > .unity-base-text-field__input {
@@ -1304,7 +1304,8 @@
 #hud #resume-button { margin-right: 8px; background-color: var(--green); }
 #hud #resume-button:hover { background-color: rgb(0, 140, 88); }
 
-#hud #resume-key {
+#hud #resume-key,
+#hud #saves-back-key {
     padding: 5px 9px 0 9px;
     margin-right: 11px;
     font-size: 17px;
@@ -1313,7 +1314,8 @@
     border-radius: 5px;
 }
 
-#hud #resume-label { padding-top: 6px; font-size: 23px; color: var(--white); }
+#hud #resume-label,
+#hud #saves-back-label { padding-top: 6px; font-size: 23px; color: var(--white); }
 
 #hud #quit-button {
     padding-top: 6px;
@@ -1323,7 +1325,107 @@
 }
 
 #hud #quit-button:hover { background-color: var(--grey); }
-#hud #quit-button.asked { background-color: var(--red); color: var(--white); }
+#hud #quit-button.asked,
+#hud #new-button.asked { background-color: var(--red); color: var(--white); }
+
+/* The page to save and load */
+
+#saves-body { display: none; padding: 18px 24px 22px 24px; }
+#save-name-row { flex-direction: row; margin-bottom: 14px; }
+
+#hud #save-name { height: 50px; margin: 0 10px 0 0; }
+
+#hud #factory-name {
+    padding-right: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#hud #save-name > .unity-base-text-field__input {
+    height: 50px;
+    padding-top: 4px;
+    border-width: 4px;
+    border-color: var(--black);
+}
+
+#hud #save-button {
+    width: 168px;
+    height: 50px;
+    padding-top: 5px;
+    font-size: 19px;
+    color: var(--white);
+    -unity-text-align: middle-center;
+    background-color: var(--blue);
+    border-width: 4px;
+    border-color: var(--black);
+    border-radius: 9px;
+}
+
+#hud #save-button:hover { background-color: rgb(22, 110, 194); }
+#hud #save-button:disabled { opacity: 0.45; }
+
+#hud #save-note {
+    display: none;
+    margin-bottom: 12px;
+    font-size: 17px;
+    color: var(--red);
+    white-space: normal;
+}
+
+#save-list { height: 420px; }
+.save-holder { flex-direction: row; margin: 0 6px 8px 0; }
+
+#hud .save-row {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 62px;
+    padding: 6px 14px 0 14px;
+    align-items: flex-start;
+    justify-content: center;
+    background-color: var(--white);
+    border-width: 4px;
+    border-color: var(--black);
+    border-radius: 9px;
+}
+
+#hud .save-row:hover { background-color: var(--grey); }
+.save-texts { align-self: stretch; }
+#hud .save-title,
+#hud .save-details { -unity-text-align: middle-left; }
+#hud .save-title { font-size: 20px; }
+#hud .save-details { font-size: 15px; color: rgb(80, 84, 87); }
+
+#hud .save-delete {
+    width: 54px;
+    margin-left: 8px;
+    padding-top: 5px;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    border-width: 4px;
+    border-color: var(--black);
+    border-radius: 9px;
+    background-color: var(--white);
+}
+
+#hud .save-delete:hover { background-color: var(--grey); }
+#hud .save-delete.asked { width: 116px; font-size: 18px; background-color: var(--red); }
+#hud .save-delete.asked > Label { color: var(--white); }
+
+#hud #saves-back-button {
+    height: 62px;
+    margin-top: 12px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--green);
+    border-width: 5px;
+    border-color: var(--black);
+    border-radius: 12px;
+}
+
+#hud #saves-back-button:hover { background-color: rgb(0, 140, 88); }
 
 /* ---- Frames per second ---- */
 

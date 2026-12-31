@@ -16,9 +16,10 @@ public class World
     // Goes up whenever something is placed, removed, joined or wired, so others know when to look again
     public int Revision { get; private set; }
 
+    public int NextInstanceID { get; set; } = 1;   // 0 means empty. Only for WorldSave.
+
     private readonly PipeNetworks networks;
     private readonly Electricity electricity;
-    private int nextInstanceID = 1;   // 0 means empty
     private int innerPipesCount;      // junctions and fixtures. Without any, pipes don't have to look for them
 
     public World()
@@ -72,6 +73,9 @@ public class World
         return true;
     }
 
+    // So every pipe knows its network, also right after a change
+    public void RefreshNetworks() => networks.Refresh();
+
     private bool IsFree(Vector2Int position, Vector2Int size)
     {
         for (int x = 0; x < size.x; x++)
@@ -87,7 +91,7 @@ public class World
         build = null;
         if (!IsFree(position, definition.GetSize(rotation))) return false;
 
-        build = new Build(nextInstanceID++, definition, position, rotation);
+        build = new Build(NextInstanceID++, definition, position, rotation);
         Add(build);
         return true;
     }
@@ -134,7 +138,7 @@ public class World
     // The same fixture for another pipe, with the same settings. It isn't in the world yet, Restore puts it there.
     public Build CreateVersion(Build fixture, BuildDefinition version)
     {
-        Build build = new(nextInstanceID++, version, fixture.Position, fixture.Rotation);
+        Build build = new(NextInstanceID++, version, fixture.Position, fixture.Rotation);
         bool isSameKind = version.Fixture.Pipe.Kind == fixture.Definition.Fixture.Pipe.Kind;
         if (isSameKind) build.Choice = fixture.Choice;
         build.Fixture.Setting = fixture.Fixture.Setting;
@@ -166,7 +170,7 @@ public class World
         {
             if (!TryGetPipe(cell, out Pipe pipe))
             {
-                pipe = new Pipe(nextInstanceID++, planned.Definition, cell);
+                pipe = new Pipe(NextInstanceID++, planned.Definition, cell);
                 Add(pipe);
             }
             pipe.Definition = planned.Definition;
@@ -266,7 +270,7 @@ public class World
         if (!WireRules.CanSend(from.Node, to.Node)) return false;
         if (WireRules.Check(from, to) != WireProblem.None) return false;
 
-        wire = new Wire(nextInstanceID++, from, to);
+        wire = new Wire(NextInstanceID++, from, to);
         Add(wire);
         return true;
     }

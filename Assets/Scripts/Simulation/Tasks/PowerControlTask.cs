@@ -75,6 +75,12 @@ public class PowerControlTask : BuildTask
         for (int i = 0; i < OutputCount; i++) SetDial(i, values[i]);
     }
 
+    // The limits, because they also depend on what the building can carry
+    public override void FinishLoading()
+    {
+        for (int i = 0; i < OutputCount; i++) SetDial(i, dials[i]);
+    }
+
     public PowerNode GetOutput(int index) => Build.PowerNodes[index + 1];
 
     public float GetDial(int index) => dials[index];
