@@ -27,7 +27,7 @@ public static class ModelPartsFinder
         }
     }
 
-    private static bool HasParts(Transform root)
+    public static bool HasParts(Transform root)
     {
         foreach (Transform part in root.GetComponentsInChildren<Transform>(true))
             if (part.name.StartsWith(ColliderName) || part.name.StartsWith(RoomName) || TryGetKind(part.name, out _)) return true;

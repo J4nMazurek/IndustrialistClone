@@ -478,10 +478,12 @@ public static class MachineImporter
             ? PrefabUtility.LoadPrefabContents(path)
             : (GameObject)PrefabUtility.InstantiatePrefab(model);
 
-        // Fill Build Menu takes this box away again if the model has COL_ boxes of its own
         if (!root.TryGetComponent(out BoxCollider box)) box = root.AddComponent<BoxCollider>();
         box.center = new Vector3(0f, machine.height / 2f, 0f);
         box.size = new Vector3(machine.width, machine.height, machine.depth);
+
+        // Also part of Fill Build Menu, but without it the COL_ boxes of a new machine would be drawn as walls
+        if (ModelPartsFinder.HasParts(root.transform)) ModelPartsFinder.Fill(root);
 
         bool isNew = !File.Exists(path);
         PrefabUtility.SaveAsPrefabAsset(root, path);
