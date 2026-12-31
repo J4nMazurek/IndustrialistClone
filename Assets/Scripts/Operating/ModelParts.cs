@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 // What a named part of a model is for. The names on the model start with these words: Lever_Feed, Lamp_Pump_01.
-public enum PartKind { Button, Switch, Lever, Slider, Knob, Lamp, Needle, Spin, Move, Glow, Door, Screen, Light }
+public enum PartKind { Button, Switch, Lever, Slider, Knob, Lamp, Needle, Spin, Move, Glow, Door, Screen, Light, Manual }
 
 // One of those parts, and how it moves
 [Serializable]
@@ -19,7 +19,7 @@ public class ModelPart
     public Vector2 Reach;
 
     public string FullName => $"{Kind}_{Name}";
-    public bool IsControl => Kind <= PartKind.Knob;
+    public bool IsControl => Kind <= PartKind.Knob;   // something on the ControlBoard
 }
 
 // The parts of a model that do something in operate mode, and the rooms inside it. Sits on the prefab of the building.

@@ -16,6 +16,7 @@ public class GameHUD : MonoBehaviour
     [SerializeField] private PlayerInput playerInput;
     [SerializeField] private ControlHand controlHand;
     [SerializeField] private MachineOperating operating;
+    [SerializeField] private ManualReader manualReader;
 
     [Header("Signs")]
     [Tooltip("Seconds that a notice stays, like what was just undone.")]
@@ -54,6 +55,7 @@ public class GameHUD : MonoBehaviour
     private StatusSign statusSign;
     private InspectView inspect;
     private ControlSign controlSign;
+    private ManualView manual;
     private MoneySign moneySign;
     private HUDPanel menuPanel, bookPanel, choicePanel, pausePanel;
     private BuildMenuView menu;
@@ -130,6 +132,8 @@ public class GameHUD : MonoBehaviour
             interact.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions),   // or it says "Hold E"
             constructionTools.XRay.GetPowerColor);
         controlSign = new ControlSign(root);
+        manual = new ManualView(root.Q("manual"),
+            interact.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions));
         statusSign = new StatusSign(root.Q("status"));
         signs = new HUDSigns(root, playerMap.FindAction("SwitchCamera"));
         moneySign = new MoneySign(root);
@@ -221,6 +225,7 @@ public class GameHUD : MonoBehaviour
         if (build != null && operating.Inside?.Build == build) build = null;
         inspect.Show(build, pipe, weather, inspectRefreshTime);
         controlSign.Show(controlHand, IsPanelOpen);
+        manual.Show(manualReader, IsPanelOpen);
         signs.ShowWeather(weather, clockStep);
         moneySign.Show(constructionTools.World.Wallet, earnedTime);
         fpsSign.Show(settings.ShowsFPS);
@@ -257,6 +262,7 @@ public class GameHUD : MonoBehaviour
         if (shortcuts.WasBackPressed) GoBack();
         else if (IsPaused) return;
         else if (shortcuts.WasRecipeBookPressed) ToggleBook();
+        else if (manualReader.IsOpen) return;   // the numbers are for the tabs of the manual then
         else if (shortcuts.WasBuildPressed) ToggleBuildMenu();
         else if (shortcuts.WasWirePressed) ToggleMode(ConstructionMode.Wiring);
         else if (shortcuts.WasPipePressed) ToggleMode(ConstructionMode.Piping);
@@ -315,6 +321,7 @@ public class GameHUD : MonoBehaviour
         else if (IsChoosing && choice.Search.HasQuery) choice.Search.Clear();
         else if (IsChoosing) ChooseFor(null);
         else if (IsMenuOpen && menu.Search.HasQuery) menu.Search.Clear();
+        else if (manualReader.IsOpen) manualReader.Close();
         else if (CurrentMode != ConstructionMode.None) LeaveMode();
         else SetPaused(true);
     }

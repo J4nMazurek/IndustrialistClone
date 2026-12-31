@@ -1,0 +1,43 @@
+Read this when it's red.
+
+! In doubt: press **SCRAM**, (30) on the desk or (42) at the pool. It always works, also without electricity.
+
+# Scram | Scram
+All rods drop in within {DropTime} seconds. The chain reaction stops, but the fuel makes some heat for a few minutes longer.
+1. Look at the rod positions (19-22): all at 0.
+2. Leave the pumps on, 80% is enough.
+3. Water level at {NormalLevel}, or open the feed water (13).
+4. Read the reason on the middle screen, and find its number in the orange binder.
+## Going on after a scram
+1. Solve what caused it.
+2. Pumps on, heaters on.
+3. Reset (29). It stays locked until the rods are in and the reason is gone.
+4. Start as in the blue binder, from "Rods out". Expect more xenon.
+> No blame. The button is there to be pressed.
+
+# No electricity | Power
+The magnets that hold the rods let go, so the rods drop. The pumps run out, and the water keeps moving a little by itself. That is enough, the core is safe.
+1. Don't do anything at the desk.
+2. Bring back {Power} for the building. Its own turbines can't do that when they stand still, so it has to come from somewhere else.
+3. By hand: reset (29) and start again. The water is still warm, so that is quicker than a cold start.
+On automatic it starts again by itself.
+
+# No coolant | Heat
+Nothing takes the heat out of the building.
+1. Rods in. At once, all the way.
+2. Pumps on.
+3. Watch the water: it scrams at {HottestWater}°C.
+4. Look for the cause outside: no coolant at the inlet, a full outlet, a closed valve.
+5. Heat out again? Then slowly bring the power back.
+! Never switch off the automatic scram (28) to win some time.
+
+# A damaged core | Damage
+Above {DamageFrom}°C the fuel gets damaged. That can only happen without the automatic scram, or without water.
+From {BreaksAt} damage on the reactor stops and cools itself. It needs electricity for that.
+1. Wait until the fuel is below **{RepairBelow}°C**.
+2. Go through the door beside the screens to the pool. The cabinet stands at the railing.
+3. Hold the repair button (39) there until the repair is done, up to {RepairTime} s.
+4. Some of the fuel is lost. Bring new rods, and take away the used ones.
+5. Reset (29) and start again.
+**No time for that?** Switch automatic (26) on. It cools, repairs and starts again without you, only slower.
+> The blue light is pretty. The railing is there for a reason.

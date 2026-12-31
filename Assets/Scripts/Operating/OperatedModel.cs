@@ -73,11 +73,23 @@ public class OperatedModel
             case PartKind.Move:
                 if (TryGetReading(part, out Func<float> value)) moved.Add(new MovedPart { Mover = new PartMover(part, Model), Get = value });
                 break;
+            case PartKind.Manual:
+                AddManual(part);
+                break;
             default:
                 if (part.IsControl && TryGetControl(part, out ControlBoard.Control control))
                     controls.Add(new ControlPart(Build, Model, part, control));
                 break;
         }
+    }
+
+    // ControlHand picks it up instead of setting its value
+    private void AddManual(ModelPart part)
+    {
+        ManualDefinition manual = Array.Find(Build.Definition.Manuals, one => one != null && one.Part == part.Name);
+        if (manual == null) return;
+        ControlBoard.Control control = new() { Label = manual.Title, Get = () => 0f, GetText = () => manual.Number };
+        controls.Add(new ControlPart(Build, Model, part, control, manual));
     }
 
     private bool TryGetReading(ModelPart part, out Func<float> get)

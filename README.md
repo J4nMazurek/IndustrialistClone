@@ -24,6 +24,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | The sign above machines without power | **World > No power signs** |
 | Operate mode: how fast levers, needles, doors and lamps move, and the colours of lamps | **World > Operating** (*Machine Operating*) |
 | Aiming at buttons and levers: reach, how precise it has to be, speed of the mouse, sounds | **World > Operating** (*Control Hand*) |
+| Manuals: the keys, how far you can carry one, their sounds | **World > Operating** (*Manual Reader*) |
 | How dark it is indoors | **World > Operating** (*Indoors*) |
 | The colours of the screens on machines, and how often they change | **World > Operating > Screens** |
 | The lamps in buildings | **World > Operating > Room lights** |
@@ -78,6 +79,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | `Screen_` | A flat rectangle with text on it. `Screen_Main` works on every machine. |
 | `Switch_Power` | Turns the machine on and off. Works on every machine. |
 | `Door_` | Opens when you come close |
+| `Manual_` | A manual you can pick up and read, see below |
 | `Light_` | An empty object where a lamp hangs. The word after it is a kind on **Room lights**. |
 | `COL_` | A box you can't walk through. With one of these the box around the whole building goes away, so you can walk in. |
 | `INSIDE_` | A box that says where indoors is |
@@ -85,6 +87,21 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 Empty objects with the same name and `_End` or `_Tip` say how a part moves: `_End` is where a button, slider or door ends up, `_Tip` and `_End` are the end of a lever or switch when it is off and on, and `_Tip` is a point in front of a knob, needle or wheel.
 
 What they do is on the `ControlBoard` of the building's `BuildTask`, under the same name without the first word. `ReactorBoard.cs` is an example. `ControlBoard.AddScreen` puts lines, bars and a graph on a screen without any drawing code.
+
+**A manual:** write the pages in a text file and make an asset for it with **Create > Definitions > Manual** (both in `Definitions/Manuals`). Set *Part*: `Operation` belongs to the part of the model named `Manual_Operation`. Then add it to *Manuals* on the building. The paper, the ink, the cover and the font can be different for every manual.
+
+| In the text file | What it is |
+|---|---|
+| `# Starting \| Start` | A new page. *Start* is its tab, which can be left out. |
+| `## Before you begin` | A smaller heading |
+| `1. Switch on the pumps` | A step |
+| `\| No. \| Name \|` | A row of a table. The first one is its head. |
+| `![Panel]` | A picture from *Drawings*, black lines on a see-through background |
+| `> Don't trust pump 3` | A note that somebody wrote by hand |
+| `! Never do this` | A warning in a red frame |
+| `{Pressure}` | A number of the machine, added with `ControlBoard.AddText`. Use these instead of typing numbers, so the manual is still right after balancing. `ReactorManual.cs` is an example. |
+
+What stands before the first `#` is on the front page. A page has no scroll bar, so play the game to see if everything fits.
 
 **Something for the interact key:** override `InteractText` and `Interact` or `HoldInteract` in the `BuildTask`. `HandCrankDefinition.cs` is the smallest example.
 

@@ -30,6 +30,9 @@ public class BuildDefinition : ScriptableObject
 
     [field: SerializeField] public BuildSection Section { get; private set; }
 
+    [field: Tooltip("The manuals that lie in the building, one for every part of the model named Manual_... .")]
+    [field: SerializeField] public ManualDefinition[] Manuals { get; private set; } = { };
+
     [field: Tooltip("Within its section, lowest first.")]
     [field: SerializeField] public int MenuOrder { get; private set; }
 

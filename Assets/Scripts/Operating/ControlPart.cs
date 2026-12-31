@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// A button, switch, lever, slider or knob on a machine, with what it does
+// A button, switch, lever, slider, knob or manual in a machine, with what it does
 public class ControlPart
 {
     private const float PressTime = 0.12f;   // seconds a button stays in after a short press
@@ -14,11 +14,13 @@ public class ControlPart
     public ModelPart Info { get; }
     public ControlBoard.Control Control { get; }
     public MeshFilter[] Meshes { get; }      // to light it up
+    public ManualDefinition Manual { get; }  // only for a manual
     public bool IsHeld { get; set; }
+    public bool IsTaken { get; private set; }   // the player has it in their hands
 
     public bool IsButton => Info.Kind == PartKind.Button;
     public bool IsSwitch => Info.Kind == PartKind.Switch;
-    public bool IsDragged => !IsButton && !IsSwitch;   // moves along with the mouse
+    public bool IsDragged => !IsButton && !IsSwitch && Manual == null;   // moves along with the mouse
     public float Radius => Mathf.Max(Info.Reach.x, 0.05f);
 
     // The place to look at. For a handle that is halfway up.
@@ -33,12 +35,13 @@ public class ControlPart
         }
     }
 
-    public ControlPart(Build build, Transform model, ModelPart info, ControlBoard.Control control)
+    public ControlPart(Build build, Transform model, ModelPart info, ControlBoard.Control control, ManualDefinition manual = null)
     {
         Build = build;
         Model = model;
         Info = info;
         Control = control;
+        Manual = manual;
         start = model.InverseTransformPoint(info.Part.position);
         mover = new PartMover(info, model);
         Meshes = info.Part.GetComponentsInChildren<MeshFilter>();
@@ -49,6 +52,14 @@ public class ControlPart
     {
         from = Info.Kind == PartKind.Lever ? Model.TransformPoint(Info.Tip) : Model.TransformPoint(start);
         to = Model.TransformPoint(Info.End);
+    }
+
+    // Its place is empty as long as the player reads it
+    public void Take(bool isTaken)
+    {
+        IsTaken = isTaken;
+        foreach (MeshFilter mesh in Meshes)
+            if (mesh != null && mesh.TryGetComponent(out Renderer renderer)) renderer.enabled = !isTaken;
     }
 
     public void ShowPressed() => pressedUntil = Time.time + PressTime;

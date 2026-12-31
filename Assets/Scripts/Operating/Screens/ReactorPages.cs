@@ -7,7 +7,7 @@ public class ReactorAlarmPage : ScreenPage
 {
     private readonly Reactor reactor;
 
-    public override float DotSize => 0.01f;
+    public override float DotSize => 0.008f;
 
     public ReactorAlarmPage(Reactor reactor) => this.reactor = reactor;
 
@@ -27,11 +27,12 @@ public class ReactorAlarmPage : ScreenPage
             if (isLit) Canvas.Fill(x + 1, y + 1, right - x - 2, height - 2, color);
             else Canvas.Box(x + 1, y + 1, right - x - 2, height - 2, Look.Lines);
 
-            // Two words stand under each other if they don't fit side by side
-            int middle = (x + right) / 2;
-            string[] words = tile.Name.Split(' ');
+            // Its number is the one in the manual. Two words stand under each other if they don't fit side by side.
             Color32 textColor = isLit ? Look.Background : Look.Dim;
-            if (Canvas.Measure(tile.Name) < right - x - 6) Canvas.Text(middle, y + height / 2 - 3, tile.Name, textColor, 1, TextSide.Middle);
+            Canvas.Text(x + 4, y + height / 2 - 3, tile.Number, isLit ? Look.Background : Look.Text);
+            int left = x + 4 + Canvas.Measure("A00") + 2, middle = (left + right) / 2;
+            string[] words = tile.Name.Split(' ');
+            if (Canvas.Measure(tile.Name) < right - left - 3) Canvas.Text(middle, y + height / 2 - 3, tile.Name, textColor, 1, TextSide.Middle);
             else
             {
                 Canvas.Text(middle, y + height / 2 - 8, words[0], textColor, 1, TextSide.Middle);

@@ -161,7 +161,7 @@ public class Reactor
     private void Protect()
     {
         if (IsStopped) return;
-        if (!HasPower) Stop("No electricity");   // what holds the rods up lets go
+        if (!HasPower) Stop(Alarms.FindStopReason());   // what holds the rods up lets go
         else if (HasProtection && Alarms.FindStopReason() is string reason) Stop(reason);
     }
 

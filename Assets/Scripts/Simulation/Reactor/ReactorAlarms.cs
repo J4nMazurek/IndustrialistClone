@@ -7,12 +7,12 @@ public class ReactorAlarms
 {
     public class Tile
     {
+        public string Number;             // A1, A2 and so on: the same on the tile, in the events and in the manual
         public string Name;               // short, for the tile on the wall
         public string Text;               // for the list of events
         public ReactorAlertLevel Level;
         public Func<bool> IsWrong;
         public Func<bool> MustStop;       // null = only a warning
-        public string StopReason;
 
         public bool IsOn { get; set; }
         public float LastOn { get; set; } = float.NegativeInfinity;   // in Reactor.Time
@@ -60,7 +60,7 @@ public class ReactorAlarms
     }
 
     private void Add(string name, string text, Func<bool> isWrong, Func<bool> mustStop = null) =>
-        Tiles.Add(new Tile { Name = name, Text = text, Level = ReactorAlertLevel.Warning, IsWrong = isWrong, MustStop = mustStop });
+        Tiles.Add(new Tile { Number = $"A{Tiles.Count + 1}", Name = name, Text = text, Level = ReactorAlertLevel.Warning, IsWrong = isWrong, MustStop = mustStop });
 
     public void Tick(float deltaTime)
     {
@@ -73,7 +73,7 @@ public class ReactorAlarms
             {
                 tile.NewFor = alarmTime;
                 IsLoud = true;
-                reactor.Note(tile.Text, tile.Level);
+                reactor.Note($"{tile.Number} {tile.Text}", tile.Level);
             }
             else tile.NewFor = isWrong ? tile.NewFor - deltaTime : 0f;
             tile.IsOn = isWrong;
@@ -85,7 +85,7 @@ public class ReactorAlarms
     public string FindStopReason()
     {
         foreach (Tile tile in Tiles)
-            if (tile.MustStop != null && tile.MustStop()) return tile.Text;
+            if (tile.MustStop != null && tile.MustStop()) return $"{tile.Number} {tile.Text}";
         return null;
     }
 

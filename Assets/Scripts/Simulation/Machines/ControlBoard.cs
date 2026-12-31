@@ -41,6 +41,7 @@ public class ControlBoard
     private readonly Dictionary<string, Func<float>> readings = new();
     private readonly Dictionary<string, Func<Lamp>> lamps = new();
     private readonly Dictionary<string, ControlScreen> screens = new();
+    private readonly Dictionary<string, Func<string>> texts = new();
 
     public void Add(string name, Control control) => controls.Add(name, control);
 
@@ -67,6 +68,16 @@ public class ControlBoard
         ControlScreen screen = new(title);
         screens.Add(name, screen);
         return screen;
+    }
+
+    // A number in the manuals of this machine: {WarmPressure} in the text of the manual
+    public void AddText(string name, Func<string> get) => texts.Add(name, get);
+
+    public bool TryGetText(string name, out string text)
+    {
+        bool isFound = texts.TryGetValue(name, out Func<string> get);
+        text = isFound ? get() : null;
+        return isFound;
     }
 
     public bool TryGetScreen(string name, out ControlScreen screen) => TryFind(screens, name, out screen);

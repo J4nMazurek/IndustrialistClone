@@ -6,7 +6,8 @@ using UnityEngine.InputSystem;
 // works it. Sits on "Operating" in the Hierarchy. The HUD shows its texts, see ControlSign.
 // Buttons and switches react to a press. A lever, slider or knob is held: the mouse then moves that instead of the
 // view, and the wheel moves it a step without holding. A building can also have something of its own for the
-// interact key, see BuildTask.InteractText.
+// interact key, see BuildTask.InteractText. A manual is picked up, and the same key puts it away again when there is
+// nothing else to use.
 [DefaultExecutionOrder(25)]   // after MachineOperating
 public class ControlHand : MonoBehaviour
 {
@@ -18,6 +19,7 @@ public class ControlHand : MonoBehaviour
     [SerializeField] private WorldController worldController;
     [SerializeField] private MachineOperating operating;
     [SerializeField] private FirstPersonCameraMovement look;
+    [SerializeField] private ManualReader reader;
 
     [Header("Reach")]
     [Tooltip("Metres from the eyes to a button or lever. For a whole building it is the Inspect Distance of the construction tools.")]
@@ -91,7 +93,8 @@ public class ControlHand : MonoBehaviour
         {
             Target = FindTarget(view.transform);
             if (Target != null) Use(Target);
-            else UseBuilding();
+            else if (!reader.IsOpen) UseBuilding();
+            else if (interact.WasPressedThisFrame()) reader.Close();
         }
         Describe();
         if (Target != null) LightUp(Target);
@@ -109,6 +112,7 @@ public class ControlHand : MonoBehaviour
             if (MachineOperating.GetDistance(machine, eye.position) > dotDistance) continue;
             foreach (ControlPart part in machine.Controls)
             {
+                if (part.IsTaken) continue;
                 Vector3 direction = part.Center - eye.position;
                 float distance = direction.magnitude;
                 if (distance < dotDistance) IsNearControls = true;
@@ -167,6 +171,12 @@ public class ControlHand : MonoBehaviour
             return;
         }
         if (!WasPressed) return;
+        if (part.Manual != null)
+        {
+            reader.Open(part);
+            Target = null;   // it's in the player's hands now
+            return;
+        }
         if (part.Control.Lock != null)
         {
             Play(refuse);
@@ -264,6 +274,7 @@ public class ControlHand : MonoBehaviour
 
     private string GetHint(ControlPart part)
     {
+        if (part.Manual != null) return $"{key}  Take it out of the rack";
         if (part.IsHeld) return part.IsDragged ? "Move the mouse" : "";
         if (part.IsDragged) return $"Hold {key} and move the mouse, or scroll";
         return part.Control.Hold != null ? $"Hold {key}" : $"Press {key}";

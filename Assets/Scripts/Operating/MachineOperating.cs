@@ -56,10 +56,12 @@ public class MachineOperating : MonoBehaviour
     }
 
     // To the edge of its cells
-    public static float GetDistance(OperatedModel machine, Vector3 point)
+    public static float GetDistance(OperatedModel machine, Vector3 point) => GetDistance(machine.Build, point);
+
+    public static float GetDistance(Build build, Vector3 point)
     {
-        Vector2 min = machine.Build.Position;
-        Vector2 max = min + machine.Build.Size;
+        Vector2 min = build.Position;
+        Vector2 max = min + build.Size;
         Vector2 flat = new(point.x, point.z);
         return Vector2.Distance(flat, Vector2.Max(min, Vector2.Min(max, flat)));
     }

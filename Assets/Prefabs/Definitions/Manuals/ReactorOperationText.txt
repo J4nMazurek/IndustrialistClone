@@ -1,0 +1,117 @@
+Pressurised water reactor, {Megawatts} MW of heat.
+How to start it, run it and stop it by hand.
+
+> Put it back in the rack when you're done. Yes, you.
+
+# What it does | Plant
+The core makes heat. Water under high pressure carries it away without boiling, and gives it to the coolant that comes in from outside. That leaves as hot coolant and makes steam in the boilers.
+![Plant]
+**The control rods** are the gas pedal. All the way in they stop the core, further out means more power. **Boron** in the water slows the core down too, but evenly and slowly.
+**The pressurizer** keeps the water from boiling: heaters raise the pressure, spray lowers it.
+Hot fuel and hot water hold the power back by themselves. So the reactor settles at a new power every time the rods stop moving.
+
+# The left desk | Panel
+![DeskLeft]
+| No. | What | Normal |
+| 1-4 | Speed of the pumps | 80 to {SafeSpeed} |
+| 5-8 | Pumps on and off | All on |
+| 9-12 | Flow of each pump | As the slider |
+| 13 | Feed water, away from you is open | Closed |
+| 14 | Water level | {NormalLevel} |
+A pump can run at {SafeSpeed} forever. At 100% it's too hot after {OverheatTime} minutes and stops.
+> Sometimes a pump runs hot for no reason. Switch it off, wait until it's cold, switch it on. Three pumps are enough for 80%.
+
+# The middle desk
+![DeskMiddle]
+| No. | What | Normal |
+| 15-18 | Which rod banks follow the slider | All lit |
+| 19-22 | Where the banks really are | All level |
+| 23 | Rods out, 0 to {Steps} steps | |
+| 24, 25 | Two steps out, two steps in | |
+| 26 | Automatic or by hand | |
+| 27 | The power that automatic holds | |
+| 28 | Automatic scram | **On** |
+| 29 | Reset after a scram | |
+| 30 | Scram: all rods drop in | |
+Keep the four banks level. More than {MostUneven} steps apart and one side of the core gets too hot.
+
+# The right desk
+![DeskRight]
+| No. | What | Normal |
+| 31 | Heaters, more pressure | On |
+| 32 | Spray, less pressure | Off |
+| 33 | Relief valve, open while you hold it | Closed |
+| 34 | Pressure | {NormalPressure} MPa |
+| 35 | Boron in | Closed |
+| 36 | Boron out, with clean water | Closed |
+| 37 | Silences an alarm at once | |
+| 38 | Lights of the room | |
+At the pool in the hall: repair (39), pressure (40), level (41) and a second scram (42). On the big board: rods (48), pressure (49) and level (50).
+
+# Normal values
+| What | Cold | Ready | At full power |
+| Water | 21°C | {WarmStart}°C | {NormalWater}°C |
+| Pressure | 0.1 MPa | {NormalPressure} MPa | {NormalPressure} MPa |
+| Level | {NormalLevel} | {NormalLevel} | {NormalLevel} |
+| Fuel | 21°C | {WarmStart}°C | {NormalFuel}°C |
+| Period | steady | steady | steady |
+| Coolant out | 0/s | 0/s | {Coolant}/s |
+**Power** is the chain reaction, 100% is {Megawatts} MW.
+**Period** is the time in seconds in which the power grows 2.7 times. Short is fast. Steady means it doesn't change.
+**Reactivity** in $ says which way it goes: above 0 the power rises, below 0 it falls.
+
+# Before you start | Start
+1. **Electricity.** A cold start takes {Power} from outside for about {StartMinutes} minutes, because the turbines of this reactor don't make any yet. A battery needs {StartEnergy} in it.
+2. **Fuel.** At least {LeastRods} of the {Rods} rods in the core. The more, the better.
+3. **Coolant** at the inlet, and room for it at the outlet.
+4. Automatic scram (28) **on**.
+5. Switch automatic (26) to **by hand**. Now the desks are yours.
+! If the electricity stops halfway, the rods drop and you start again from the beginning.
+> Check the battery yourself. Don't believe the day shift.
+
+# Warming up
+1. Switch on all four pumps (5-8) and put their sliders (1-4) at 80%.
+2. Switch on the heaters (31).
+3. Wait for **{WarmTemperature}°C** and **{WarmPressure} MPa**. The pumps warm the water too, so don't start without them. It takes about half a minute.
+4. Lit up red after a scram? Press reset (29). It only works with the rods all the way in.
+> Good moment for coffee. Not on the desk.
+
+# Rods out
+1. All four banks (15-18) lit.
+2. Slider (23) to **{HalfSteps} steps**. Nothing seems to happen, but watch the period.
+3. Press out (24), two steps at a time. Around {CriticalSteps} steps the power starts to grow by itself: the core is critical.
+4. Wait after every press. Keep the period **above {HoldsRodsBelow} s**.
+Below {HoldsRodsBelow} s the rods hold still by themselves until it calms down. Below {ShortestPeriod} s the reactor scrams.
+5. From 1% on the power comes quickly. When the fuel gets hot, it slows down by itself.
+> Two steps, look, two steps, look. Everybody who was in a hurry has met the red lamp.
+
+# Running by hand | Run
+Keep these where they belong:
+| What | Between | If not |
+| Power | up to 100% | Rods in (25) |
+| Pressure | {LowPressure} and {HighPressure} MPa | Spray (32), or heaters (31) |
+| Water | below {HotWater}°C | More pump speed, or rods in |
+| Level | {LowLevel} and {HighLevel} | Feed water (13), then close it |
+| Pumps | {SafeSpeed} or less | Slider down |
+The level drops slowly while it runs. Open the feed water a little now and then.
+**More power, more pump speed.** The flow in % shouldn't be far below the power in %.
+**Why by hand?** Automatic never goes above {AutoPower}. You can hold 100%.
+
+# Fuel, xenon and boron
+**Fuel.** A full core lasts {RodLasts} minutes at 100%, twice as long at 50%. Used up rods have to leave through the outlet, or there is no room for new ones. Old fuel is weaker: take the rods further out.
+**Xenon** is a gas that the core makes and that slows it down. It follows the power some minutes later. After a scram it even rises for a while, so a restart may need the rods further out.
+**Boron.** Open (35) and everything goes slower, with the rods where they are. Good for keeping the rods in the middle of their way. (36) washes it out again, that takes a while.
+> Forgot to close 35? Everybody did once.
+
+# Stopping | Stop
+1. Slider (23) slowly to 0. The power falls within a minute or two.
+2. Leave the pumps on. The fuel stays warm for some minutes after the core has stopped.
+3. Heaters on: it stays ready, and the next start is quick. Heaters off: it cools down.
+**In a hurry:** the red button (30). That is a scram, and it's not a shame. See the red binder.
+**Going home:** switch automatic (26) on. It takes over from wherever you are.
+
+# Automatic | Auto
+On automatic the reactor starts, holds the power on knob (27), and stops when it has to. It needs nobody.
+It holds {AutoLeast} to {AutoPower}, and it waits by itself for electricity, fuel and coolant. After a scram it starts again, and a damaged core it cools and repairs.
+It always switches the automatic scram on.
+> It's slower than me and it has never once laughed at my jokes.

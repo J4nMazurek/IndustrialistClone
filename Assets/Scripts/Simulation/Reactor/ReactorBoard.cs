@@ -17,6 +17,7 @@ public static class ReactorBoard
         AddWater(board, reactor);
         AddSafety(board, reactor);
         AddReadings(board, task);
+        ReactorManual.AddTexts(board, task);
         board.AddSwitch("Lights", "Room lights", () => task.HasRoomLights, isOn => task.HasRoomLights = isOn);
         return board;
     }
@@ -150,6 +151,8 @@ public static class ReactorBoard
         // Its lamps, see RoomLights
         board.AddReading("Light_Room", () => reactor.HasPower && task.HasRoomLights ? 1f : 0.08f);
         board.AddReading("Light_Desk", () => reactor.HasPower ? 1f : 0.3f);
+        foreach (string place in new[] { "Hall", "Pumps", "Stairs", "Outside" })
+            board.AddReading("Light_" + place, () => reactor.HasPower ? 1f : 0.08f);
         board.AddReading("Light_Pool", () => Mathf.Clamp01(0.05f + Mathf.Sqrt(reactor.Core.Heat)));
         board.AddReading("Light_Alarm", () => reactor.Alarms.IsLoud || reactor.IsStopped ? 1f : 0f);
 

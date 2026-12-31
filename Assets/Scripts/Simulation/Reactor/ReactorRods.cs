@@ -79,10 +79,13 @@ public class ReactorRods
         {
             float sum = 0f;
             foreach (float position in positions)
-                sum += position - Mathf.Sin(position * 2f * Mathf.PI) / (2f * Mathf.PI);
+                sum += GetWorth(position);
             return settings.Worth * sum / Groups;
         }
     }
+
+    // The part of what a bank is worth that it gives back when it is this far out
+    public static float GetWorth(float position) => position - Mathf.Sin(position * 2f * Mathf.PI) / (2f * Mathf.PI);
 
     // How much hotter the hottest part of the core is because the groups aren't level. 1 = not.
     public float HotSpot => 1f + settings.UnevenHeat * Mathf.InverseLerp(settings.MostUneven, 1f, Unevenness);

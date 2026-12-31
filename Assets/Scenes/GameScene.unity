@@ -4459,6 +4459,7 @@ MonoBehaviour:
   playerInput: {fileID: 794682945}
   controlHand: {fileID: 1131695274}
   operating: {fileID: 1131695276}
+  manualReader: {fileID: 1131695277}
   noticeTime: 2.5
   earnedTime: 4
   inspectRefreshTime: 0.2
@@ -5113,6 +5114,7 @@ GameObject:
   - component: {fileID: 1131695275}
   - component: {fileID: 1131695274}
   - component: {fileID: 1131695273}
+  - component: {fileID: 1131695277}
   m_Layer: 0
   m_Name: Operating
   m_TagString: Untagged
@@ -5252,6 +5254,7 @@ MonoBehaviour:
   worldController: {fileID: 1453855052}
   operating: {fileID: 1131695276}
   look: {fileID: 794682949}
+  reader: {fileID: 1131695277}
   reach: 2.9
   forgiving: 2.5
   dotDistance: 5
@@ -5311,6 +5314,30 @@ MonoBehaviour:
     BlinksPerSecond: 1.6
   screens: {fileID: 820202504}
   roomLights: {fileID: 135529457}
+--- !u!114 &1131695277
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1131695271}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34c73fe6be1de374887bb9309cf79aa1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ManualReader
+  hand: {fileID: 1131695274}
+  tools: {fileID: 1046141154}
+  carryDistance: 6
+  previousKey: 31
+  nextKey: 32
+  voice: {fileID: 1131695273}
+  turn:
+    Clip: {fileID: 8300000, guid: 0be979227ba3e674496fe3ec107197a0, type: 3}
+    Volume: 0.5
+  pickUp:
+    Clip: {fileID: 8300000, guid: 54ed748301cb1654ea23f4989cd277d9, type: 3}
+    Volume: 0.5
 --- !u!1 &1203145295
 GameObject:
   m_ObjectHideFlags: 0

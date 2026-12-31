@@ -1,0 +1,58 @@
+What every tile above the screens means, and what to do about it.
+The number on the tile, like {#POWER HIGH}, is the number in here and in the list of events.
+
+> Read it BEFORE it blinks.
+
+# How the alarms work | How
+A new alarm blinks and sounds for {AlarmTime} seconds. After that its tile stays lit until it's over, and then goes out by itself. Silence (37) stops the blinking at once.
+**Yellow** is a warning. **Red** is danger.
+A warning gives you time. With the automatic scram on, the reactor stops by itself at the second limit in the tables.
+On automatic you don't have to do anything about any of these.
+## Which page
+| Alarms | About |
+| {#POWER HIGH} to {#FUEL HOT} | Power and fuel |
+| {#WATER HOT} to {#LEVEL HIGH} | Water and pressure |
+| {#FLOW LOW} to {#NO COOLANT} | Pumps and coolant |
+| {#RODS UNEVEN} to {#CORE DAMAGE} | The rest |
+
+# Power and fuel | Power
+| No. | Tile | Warns | Scram |
+| {#POWER HIGH} | Power high | above {HighPower} | {MostPower} |
+| {#PERIOD SHORT} | Period short | below {ShortPeriod} s | {ShortestPeriod} s |
+| {#FUEL HOT} | Fuel hot | above {HotFuel}°C | {HottestFuel}°C |
+## {#POWER HIGH}  Power high
+Rods in, two steps at a time (25). It comes down within half a minute.
+## {#PERIOD SHORT}  Period short
+The power grows too fast. Take your hand off the slider. Still short? A few steps in.
+## {#FUEL HOT}  Fuel hot
+Too much power, or too little flow. Rods in and pumps up. Check that the four banks are level too: the hottest place counts.
+
+# Water and pressure | Water
+| No. | Tile | Warns | Scram |
+| {#WATER HOT} | Water hot | above {HotWater}°C | {HottestWater}°C |
+| {#PRESSURE HIGH} | Pressure high | above {HighPressure} MPa | {HighestPressure} MPa |
+| {#PRESSURE LOW} | Pressure low | below {LowPressure} MPa | {LowestPressure} MPa |
+| {#LEVEL LOW} | Level low | below {LowLevel} | {LowestLevel} |
+| {#LEVEL HIGH} | Level high | above {HighLevel} | never |
+**{#WATER HOT}** The heat doesn't get out. Rods in, and look for {#NO COOLANT}.
+**{#PRESSURE HIGH}** Spray on (32) until it's below {NormalPressure} MPa. In a hurry: hold the relief valve (33), but that costs water. It opens by itself at {ReliefOpensAt} MPa.
+**{#PRESSURE LOW}** Spray off, heaters on (31). Under low pressure the water boils, and pumps can't move bubbles.
+**{#LEVEL LOW}** Open the feed water (13). It needs coolant at the inlet.
+**{#LEVEL HIGH}** Close the feed water. Steam has no room and the pressure rises.
+
+# Pumps and coolant | Pumps
+**{#FLOW LOW}  Flow low.** The pumps are too slow for this power. Sliders up, or rods in. Below {LeastFlow} flow with more than 25% power it scrams.
+**{#PUMP FAULT}  Pump fault.** One pump runs hot or has stopped. Its lamp blinks on the left desk.
+1. Switch that pump off (5-8).
+2. Power below 80%, three pumps can carry that.
+3. Wait until it's cold, that takes up to {CoolTime} s.
+4. Switch it on again.
+**{#NO COOLANT}  No coolant.** Nothing takes the heat away: there is no coolant at the inlet, or no room at the outlet. Rods in, then look outside. The water can take it for about a minute at 50%.
+> Nine times out of ten it's the pipe to the boilers that is full.
+
+# The rest | Rest
+**{#RODS UNEVEN}  Rods uneven.** Two banks are more than {MostUneven} steps apart. Light all four (15-18) and move the slider.
+**{#XENON HIGH}  Xenon high.** Usual after a scram or a big step down. Rods further out, or wait some minutes.
+**{#FUEL LOW}  Fuel low.** Less than {LowRods} of {Rods} rods left. Bring fuel, and see that used rods can leave.
+**{#NO POWER}  No power.** The building has no electricity. The rods drop by themselves. See the red binder.
+**{#CORE DAMAGE}  Core damage.** The fuel was above {DamageFrom}°C. See the red binder.
