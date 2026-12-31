@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: nuclearreactor
   <DisplayName>k__BackingField: Nuclear Reactor
-  <Prefab>k__BackingField: {fileID: 3292153934426936952, guid: ced9eceb18ee26e43aeb54e092fc687f, type: 3}
-  <Size>k__BackingField: {x: 26, y: 22}
+  <Prefab>k__BackingField: {fileID: 8704201478952512737, guid: 933a0e3105b155640a807f41da3647c3, type: 3}
+  <Size>k__BackingField: {x: 40, y: 34}
   <Category>k__BackingField: 0
   <Section>k__BackingField: 1
   <MenuOrder>k__BackingField: 10
@@ -23,20 +23,20 @@ MonoBehaviour:
   Nodes:
   - Direction: 0
     Kind: 1
-    Capacity: 48000
-    PipeCell: {x: 26, y: 15}
+    Capacity: 12000
+    PipeCell: {x: 40, y: 13}
   - Direction: 0
     Kind: 0
     Capacity: 20
-    PipeCell: {x: 26, y: 6}
+    PipeCell: {x: 40, y: 4}
   - Direction: 1
     Kind: 1
-    Capacity: 48000
-    PipeCell: {x: -1, y: 15}
+    Capacity: 12000
+    PipeCell: {x: -1, y: 22}
   - Direction: 1
     Kind: 0
     Capacity: 20
-    PipeCell: {x: -1, y: 6}
+    PipeCell: {x: -1, y: 11}
   Recipes:
   - {fileID: 11400000, guid: d9e6a961d4581304aaea0277c3d65480, type: 2}
   <Power>k__BackingField:
@@ -44,51 +44,24 @@ MonoBehaviour:
     Kilowatts: 1000
     Source: 0
     Stores: 0
-    OwnReach: 30
+    OwnReach: 50
     Points:
-    - Position: {x: 6.5, y: 3.309999, z: 8.699997}
+    - Position: {x: 17.5, y: 10.6, z: -7.5}
       Voltage: 1
+  <Task>k__BackingField: {fileID: 11400000, guid: 560308a489ae10c4dad5b107dc21c615, type: 2}
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
   <Clips>k__BackingField:
     Cycle: {fileID: 0}
-    Start: {fileID: 4145944578420846925, guid: ede0d4ac2f6d0d5468f3badc374251f8, type: 3}
-    Run: {fileID: -8630093595735637923, guid: ede0d4ac2f6d0d5468f3badc374251f8, type: 3}
-    Stop: {fileID: -5997334325217879099, guid: ede0d4ac2f6d0d5468f3badc374251f8, type: 3}
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
     Level: {fileID: 0}
     Day: {fileID: 0}
   <Effects>k__BackingField:
   - Kind: 1
-    Point: FX_Smoke_01
-    Size: 0.7
-    Color: {r: 0.62, g: 0.64, b: 0.66, a: 1}
-    From: 0
-    To: 1
-  - Kind: 5
-    Point: FX_Light_Lamp_01
-    Size: 6
-    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
-    From: 0
-    To: 1
-  - Kind: 1
-    Point: FX_Smoke_02
-    Size: 1.5
-    Color: {r: 0.62, g: 0.64, b: 0.66, a: 1}
-    From: 0
-    To: 1
-  - Kind: 5
-    Point: FX_Light_Core_01
-    Size: 7
-    Color: {r: 0.35, g: 0.85, b: 1, a: 1}
-    From: 0
-    To: 1
-  - Kind: 1
     Point: FX_Steam_01
-    Size: 1
+    Size: 1.4
     Color: {r: 0.62, g: 0.64, b: 0.66, a: 1}
-    From: 0
-    To: 1
-  - Kind: 5
-    Point: FX_Light_Hall_01
-    Size: 10
-    Color: {r: 1, g: 0.82, b: 0.6, a: 1}
     From: 0
     To: 1

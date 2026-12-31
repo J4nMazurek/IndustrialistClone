@@ -20,6 +20,12 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | Sounds of building, and how loud they are | **World > Placement effects > Sounds** |
 | Dust when you place or delete something | **World > Placement effects > Dust** |
 | The sign above machines without power | **World > No power signs** |
+| Operate mode: how fast levers, needles, doors and lamps move, and the colours of lamps | **World > Operating** (*Machine Operating*) |
+| Aiming at buttons and levers: reach, how precise it has to be, speed of the mouse, sounds | **World > Operating** (*Control Hand*) |
+| How dark it is indoors | **World > Operating** (*Indoors*) |
+| The colours of the screens on machines, and how often they change | **World > Operating > Screens** |
+| The lamps in buildings | **World > Operating > Room lights** |
+| The hum and the alarm of a big building | **World > Operating > Room sounds** |
 | How building, wiring, piping, deleting and copying feel | **Construction tools** (one component per tool, clicks and drags are on *Tool Pointer*) |
 | Colours of the ghosts, the box, the ring and the preview wire | **Construction tools** (*Placement Preview*) and its children |
 | The x-ray view: darkness, colours, sizes, pulses, items in the pipes | **Construction tools > X-ray view**. The legend has its own copy of the colours in `GameHUD.uss`. |
@@ -38,6 +44,8 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 |---|---|
 | A building: size, ports, recipes, power, place in the menu, effects | `Assets/Prefabs/Definitions/Buildings`, one asset per building |
 | A recipe, a resource or a pipe | `Recipes`, `Resources` and `Pipes`, next to `Buildings` |
+| The Nuclear Reactor: heat, rods, pumps, pressure, xenon, limits, the automatic mode, and what it burns | `Tasks > NuclearReactor`, next to `Buildings` |
+| The font of the screens on machines | `Assets/UI/Screens/PixelFont.txt`: every sign is drawn with `#` |
 | Which key does what | `Assets/InputSystem/InputSystem_Actions.inputactions`. Ctrl+C, X, T, F and so on are in `HUDShortcuts.cs`. The keys written on the buttons are plain text in `GameHUD.uxml`, and hints that name a key are in the scripts of the tools, so change those too. |
 | How the HUD looks | `Assets/UI/Styles/GameHUD.uss`. What is on it is in `Assets/UI/Documents/GameHUD.uxml`. |
 | The texts of the HUD | `HUDTexts.cs`, `InspectTexts.cs` and `StatusSign.cs`. What a tool says is in the folder of that tool. |
@@ -52,6 +60,25 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 4. Run **Tools > Fill Build Menu**. It adds the building to the menu and links its icon, wire points and animations.
 
 **A junction:** a building with a *Lower Pipe* and an *Upper Pipe*. It has to be square with a cell in the middle, and its four ports are *Through*. The rest works by itself.
+
+**Buttons, levers, screens and rooms:** name the parts in the model and run **Tools > Fill Build Menu**. It lists them on the prefab (*Model Parts*).
+
+| Name | What it does |
+|---|---|
+| `Button_`, `Switch_`, `Lever_`, `Slider_`, `Knob_` | Can be used in operate mode |
+| `Lamp_`, `Needle_`, `Spin_`, `Move_`, `Glow_` | Shows something |
+| `Screen_` | A flat rectangle with text on it. `Screen_Main` works on every machine. |
+| `Switch_Power` | Turns the machine on and off. Works on every machine. |
+| `Door_` | Opens when you come close |
+| `Light_` | An empty object where a lamp hangs. The word after it is a kind on **Room lights**. |
+| `COL_` | A box you can't walk through. With one of these the box around the whole building goes away, so you can walk in. |
+| `INSIDE_` | A box that says where indoors is |
+
+Empty objects with the same name and `_End` or `_Tip` say how a part moves: `_End` is where a button, slider or door ends up, `_Tip` and `_End` are the end of a lever or switch when it is off and on, and `_Tip` is a point in front of a knob, needle or wheel.
+
+What they do is on the `ControlBoard` of the building's `BuildTask`, under the same name without the first word. `ReactorBoard.cs` is an example. `ControlBoard.AddScreen` puts lines, bars and a graph on a screen without any drawing code.
+
+**Something for the interact key:** override `InteractText` and `Interact` or `HoldInteract` in the `BuildTask`. `HandCrankDefinition.cs` is the smallest example.
 
 **A recipe:** choose **Create > Definitions > Recipe** in `Recipes`, and add it to *Recipes* on the building. Inputs and outputs go to the ports of the building in the same order.
 
@@ -74,6 +101,8 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | node | A place on a building where a pipe or a wire connects |
 | port | A node for pipes |
 | wire point | A place for the end of a wire |
+| task | What a building does that isn't a recipe (`BuildTask`), like the reactor |
+| control board | What the buttons, levers, lamps and screens on a building do (`ControlBoard`) |
 | cell | One square metre of the grid |
 | junction | A building where two lines of pipe cross without joining |
 | network | Pipes that are joined, also through junctions. Wires have no network, power just follows their arrows. |
@@ -85,8 +114,9 @@ Every script starts with what it does and, if it's in the scene, on which object
 | Folder in `Assets/Scripts` | What is in it |
 |---|---|
 | `Definitions` | What a building, recipe, resource or pipe is. The assets are made from these. |
-| `Simulation` | The rules, without anything to look at: machines, pipes, power, weather. Start with `World.cs`. |
+| `Simulation` | The rules, without anything to look at: machines, pipes, power, weather, the reactor. Start with `World.cs`. |
 | `WorldView` | Shows the factory: models, animations, wires, undo. Start with `WorldController.cs`. |
+| `Operating` | Operate mode: buttons, levers, screens, doors and rooms. Start with `MachineOperating.cs`. |
 | `Tools` | Building, wiring, piping, deleting and copying. Start with `ConstructionTools.cs`. |
 | `XRay` | The see-through view of construction mode. Start with `XRayView.cs`. |
 | `Effects` | Smoke, sparks, lights, sounds, dust and camera shake |
@@ -96,4 +126,4 @@ Every script starts with what it does and, if it's in the scene, on which object
 
 `Assets/Editor` only has the **Fill Build Menu** tool.
 
-How it fits together: the player uses a tool, the tool asks `WorldController`, and that changes the `World`. Ten times a second the `World` moves on. Everything you see only looks at the `World` and never changes it.
+How it fits together: the player uses a tool, the tool asks `WorldController`, and that changes the `World`. Ten times a second the `World` moves on. Everything you see only looks at the `World` and never changes it. In operate mode `ControlHand` works the controls on a `ControlBoard` directly, which can't be undone.
