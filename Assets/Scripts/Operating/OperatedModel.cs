@@ -51,11 +51,11 @@ public class OperatedModel
 
     private void Add(ModelPart part)
     {
-        ControlBoard board = Build.Task?.Board;
+        ControlBoard board = Build.Board;
         switch (part.Kind)
         {
             case PartKind.Lamp:
-                if (part.Part.TryGetComponent(out Renderer lamp) && board != null && board.TryGetLamp(part.Name, out Func<ControlBoard.Lamp> color))
+                if (part.Part.TryGetComponent(out Renderer lamp) && board.TryGetLamp(part.Name, out Func<ControlBoard.Lamp> color))
                     lamps.Add(new LampPart { Renderer = lamp, Get = color, Shown = (LampColor)(-1) });
                 break;
             case PartKind.Glow:
@@ -95,19 +95,19 @@ public class OperatedModel
     private bool TryGetReading(ModelPart part, out Func<float> get)
     {
         get = null;
-        ControlBoard board = Build.Task?.Board;
-        return board != null && board.TryGetReading(part.Name, out get);
+        ControlBoard board = Build.Board;
+        return board.TryGetReading(part.Name, out get);
     }
 
     // The power switch works on every machine
     private bool TryGetControl(ModelPart part, out ControlBoard.Control control)
     {
-        ControlBoard board = Build.Task?.Board;
-        if (board != null && board.TryGetControl(part.FullName, out control)) return true;
+        ControlBoard board = Build.Board;
+        if (board.TryGetControl(part.FullName, out control)) return true;
         if (part.FullName != "Switch_Power")
         {
             control = null;
-            return board != null && board.TryGetControl(part.Name, out control);
+            return board.TryGetControl(part.Name, out control);
         }
 
         control = new ControlBoard.Control

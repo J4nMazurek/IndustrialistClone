@@ -60,8 +60,7 @@ public class ManualReader : MonoBehaviour
     // A value of this machine, so the manual always says what is true
     private static string GetValue(Build build, string name)
     {
-        ControlBoard board = build.Task?.Board;
-        if (board != null && board.TryGetText(name, out string text)) return text;
+        if (build.Board.TryGetText(name, out string text)) return text;
         if (name == "Name") return build.Definition.Title;
         if (name == "Power") return HUDTexts.Power(build.Definition.Power.Kilowatts);
         Debug.LogError($"A manual of {build.Definition.name} asks for {{{name}}}, which its ControlBoard doesn't have.");

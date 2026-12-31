@@ -4,7 +4,7 @@ public static class ScreenPages
     // Null if there is nothing for it
     public static ScreenPage Create(Build build, string name)
     {
-        if (build.Task?.Board != null && build.Task.Board.TryGetScreen(name, out ControlScreen screen)) return new BoardPage(screen);
+        if (build.Board.TryGetScreen(name, out ControlScreen screen)) return new BoardPage(screen);
         if (name == "Main") return new MachinePage(build);
         return build.Task is ReactorTask reactor ? CreateReactorPage(reactor, name) : null;
     }

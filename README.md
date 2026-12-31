@@ -86,7 +86,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 
 Empty objects with the same name and `_End` or `_Tip` say how a part moves: `_End` is where a button, slider or door ends up, `_Tip` and `_End` are the end of a lever or switch when it is off and on, and `_Tip` is a point in front of a knob, needle or wheel.
 
-What they do is on the `ControlBoard` of the building's `BuildTask`, under the same name without the first word. `ReactorBoard.cs` is an example. `ControlBoard.AddScreen` puts lines, bars and a graph on a screen without any drawing code.
+What they do is on the `ControlBoard` of the building, under the same name without the first word. A `BuildTask` adds its own in `AddTo`. `ReactorBoard.cs` is an example. `ControlBoard.AddScreen` puts lines, bars and a graph on a screen without any drawing code.
 
 **A manual:** write the pages in a text file and make an asset for it with **Create > Definitions > Manual** (both in `Definitions/Manuals`). Set *Part*: `Operation` belongs to the part of the model named `Manual_Operation`. Then add it to *Manuals* on the building. The paper, the ink, the cover and the font can be different for every manual.
 

@@ -61,8 +61,9 @@ public abstract class BuildTask
     public virtual object CopySettings() => null;
     public virtual void PasteSettings(object settings) { }   // what CopySettings of the same kind of task gave
 
-    // The buttons, levers, lamps and gauges on its model. Null = none, except the ones every machine can have.
-    public virtual ControlBoard Board => null;
+    // Puts the buttons, levers, lamps and gauges of its model on the board of the building. Called once, and only when
+    // somebody asks for the board.
+    public virtual void AddTo(ControlBoard board) { }
 }
 
 // The settings of a kind of task. They are the same for every building that uses them.

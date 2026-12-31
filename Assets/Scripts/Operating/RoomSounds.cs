@@ -33,7 +33,7 @@ public class RoomSounds : MonoBehaviour
             float volume = 0f, strength = 0f;
             foreach (OperatedModel machine in operating.Near)
             {
-                ControlBoard board = machine.Build.Task?.Board;
+                ControlBoard board = machine.Build.Board;
                 if (view == null || board == null || !board.TryGetReading(loop.Reading, out Func<float> get)) continue;
                 float heard = operating.Inside == machine ? 1f
                     : loop.Outside * (1f - MachineOperating.GetDistance(machine, view.transform.position) / distance);

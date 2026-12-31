@@ -8,9 +8,8 @@ public static class ReactorBoard
     private const string AutoLock = "Automatic is in control";
     private static readonly string[] groupNames = { "A", "B", "C", "D" };
 
-    public static ControlBoard Create(ReactorTask task)
+    public static void AddTo(ControlBoard board, ReactorTask task)
     {
-        ControlBoard board = new();
         Reactor reactor = task.Reactor;
         AddRods(board, reactor);
         AddPumps(board, reactor);
@@ -19,7 +18,6 @@ public static class ReactorBoard
         AddReadings(board, task);
         ReactorManual.AddTexts(board, task);
         board.AddSwitch("Lights", "Room lights", () => task.HasRoomLights, isOn => task.HasRoomLights = isOn);
-        return board;
     }
 
     private static Func<string> LockedByAuto(Reactor reactor) => () => reactor.Autopilot.IsOn ? AutoLock : null;

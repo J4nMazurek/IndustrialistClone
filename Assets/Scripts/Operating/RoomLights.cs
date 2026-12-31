@@ -62,7 +62,7 @@ public class RoomLights : MonoBehaviour
     // The building can have a reading for it, like Light_Pool. Otherwise it's on as long as there is electricity.
     private Func<float> FindStrength(Build build, string name)
     {
-        if (build.Task?.Board != null && build.Task.Board.TryGetReading("Light_" + name, out Func<float> get)) return get;
+        if (build.Board.TryGetReading("Light_" + name, out Func<float> get)) return get;
         return () => build.IsOn && (!build.NeedsPower || build.HasPower) ? 1f : emergencyLight;
     }
 

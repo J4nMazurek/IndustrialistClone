@@ -42,6 +42,19 @@ public class Build
     public ResourceDefinition Choice { get; set; }   // what the player picked for it, like what a filter lets through
     public List<Wire> Wires { get; } = new();   // of all its power nodes
 
+    // What can be read and set on it. Only made when somebody asks for it.
+    public ControlBoard Board
+    {
+        get
+        {
+            if (board != null) return board;
+            board = new ControlBoard();
+            Task?.AddTo(board);
+            return board;
+        }
+    }
+    private ControlBoard board;
+
     private readonly MachineNodes nodes;
     private readonly Generator generator;    // null for everything else
 

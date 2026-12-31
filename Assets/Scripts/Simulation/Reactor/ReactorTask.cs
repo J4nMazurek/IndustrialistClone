@@ -9,7 +9,6 @@ public class ReactorTask : BuildTask
     private const int Coolant = 0, FuelRod = 1;
     private const int HotCoolant = 0, SpentFuel = 1;
 
-    private readonly ControlBoard board;
     private float heatWaiting;    // coolant that is heated but isn't a whole number yet
     private float feedWaiting;    // the same for the coolant the reactor drinks itself
 
@@ -18,13 +17,13 @@ public class ReactorTask : BuildTask
     public float CoolantFlow { get; private set; }   // per second, smoothed
 
     public override bool RunsRecipe => false;
-    public override ControlBoard Board => board;
 
     public ReactorTask(Build build, ReactorSettings settings) : base(build)
     {
         Reactor = new Reactor(settings, build.InstanceID);
-        board = ReactorBoard.Create(this);
     }
+
+    public override void AddTo(ControlBoard board) => ReactorBoard.AddTo(board, this);
 
     public bool HasPower => Build.IsOn && (!Build.NeedsPower || Build.HasPower);
     public float NeedsKilowatts => Build.Definition.Power.Kilowatts;
