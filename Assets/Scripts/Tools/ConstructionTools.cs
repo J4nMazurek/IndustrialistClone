@@ -20,7 +20,7 @@ public class ConstructionTools : MonoBehaviour
     [SerializeField] private CopyTool copyTool;
 
     [Header("First person")]
-    [Tooltip("How far away you can read what is inside a machine or pipe, in metres.")]
+    [Tooltip("How far away you can read what is inside a machine or pipe, and use the interact key on it, in metres.")]
     [SerializeField, Min(0f)] private float inspectDistance = 12f;
 
     // A tool is done, like after a right click with nothing left to cancel. The HUD then leaves the mode.

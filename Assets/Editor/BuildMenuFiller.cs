@@ -5,7 +5,8 @@ using UnityEngine;
 // Tools > Fill Build Menu
 // Lists every BuildDefinition in the BuildRegistry, which is what the build menu and the recipe book show,
 // and gives the ones without an icon the picture with the same name. It also reads where wires go from the
-// Node_Power_01, Node_Power_02... in the prefab, and which animations the model has. Everything else is set on
+// Node_Power_01, Node_Power_02... in the prefab, which animations the model has, and its buttons, screens and rooms
+// (ModelPartsFinder). Everything else is set on
 // the definition itself.
 public static class BuildMenuFiller
 {
@@ -29,6 +30,7 @@ public static class BuildMenuFiller
         {
             FillWirePoints(definition);
             FillClips(definition);
+            ModelPartsFinder.Fill(definition);
             if (definition.Icon != null) continue;
 
             Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>($"{IconFolder}/{definition.name}.png");

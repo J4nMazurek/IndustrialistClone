@@ -29,6 +29,7 @@ public class FirstPersonCameraMovement : MonoBehaviour
     public float Yaw { get; private set; }
     public Vector3 RestPosition { get; private set; }   // of the camera when standing, from the player
     public float BaseFOV { get; private set; }          // when walking or standing still
+    public bool IsHeld { get; set; }                    // the mouse moves a lever now instead of the view
 
     private FirstPersonPlayerMovement playerMovement;
     private InputAction lookAction;
@@ -76,7 +77,7 @@ public class FirstPersonCameraMovement : MonoBehaviour
 
     private void UpdateLook()
     {
-        if (!lookAction.enabled) return;
+        if (!lookAction.enabled || IsHeld) return;
 
         Vector2 lookInput = lookAction.ReadValue<Vector2>();
 

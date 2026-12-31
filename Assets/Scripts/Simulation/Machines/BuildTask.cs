@@ -30,6 +30,39 @@ public abstract class BuildTask
     public virtual bool IsBroken => false;
 
     protected bool LacksPower => Build.NeedsPower && !Build.HasPower;
+
+    // ---- For a task that does the work of the recipe itself, like the reactor ----
+    // Its recipe then only says what goes in and out, for the pipes and the recipe book.
+
+    public virtual bool RunsRecipe => true;    // false = what is below counts instead
+    public virtual bool WantsPower => true;
+    public virtual BuildStatus GetStatus(out int slot)
+    {
+        slot = 0;
+        return BuildStatus.Working;
+    }
+
+    public virtual bool HasProblem => false;   // makes the signs red
+
+    // Lets in something the recipe doesn't name, like a second kind of fuel
+    public virtual bool Accepts(int inputSlot, ResourceDefinition resource) => false;
+
+    public virtual string StateText => null;   // for the signs, instead of the usual sentence
+
+    // ---- Operate mode ----
+
+    // What the interact key does when the player looks at the building from close by, like "Take 10 Coal".
+    // Null = nothing. ControlHand is the only one that looks at that key.
+    public virtual string InteractText => null;
+    public virtual void Interact() { }                      // when the key goes down, or with a click from above
+    public virtual void HoldInteract(float deltaTime) { }   // every frame while it is down
+
+    // What the player set, for a copy of the building. Not what happened to it since then. Null = nothing.
+    public virtual object CopySettings() => null;
+    public virtual void PasteSettings(object settings) { }   // what CopySettings of the same kind of task gave
+
+    // The buttons, levers, lamps and gauges on its model. Null = none, except the ones every machine can have.
+    public virtual ControlBoard Board => null;
 }
 
 // The settings of a kind of task. They are the same for every building that uses them.

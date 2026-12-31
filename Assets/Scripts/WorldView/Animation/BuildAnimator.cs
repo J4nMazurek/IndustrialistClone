@@ -41,7 +41,8 @@ public abstract class BuildAnimator
     protected virtual bool IsOn()
     {
         if (build.Fixture != null) return build.Fixture.Flow > 0f;
-        if (build.ActiveRecipe != null || build.Task != null) return build.GetStatus(out _) == BuildStatus.Working;
+        bool isOnlyGenerator = build.IsGenerator && build.ActiveRecipe == null;
+        if (!isOnlyGenerator && (build.ActiveRecipe != null || build.Task != null)) return build.GetStatus(out _) == BuildStatus.Working;
         return build.IsGenerator ? build.PowerMade > 0f : build.SendsPower;
     }
 

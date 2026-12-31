@@ -168,13 +168,19 @@ public class BuildMenuView
         string power = DescribePower(building.Power);
         detailName.text = building.Title;
         detailSize.text = power == null ? size : size + ", " + power;
-        detailHint.text = book.GetRecipes(building).Count switch
+        detailHint.text = GetHint(building);
+    }
+
+    private string GetHint(BuildDefinition building)
+    {
+        bool hasDescription = !string.IsNullOrEmpty(building.Description);
+        int recipes = book.GetRecipes(building).Count;
+        if (recipes == 0)
         {
-            0 when !string.IsNullOrEmpty(building.Description) => building.Description,
-            0 when building.IsJunction => "Lets two pipes cross without joining them",
-            0 => TaskTexts.Describe(building) ?? "No recipe",
-            1 => "Right click for its recipe",
-            int count => $"Right click for its {count} recipes"
-        };
+            if (hasDescription) return building.Description;
+            return building.IsJunction ? "Lets two pipes cross without joining them" : TaskTexts.Describe(building) ?? "No recipe";
+        }
+        string hint = recipes == 1 ? "Right click for its recipe" : $"Right click for its {recipes} recipes";
+        return hasDescription ? $"{building.Description}. {hint}" : hint;
     }
 }

@@ -1,0 +1,64 @@
+using UnityEngine;
+
+// Moves one part of a model to a value from 0 to 1: a cap that slides, a handle that turns over, a needle or a wheel.
+public class PartMover
+{
+    private const float RoundTurn = 270f;   // degrees of a knob or a needle from 0 to 1
+
+    private readonly PartKind kind;
+    private readonly Transform part;
+    private readonly Vector3 restPosition;        // as in the model, which shows value 0
+    private readonly Quaternion restRotation;
+    private readonly Vector3 slide;               // from 0 to 1
+    private readonly Quaternion turn;             // the same
+    private readonly Vector3 axis;
+
+    public Transform Part => part;
+    public float Shown { get; private set; }
+
+    public PartMover(ModelPart info, Transform model)
+    {
+        kind = info.Kind;
+        part = info.Part;
+        restPosition = part.localPosition;
+        restRotation = part.localRotation;
+
+        // Everything is worked out in the space of its parent, so it goes along when that moves
+        Vector3 origin = part.position;
+        Vector3 tip = ToParent(model.TransformPoint(info.Tip) - origin);
+        Vector3 end = ToParent(model.TransformPoint(info.End) - origin);
+        slide = end;
+        axis = tip.normalized;
+        turn = kind is PartKind.Switch or PartKind.Lever ? Quaternion.FromToRotation(tip, end) : Quaternion.identity;
+    }
+
+    private Vector3 ToParent(Vector3 direction) =>
+        part.parent != null ? part.parent.InverseTransformVector(direction) : direction;
+
+    public void Show(float value)
+    {
+        if (value == Shown) return;
+        Shown = value;
+        switch (kind)
+        {
+            case PartKind.Switch:
+            case PartKind.Lever:
+                part.localRotation = Quaternion.SlerpUnclamped(Quaternion.identity, turn, value) * restRotation;
+                break;
+            case PartKind.Knob:
+            case PartKind.Needle:
+                part.localRotation = Quaternion.AngleAxis(value * RoundTurn, axis) * restRotation;
+                break;
+            default:
+                part.localPosition = restPosition + slide * value;
+                break;
+        }
+    }
+
+    // For something that keeps turning
+    public void Turn(float degrees) => part.localRotation = Quaternion.AngleAxis(degrees, axis) * part.localRotation;
+
+    // Goes there in a moment instead of at once. speed is how much per second.
+    public void MoveTo(float value, float speed, float deltaTime) =>
+        Show(Mathf.MoveTowards(Shown, value, speed * deltaTime));
+}

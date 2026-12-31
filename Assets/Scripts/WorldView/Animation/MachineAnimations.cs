@@ -43,13 +43,13 @@ public class MachineAnimations : MonoBehaviour
             case FloodlightTask:
                 return new LampAnimator(build, new ClipPlayer(model), settings, new BuildGlow(model, darkMaterials));
         }
-        if (clips.Cycle == null) return null;
+        if (clips.Cycle == null) return build.Definition.Effects.Length > 0 ? new StillAnimator(build, settings) : null;
 
         // Only these don't switch their own lamps in the clips
+        if (build.IsGenerator && build.Definition.Recipes.Length == 0)
+            return new CrankAnimator(build, new ClipPlayer(model), settings, new BuildGlow(model, darkMaterials));
         if (build.Definition.Recipes.Length > 0 || build.Task != null)
             return new JobAnimator(build, new ClipPlayer(model), settings, new BuildGlow(model, darkMaterials));
-        if (build.IsGenerator)
-            return new CrankAnimator(build, new ClipPlayer(model), settings, new BuildGlow(model, darkMaterials));
         return null;
     }
 

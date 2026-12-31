@@ -1304,3 +1304,59 @@
 }
 
 #hud #fps-sign.shown { display: flex; }
+
+/* ---- Operate mode: the dot you aim with, and what you look at ---- */
+
+#aim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    align-items: center;
+}
+
+#aim-dot {
+    display: none;
+    width: 8px;
+    height: 8px;
+    margin-top: -4px;
+    background-color: var(--white);
+    border-width: 2px;
+    border-color: var(--black);
+    border-radius: 5px;
+}
+
+#aim-dot.shown { display: flex; }
+
+#aim-dot.aiming {
+    width: 14px;
+    height: 14px;
+    margin-top: -7px;
+    background-color: var(--yellow);
+    border-radius: 8px;
+}
+
+#control-sign {
+    display: none;
+    position: absolute;
+    top: 44px;
+    align-items: center;
+    padding: 9px 18px 6px 18px;
+    background-color: var(--white);
+    border-width: 5px;
+    border-color: var(--black);
+    border-radius: 10px;
+}
+
+#control-sign.shown { display: flex; }
+#control-sign.holding { background-color: var(--yellow); }
+
+#hud #control-title { font-size: 17px; }
+
+#hud #control-value {
+    font-size: 25px;
+    -unity-font-definition: url("project://database/Assets/UI/Fonts/ttf/Overpass-Black.ttf");
+}
+
+#hud #control-hint { font-size: 14px; color: rgb(68, 68, 68); }
+#hud .locked #control-hint { color: var(--red); }

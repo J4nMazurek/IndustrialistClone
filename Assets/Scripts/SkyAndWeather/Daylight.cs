@@ -24,6 +24,8 @@ public class Daylight : MonoBehaviour
 
     [SerializeField] private WorldController worldController;
     [SerializeField] private SunAndMoon sunAndMoon;
+    [Tooltip("Makes it dark in rooms.")]
+    [SerializeField] private Indoors indoors;
     [Tooltip("The sky at noon on a sunny day. Its horizon colour is also the colour of the fog.")]
     [SerializeField] private Material noonSky;
 
@@ -194,13 +196,14 @@ public class Daylight : MonoBehaviour
     private void SetShade(in SkyLook noon, in SkyLook look, in SkyMoment moment)
     {
         Color extra = sunAndMoon.GetMissingLight(moment.LightStrength);
-        RenderSettings.ambientSkyColor = Color.Lerp(look.SkyLight, noon.SkyLight + extra, moment.XRay);
-        RenderSettings.ambientEquatorColor = Color.Lerp(look.SideLight, noon.SideLight + extra, moment.XRay);
-        RenderSettings.ambientGroundColor = Color.Lerp(look.GroundLight, noon.GroundLight + extra, moment.XRay);
+        float room = indoors.SkyLight;
+        RenderSettings.ambientSkyColor = Color.Lerp(look.SkyLight, noon.SkyLight + extra, moment.XRay) * room;
+        RenderSettings.ambientEquatorColor = Color.Lerp(look.SideLight, noon.SideLight + extra, moment.XRay) * room;
+        RenderSettings.ambientGroundColor = Color.Lerp(look.GroundLight, noon.GroundLight + extra, moment.XRay) * room;
 
         // Shiny things keep the reflection of the first sky, so it only gets darker
         float brightness = Mathf.Lerp(look.SkyLight.grayscale / noon.SkyLight.grayscale, 1f, moment.XRay);
-        RenderSettings.reflectionIntensity = noonReflections * Mathf.Clamp01(brightness);
+        RenderSettings.reflectionIntensity = noonReflections * Mathf.Clamp01(brightness) * indoors.Reflections;
     }
 
     // The top-down camera is far up, and the ground right below it shouldn't be in the fog

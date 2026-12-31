@@ -44,7 +44,7 @@ public class NoPowerSigns : MonoBehaviour
     }
 
     // Also while it waits for something else, so you see it before that arrives
-    private static bool NeedsSign(Build build) => build.NeedsPower && !build.HasPower;
+    private static bool NeedsSign(Build build) => build.NeedsPower && build.IsOn && !build.HasPower;
 
     private void Add(Build build)
     {

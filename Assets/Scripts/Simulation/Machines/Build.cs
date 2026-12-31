@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // What a machine is doing, or why it isn't
-public enum BuildStatus { NoRecipe, Working, Ready, MissingInput, TooCold, TooHot, OutputFull, NoPower }
+public enum BuildStatus { NoRecipe, Working, Ready, MissingInput, TooCold, TooHot, OutputFull, NoPower, Off }
 
 // One placed building: what is inside it, how far its job is and how much power it gets.
 // What is the same for every building of its kind is in its BuildDefinition.
@@ -22,6 +22,9 @@ public class Build
     public bool IsWorking { get; private set; }
     public float ProductionProgress { get; private set; }   // 0 to 1
     public bool TakesFromGround => ActiveRecipe != null && ActiveRecipe.Inputs.Length == 0;   // pumps, drills and so on
+
+    // The switch on the machine. Off, it does nothing and uses no power. Not every model has one: Switch_Power.
+    public bool IsOn { get; set; } = true;
 
     public bool NeedsPower => Definition.Power.Role == PowerRole.Consumer && Definition.Power.Kilowatts > 0f;
     public bool HasPower => timeWithoutPower < GameRules.Power.DryTime;
@@ -81,8 +84,10 @@ public class Build
         else if (definition.IsFixture) InnerPipes = Fixture.Create(this);
         if (definition.Task != null) Task = definition.Task.Create(this);
 
-        // Machines with a single recipe don't need the player to choose
-        SetRecipe(definition.Recipes.Length == 1 ? definition.Recipes[0] : null);
+        // Machines with a single recipe don't need the player to choose. A task that does the work itself only
+        // needs one to know what its ports are for.
+        bool hasOne = definition.Recipes.Length == 1 || (definition.Recipes.Length > 1 && Task is { RunsRecipe: false });
+        SetRecipe(hasOne ? definition.Recipes[0] : null);
     }
 
     private Vector2Int ToWorldCell(Vector2Int cell) =>
@@ -136,8 +141,10 @@ public class Build
 
     // ---- Power ----
 
-    public bool WantsPower =>
-        NeedsPower && GetStatus(out _) is BuildStatus.Working or BuildStatus.Ready or BuildStatus.NoPower;
+    public bool WantsPower => NeedsPower && IsOn && (Task is { RunsRecipe: false } ? Task.WantsPower : IsReadyToRun);
+
+    private bool IsReadyToRun =>
+        GetStatus(out _) is BuildStatus.Working or BuildStatus.Ready or BuildStatus.NoPower;
 
     // Electricity calls this in every step. share is the part of its power it can run at, 0 to 1.
     public void SetPower(float share, float deltaTime)
@@ -185,13 +192,17 @@ public class Build
         bool hasWorked = Work(deltaTime);
         Task?.Tick(deltaTime);
         Fixture?.Tick(deltaTime);
-        if (generator != null) PowerNodes[0].Stored = generator.Run(PowerNodes[0].Stored, hasWorked, weather, deltaTime);
+        if (generator == null) return;
+        if (IsOn) PowerNodes[0].Stored = generator.Run(PowerNodes[0].Stored, hasWorked, weather, deltaTime);
+        else generator.Rest();
     }
 
     // slot is the input or output of the recipe that holds the machine up
     public BuildStatus GetStatus(out int slot)
     {
         slot = 0;
+        if (!IsOn) return BuildStatus.Off;
+        if (Task is { RunsRecipe: false }) return Task.GetStatus(out slot);
         if (ActiveRecipe == null) return Task?.Status ?? BuildStatus.NoRecipe;
 
         bool lacksPower = NeedsPower && !HasPower;
@@ -204,7 +215,7 @@ public class Build
     // True if the machine ran
     private bool Work(float deltaTime)
     {
-        if (ActiveRecipe == null) return false;
+        if (ActiveRecipe == null || Task is { RunsRecipe: false }) return false;
 
         // Without power a job stays where it is, and carries on from there later
         BuildStatus status = GetStatus(out int slot);
@@ -283,9 +294,12 @@ public class Build
         int slot = nodes.GetInputSlot(nodeIndex);
         if (slot < 0) return 0;
         if (Task != null && Definition.Recipes.Length == 0) return Task.Insert(nodeIndex, resource, amount, temperature);
-        if (!MachineNodes.Needs(ActiveRecipe, slot, resource) && !TryPickRecipe(slot, resource)) return 0;
 
         NodeState node = Nodes[nodeIndex];
+        bool isAccepted = Task != null && Task.Accepts(slot, resource);
+        if (isAccepted && node.Amount > 0 && node.Resource != resource) return 0;   // one kind at a time
+        if (!isAccepted && !MachineNodes.Needs(ActiveRecipe, slot, resource) && !TryPickRecipe(slot, resource)) return 0;
+
         int accepted = Mathf.Min(amount, Definition.Nodes[nodeIndex].Capacity - node.Amount);
         if (accepted <= 0) return 0;
 

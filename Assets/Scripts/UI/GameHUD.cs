@@ -14,6 +14,8 @@ public class GameHUD : MonoBehaviour
 {
     [SerializeField] private ConstructionTools constructionTools;
     [SerializeField] private PlayerInput playerInput;
+    [SerializeField] private ControlHand controlHand;
+    [SerializeField] private MachineOperating operating;
 
     [Header("Signs")]
     [Tooltip("Seconds that a notice stays, like what was just undone.")]
@@ -51,6 +53,7 @@ public class GameHUD : MonoBehaviour
     private HUDSigns signs;
     private StatusSign statusSign;
     private InspectView inspect;
+    private ControlSign controlSign;
     private MoneySign moneySign;
     private HUDPanel menuPanel, bookPanel, choicePanel, pausePanel;
     private BuildMenuView menu;
@@ -78,6 +81,7 @@ public class GameHUD : MonoBehaviour
         interact = playerMap.FindAction("Interact", true);
         shortcuts = new HUDShortcuts(playerInput.actions);
         constructionTools.Finished += LeaveMode;
+        controlHand.ChoiceWanted += ChooseFor;
         settings.Load();
     }
 
@@ -113,6 +117,7 @@ public class GameHUD : MonoBehaviour
     {
         panel.UnregisterUIReloadCallback(BindUI);
         if (constructionTools != null) constructionTools.Finished -= LeaveMode;
+        if (controlHand != null) controlHand.ChoiceWanted -= ChooseFor;
     }
 
     private void BindUI(PanelRenderer sender, VisualElement root, int version)
@@ -124,6 +129,7 @@ public class GameHUD : MonoBehaviour
         inspect = new InspectView(root.Q("inspect"),
             interact.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions),   // or it says "Hold E"
             constructionTools.XRay.GetPowerColor);
+        controlSign = new ControlSign(root);
         statusSign = new StatusSign(root.Q("status"));
         signs = new HUDSigns(root, playerMap.FindAction("SwitchCamera"));
         moneySign = new MoneySign(root);
@@ -211,21 +217,21 @@ public class GameHUD : MonoBehaviour
         Pipe pipe = null;
         if (CurrentMode == ConstructionMode.None && !IsPanelOpen)
             constructionTools.TryGetPointedAt(out build, out pipe);
+        // In a building its screens tell all of that
+        if (build != null && operating.Inside?.Build == build) build = null;
         inspect.Show(build, pipe, weather, inspectRefreshTime);
+        controlSign.Show(controlHand, IsPanelOpen);
         signs.ShowWeather(weather, clockStep);
         moneySign.Show(constructionTools.World.Wallet, earnedTime);
         fpsSign.Show(settings.ShowsFPS);
 
-        if (build != null && build.Definition.HasChoice && IsInteracting()) ChooseFor(build);
+        // In first person ControlHand does this with the interact key
+        if (build != null && WasClickedFromAbove()) controlHand.Interact(build);
         else UseShortcuts();
     }
 
-    // A click from above, and the interact key in first person
-    private bool IsInteracting()
-    {
-        if (!CameraController.IsTopDown) return interact.WasPressedThisFrame();
-        return !constructionTools.IsPointerOverHUD && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
-    }
+    private bool WasClickedFromAbove() => CameraController.IsTopDown && !constructionTools.IsPointerOverHUD &&
+        Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
 
     // Also while a panel is open and the action itself is off
     private bool IsInteractHeld()

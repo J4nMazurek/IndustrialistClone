@@ -45,6 +45,14 @@ public static class FixtureTexts
         };
     }
 
+    // What the interact key does with it, null = nothing
+    public static string GetInteractText(Fixture fixture)
+    {
+        if (!fixture.CanSwitch) return null;
+        if (fixture is HeatGate) return "Change the temperature";
+        return fixture.IsClosed ? "Open it" : "Close it";
+    }
+
     // How much goes where. The middle of a valve is a normal pipe, so nobody counts there.
     public static IEnumerable<string> GetFlows(Build build)
     {

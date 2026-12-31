@@ -55,7 +55,7 @@ public static class TaskTexts
     {
         DepotTask depot => depot.Refused != null,
         AlarmTask alarm => alarm.Cause != null,
-        _ => false
+        _ => build.IsOn && build.Task is { HasProblem: true }
     };
 
     private static string GetStorageState(StorageTask storage)

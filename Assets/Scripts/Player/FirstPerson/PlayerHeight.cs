@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 // How tall the player's capsule is, and whether there is room for it: above the head to stand up,
@@ -54,7 +55,7 @@ public class PlayerHeight
     // Looks in wider and wider circles for the closest spot with room to stand.
     // position is where the player's object has to be for that.
     public bool TryFindFreeGround(Vector3 point, float searchRadius, LayerMask obstacles, LayerMask ground,
-        out Vector3 position)
+        Predicate<Vector3> isForbidden, out Vector3 position)
     {
         for (float ring = 0f; ring <= searchRadius; ring += RingStep)
         {
@@ -63,7 +64,7 @@ public class PlayerHeight
             {
                 float angle = i * 2f * Mathf.PI / spots;
                 Vector3 spot = point + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * ring;
-                if (!HasRoomAt(spot, obstacles) || !TryFindGround(spot, ground, out Vector3 feet)) continue;
+                if (isForbidden(spot) || !HasRoomAt(spot, obstacles) || !TryFindGround(spot, ground, out Vector3 feet)) continue;
 
                 position = feet - standingCenter + Vector3.up * (standingHeight * 0.5f + LandingGap);
                 return true;

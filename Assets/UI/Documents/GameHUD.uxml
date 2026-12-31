@@ -118,6 +118,14 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="inspect" picking-mode="Ignore"/>
+        <ui:VisualElement name="aim" picking-mode="Ignore">
+            <ui:VisualElement name="aim-dot" picking-mode="Ignore"/>
+            <ui:VisualElement name="control-sign" picking-mode="Ignore">
+                <ui:Label name="control-title" picking-mode="Ignore"/>
+                <ui:Label name="control-value" picking-mode="Ignore"/>
+                <ui:Label name="control-hint" picking-mode="Ignore"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:VisualElement name="bottom" picking-mode="Ignore">
             <ui:VisualElement name="status" picking-mode="Ignore">
                 <ui:Label name="status-name" picking-mode="Ignore"/>

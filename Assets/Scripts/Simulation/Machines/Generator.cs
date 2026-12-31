@@ -15,6 +15,9 @@ public class Generator
 
     public void Crank() => crankTime = GameRules.Power.CrankTime;
 
+    // While it is switched off. What is still in it can be used.
+    public void Rest() => Made = Lost = 0f;
+
     // Makes power for one step. Takes the kJ that are in it, and returns how many there are afterwards.
     public double Run(double stored, bool hasWorked, Weather weather, float deltaTime)
     {

@@ -16,6 +16,7 @@ public class WorldController : MonoBehaviour
     [SerializeField] private WorldModels models;
     [SerializeField] private MachineAnimations animations;
     [SerializeField] private MachineEffects machineEffects;
+    [SerializeField] private MachineOperating operating;
     [SerializeField] private PlacementEffects placementEffects;
     [SerializeField] private NoPowerSigns noPowerSigns;
 
@@ -307,6 +308,7 @@ public class WorldController : MonoBehaviour
         Transform place = models.Add(build, out GameObject model);
         BuildAnimator animator = animations.Add(build, model);
         machineEffects.Add(build, model, animator);
+        operating.Add(build, model);
         return place;
     }
 
@@ -314,6 +316,7 @@ public class WorldController : MonoBehaviour
     {
         noPowerSigns.Remove(build.InstanceID);
         machineEffects.Remove(build.InstanceID);
+        operating.Remove(build.InstanceID);
         animations.Remove(build.InstanceID);
         models.Remove(build);
     }
