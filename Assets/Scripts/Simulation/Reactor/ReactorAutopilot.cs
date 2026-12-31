@@ -1,0 +1,115 @@
+using UnityEngine;
+
+// Runs a reactor without a player: it starts it, holds a set power and keeps the water in order.
+// It is careful, so somebody at the controls gets more out of it.
+public class ReactorAutopilot
+{
+    private const float SprayOn = 16.2f, SprayOff = 15.6f;   // MPa
+
+    private readonly Reactor reactor;
+    private readonly ReactorAutopilotSettings settings;
+    private float ramp;            // the power it is going for right now
+    private float stoppedTime;     // seconds since an emergency stop
+
+    public bool IsOn { get; private set; } = true;
+    public float Knob { get; set; }                       // 0 to 1, where the player set it
+    public string Doing { get; private set; } = "";       // for the screens
+
+    public ReactorAutopilot(Reactor reactor, ReactorAutopilotSettings settings)
+    {
+        this.reactor = reactor;
+        this.settings = settings;
+        Knob = settings.StartsAt;
+    }
+
+    public float SetPower => Mathf.Lerp(settings.LeastPower, settings.MostPower, Knob);
+
+    public void Switch(bool isOn)
+    {
+        if (isOn == IsOn) return;
+        IsOn = isOn;
+        ramp = reactor.Core.Power;
+        stoppedTime = 0f;
+        if (!isOn) LeaveValves();
+        reactor.Note(isOn ? "Automatic is in control" : "You are in control");
+    }
+
+    // So nothing is left open that a player didn't open
+    private void LeaveValves()
+    {
+        reactor.Water.HasSpray = false;
+        reactor.Water.WantsRelief = false;
+    }
+
+    public void Tick(float deltaTime)
+    {
+        if (!IsOn) return;
+
+        RunPumps();
+        KeepWater();
+
+        if (reactor.IsBroken) Doing = "CORE DAMAGED, WAITS FOR REPAIR";
+        else if (!reactor.HasPower) Doing = "WAITS FOR ELECTRICITY";
+        else if (reactor.IsStopped) WaitAfterStop(deltaTime);
+        else if (!reactor.Fuel.CanStart) HoldRodsIn("WAITS FOR URANIUM RODS");
+        else if (!reactor.Water.IsWarm && reactor.Core.Power < 0.05f) HoldRodsIn("WARMS UP THE WATER");
+        else RunRods(deltaTime);
+    }
+
+    private void RunPumps()
+    {
+        foreach (ReactorPump pump in reactor.Pumps)
+        {
+            // One that got hot rests until it is cool again
+            if (pump.IsTripped || (pump.HasTrouble && pump.Heat > 0.7f)) pump.IsOn = false;
+            else if (pump.IsHealthy) pump.IsOn = true;
+            pump.Target = settings.PumpSpeed;
+        }
+    }
+
+    private void KeepWater()
+    {
+        ReactorWater water = reactor.Water;
+        water.HasHeaters = true;
+        if (water.Pressure > SprayOn) water.HasSpray = true;
+        else if (water.Pressure < SprayOff) water.HasSpray = false;
+        water.WantsRelief = false;
+        water.Feed = Mathf.Clamp01((1f - water.Level) * 10f);
+        water.BoronIn = 0f;
+        water.BoronOut = water.Boron > 1f ? 1f : 0f;
+    }
+
+    private void HoldRodsIn(string reason)
+    {
+        Doing = reason;
+        ramp = 0f;
+        reactor.Rods.SetAll(0f);
+    }
+
+    private void WaitAfterStop(float deltaTime)
+    {
+        Doing = "COOLS DOWN AFTER A STOP";
+        stoppedTime += deltaTime;
+        ramp = 0f;
+        if (stoppedTime < settings.WaitsAfterStop || !reactor.TryReset()) return;
+        stoppedTime = 0f;
+    }
+
+    // Goes for a steady growth instead of straight for the power, like an operator with an eye on the period
+    private void RunRods(float deltaTime)
+    {
+        ReactorCore core = reactor.Core;
+        float room = Mathf.InverseLerp(settings.LowersBetween.y, settings.LowersBetween.x, reactor.Water.Temperature);
+        room = Mathf.Min(room, 1f - reactor.MissingHeat);
+        float goal = Mathf.Max(SetPower * room, 0.01f);
+        ramp = Mathf.MoveTowards(Mathf.Max(ramp, core.Power * 0.8f), goal, deltaTime * 0.004f);
+        ramp = Mathf.Min(ramp, goal);
+        Doing = room < 0.95f ? "LOWERS POWER, NOTHING TAKES THE HEAT"
+            : core.Power < SetPower * 0.95f ? "RAISES THE POWER SLOWLY" : "HOLDS THE POWER";
+
+        float wanted = Mathf.Log(Mathf.Max(ramp, 0.01f) / Mathf.Max(core.Power, 1e-5f)) / 10f;
+        wanted = Mathf.Clamp(wanted, -0.05f, 1f / settings.ShortestPeriod);
+        float speed = Mathf.Clamp((wanted - core.Growth) * settings.Strength, -settings.RodSpeed * 1.5f, settings.RodSpeed);
+        reactor.Rods.SetAll(reactor.Rods.Average + speed * 0.01f);
+    }
+}

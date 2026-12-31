@@ -11,6 +11,7 @@ public static class InspectTexts
     public static string GetState(Build build, Weather weather, string interactKey)
     {
         if (build.Junction != null) return "Two pipes cross here without joining";
+        if (!build.IsOn) return "Switched off";
 
         PowerDefinition power = build.Definition.Power;
         bool onlyDoesPower = power.Role is not (PowerRole.None or PowerRole.Consumer) && build.ActiveRecipe == null;
@@ -35,7 +36,7 @@ public static class InspectTexts
         bool isStuck = build.GetStatus(out _) is
             BuildStatus.TooCold or BuildStatus.TooHot or BuildStatus.OutputFull or BuildStatus.NoPower;
         bool isBadPole = build.Definition.Power.Role == PowerRole.Pole && (build.IsFull || !build.HasSource);
-        return isStuck || isBadPole || IsSlow(build);
+        return isStuck || isBadPole || IsSlow(build) || (build.IsOn && build.Task is { HasProblem: true });
     }
 
     private static bool IsSlow(Build build) =>
@@ -43,6 +44,8 @@ public static class InspectTexts
 
     private static string GetMachineState(Build build)
     {
+        if (build.IsOn && build.Task?.StateText is string text) return text;
+
         BuildStatus status = build.GetStatus(out int slot);
         RecipeDefinition recipe = build.ActiveRecipe;
         return status switch
@@ -56,6 +59,7 @@ public static class InspectTexts
             BuildStatus.TooHot => $"{recipe.Inputs[slot].Resource.DisplayName} is too hot, " +
                 $"waiting for {Degrees(recipe.Inputs[slot].NeedsBelow)}",
             BuildStatus.NoPower => GetNoPowerReason(build),
+            BuildStatus.Off => "Switched off",
             BuildStatus.OutputFull => $"No room for more {recipe.Outputs[slot].Name}",
             _ => GetWorkingState(build)
         };
