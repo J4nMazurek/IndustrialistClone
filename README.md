@@ -58,6 +58,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | The hot cell of the Reprocessing Plant: how far the arms go, the tray, the slots, the extra per piece, the dose | `Tasks/ReprocessingPlant`. How it looks and sounds: **World > Operating > Hot cells**. |
 | Holding an arm: mouse, keys, how close you look | **World > Operating** (*Arm Grip*) |
 | Sitting down: the keys, how long it takes | **World > Operating** (*Driver Seat*). Where a seat is, is on the building (*Seat*). |
+| What the Sandbox Dispenser gives | Click it, or press E. How hot Hot Water and Hot Coolant come out is *Hot Temperature* on the resource, and how much one port holds is on the building. |
 | What something sells for | *Price* on the resource. 0 = nobody buys it. |
 | A recipe, a resource or a pipe | `Recipes`, `Resources` and `Pipes`, next to `Buildings` |
 | The Nuclear Reactor: heat, rods, pumps, pressure, xenon, limits, the automatic mode, and what it burns | `Tasks > NuclearReactor`, next to `Buildings` |

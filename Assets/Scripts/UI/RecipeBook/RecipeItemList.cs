@@ -16,22 +16,25 @@ public class RecipeItemList
         ResourceGroup.Goods, ResourceGroup.Fluids, ResourceGroup.Nuclear, ResourceGroup.Waste
     };
 
-    public event Action<ResourceDefinition> Clicked;
+    public event Action<ResourceDefinition, bool> Clicked;   // true = its hot version
     public event Action GroupPicked;
 
     public ResourceDefinition First { get; private set; }   // what enter opens, null if nothing was found
+    public bool IsFirstHot { get; private set; }
 
     private readonly VisualElement root;
     private readonly VisualElement groupRow;
     private readonly IReadOnlyList<ResourceDefinition> resources;
-    private readonly Dictionary<ResourceDefinition, Button> buttons = new();
+    private readonly bool showsHot;   // Hot Water and Hot Coolant get a button of their own
+    private readonly Dictionary<(ResourceDefinition Resource, bool IsHot), Button> buttons = new();
     private ResourceGroup? shownGroup;   // null = all of them
 
-    public RecipeItemList(VisualElement root, VisualElement groupRow, IReadOnlyList<ResourceDefinition> resources)
+    public RecipeItemList(VisualElement root, VisualElement groupRow, IReadOnlyList<ResourceDefinition> resources, bool showsHot = false)
     {
         this.root = root;
         this.groupRow = groupRow;
         this.resources = resources;
+        this.showsHot = showsHot;
     }
 
     // A search looks through all groups
@@ -49,16 +52,16 @@ public class RecipeItemList
             List<ResourceDefinition> all = Find(group, "");
             if (all.Count == 0) continue;
             AddGroupButton(group.ToString(), group, isSearching);
-            if (isSearching || shownGroup == null || shownGroup == group) AddGroup(group, isSearching ? Find(group, query) : all);
+            if (isSearching || shownGroup == null || shownGroup == group) AddGroup(group, isSearching ? Find(group, query) : all, query);
         }
         if (First == null) root.Add(Text($"No item is called \"{query}\".", "empty"));
     }
 
     // Shows which one is open. It can also be a machine, then none of them is.
-    public void Mark(ScriptableObject open)
+    public void Mark(ScriptableObject open, bool isHot = false)
     {
-        foreach ((ResourceDefinition resource, Button button) in buttons)
-            button.EnableInClassList("selected", resource == open);
+        foreach (((ResourceDefinition resource, bool isHotOne), Button button) in buttons)
+            button.EnableInClassList("selected", resource == open && isHotOne == isHot);
     }
 
     private List<ResourceDefinition> Find(ResourceGroup group, string query)
@@ -81,22 +84,29 @@ public class RecipeItemList
         groupRow.Add(button);
     }
 
-    private void AddGroup(ResourceGroup group, List<ResourceDefinition> found)
+    private void AddGroup(ResourceGroup group, List<ResourceDefinition> found, string query)
     {
         if (found.Count == 0) return;
         VisualElement items = CreateBox("items");
-        foreach (ResourceDefinition resource in found) items.Add(CreateItem(resource));
+        foreach (ResourceDefinition resource in found)
+        {
+            bool hasHot = showsHot && resource.HasHotVersion;
+            if (!hasHot || Matches(resource.DisplayName, query)) items.Add(CreateItem(resource, false));
+            if (hasHot && Matches(resource.HotName, query)) items.Add(CreateItem(resource, true));
+        }
         root.Add(Text(group.ToString(), "group-title"));
         root.Add(items);
-        First ??= found[0];
+        if (First != null) return;
+        First = found[0];
+        IsFirstHot = showsHot && First.HasHotVersion && !Matches(First.DisplayName, query);
     }
 
-    private Button CreateItem(ResourceDefinition resource)
+    private Button CreateItem(ResourceDefinition resource, bool isHot)
     {
-        Button button = CreateButton("item", () => Clicked?.Invoke(resource),
-            Picture(resource.Icon, "item-icon"),
-            Name(resource.DisplayName, "item-name"));
-        buttons[resource] = button;
+        Button button = CreateButton("item", () => Clicked?.Invoke(resource, isHot),
+            Picture(isHot && resource.HotIcon != null ? resource.HotIcon : resource.Icon, "item-icon"),
+            Name(isHot ? resource.HotName : resource.DisplayName, "item-name"));
+        buttons[(resource, isHot)] = button;
         return button;
     }
 }

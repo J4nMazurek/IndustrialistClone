@@ -209,12 +209,14 @@ public class WorldController : MonoBehaviour
     }
 
     // What the player picks for a building, like what a sorter sends straight on. Null = nothing.
-    public void SetChoice(Build build, ResourceDefinition choice)
+    // isHot is for a dispenser, everything else takes what it gets
+    public void SetChoice(Build build, ResourceDefinition choice, bool isHot = false)
     {
         ResourceDefinition old = build.Choice;
-        if (choice == old) return;
-        SetChoiceWithoutUndo(build, choice);
-        Remember(HistoryThing.Choice, 0, 0, () => SetChoiceWithoutUndo(build, old), () => SetChoiceWithoutUndo(build, choice));
+        bool wasHot = build.Task is DispenserTask { IsHot: true };
+        if (choice == old && isHot == wasHot) return;
+        SetChoiceWithoutUndo(build, choice, isHot);
+        Remember(HistoryThing.Choice, 0, 0, () => SetChoiceWithoutUndo(build, old, wasHot), () => SetChoiceWithoutUndo(build, choice, isHot));
     }
 
     // Undo and redo return what happened, for the player. Null if there was nothing to do.
@@ -270,8 +272,9 @@ public class WorldController : MonoBehaviour
     }
 
     // Through the board, so logic and the signs know that it was done by hand
-    private static void SetChoiceWithoutUndo(Build build, ResourceDefinition choice)
+    private static void SetChoiceWithoutUndo(Build build, ResourceDefinition choice, bool isHot)
     {
+        if (build.Board.TryGetSignal(DispenserTask.HotKey, out Signal hot)) hot.Set(isHot ? 1f : 0f, SetBy.Hand);
         if (build.Board.TryGetSignal(BuildSignals.Choice, out Signal signal)) signal.Set(choice, SetBy.Hand);
     }
 

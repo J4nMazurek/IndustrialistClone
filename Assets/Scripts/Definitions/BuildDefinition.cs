@@ -7,7 +7,7 @@ public enum BuildCategory { Power, Factory, Extractor, Logistics, Pipes }
 public enum BuildSection
 {
     Tier1, Tier2, Storage, PowerLines, Depots, Junctions, Fixtures,
-    Tier3, Metal, Goods, Oil, Chemistry, Nuclear, Products, Control
+    Tier3, Metal, Goods, Oil, Chemistry, Nuclear, Products, Control, Sandbox
 }
 
 // Everything that is the same for every building of one kind.

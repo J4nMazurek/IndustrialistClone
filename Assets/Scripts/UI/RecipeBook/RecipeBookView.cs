@@ -33,7 +33,7 @@ public class RecipeBookView
         pageBody = root.Q("page-body");
         itemScroll = root.Q<ScrollView>("item-scroll");
         items = new RecipeItemList(root.Q("item-list"), root.Q("item-groups"), book.Resources);
-        items.Clicked += OpenFresh;
+        items.Clicked += (resource, _) => OpenFresh(resource);
         items.GroupPicked += ShowGroup;
 
         cards.ThingClicked += Follow;

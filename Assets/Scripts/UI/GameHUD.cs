@@ -371,10 +371,10 @@ public class GameHUD : MonoBehaviour
         ApplyPanels();
     }
 
-    private void Pick(ResourceDefinition resource)
+    private void Pick(ResourceDefinition resource, bool isHot)
     {
         if (choosingFor == null) return;
-        constructionTools.WorldController.SetChoice(choosingFor, resource);
+        constructionTools.WorldController.SetChoice(choosingFor, resource, isHot);
         ChooseFor(null);
     }
 

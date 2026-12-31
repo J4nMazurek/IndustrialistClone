@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 // that Has Choice on its definition. What was picked is in Build.Choice.
 public class ChoiceView
 {
-    public event Action<ResourceDefinition> Picked;   // null = nothing
+    public event Action<ResourceDefinition, bool> Picked;   // null = nothing, true = its hot version
 
     public HUDSearch Search { get; }
 
@@ -19,6 +19,7 @@ public class ChoiceView
 
     private RecipeItemList items;
     private ResourceDefinition picked;   // before anything is clicked
+    private bool isPickedHot;
 
     public ChoiceView(VisualElement root, IReadOnlyList<ResourceDefinition> resources)
     {
@@ -29,7 +30,7 @@ public class ChoiceView
         title = root.Q<Label>("choice-title");
         hint = root.Q<Label>("choice-hint");
         nothing = root.Q<Button>("choice-nothing");
-        nothing.clicked += () => Picked?.Invoke(null);
+        nothing.clicked += () => Picked?.Invoke(null, false);
 
         Search = new HUDSearch(root.Q<TextField>("choice-search"));
         Search.Changed += Refresh;
@@ -41,11 +42,13 @@ public class ChoiceView
         List<ResourceDefinition> fitting = new();
         foreach (ResourceDefinition resource in resources)
             if (build.Definition.Handles(resource.Kind)) fitting.Add(resource);
-        items = new RecipeItemList(list, groups, fitting);
-        items.Clicked += resource => Picked?.Invoke(resource);
+        DispenserTask dispenser = build.Task as DispenserTask;   // the only one that cares how hot something is
+        items = new RecipeItemList(list, groups, fitting, dispenser != null);
+        items.Clicked += (resource, isHot) => Picked?.Invoke(resource, isHot);
         items.GroupPicked += ShowGroup;
 
         picked = build.Choice;
+        isPickedHot = dispenser is { IsHot: true };
         title.text = build.Definition.Title;
         hint.text = HUDParts.Tighten(build.Definition.ChoiceHint);
         nothing.EnableInClassList("selected", picked == null);
@@ -63,11 +66,11 @@ public class ChoiceView
         if (items == null) return;   // not opened yet
         scroll.scrollOffset = Vector2.zero;
         items.Refresh(Search.Query);
-        items.Mark(picked);
+        items.Mark(picked, isPickedHot);
     }
 
     private void PickFirstFound()
     {
-        if (Search.HasQuery && items.First != null) Picked?.Invoke(items.First);
+        if (Search.HasQuery && items.First != null) Picked?.Invoke(items.First, items.IsFirstHot);
     }
 }

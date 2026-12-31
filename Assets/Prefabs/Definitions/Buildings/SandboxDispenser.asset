@@ -1,0 +1,104 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: SandboxDispenser
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: sandbox_dispenser
+  <DisplayName>k__BackingField: Sandbox Dispenser
+  <Prefab>k__BackingField: {fileID: 7401229934188161405, guid: 47d2cd316e3d48d44a6f4171571eaa72, type: 3}
+  <Size>k__BackingField: {x: 4, y: 4}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 3
+  <Section>k__BackingField: 15
+  <Tier>k__BackingField: 1
+  <Manuals>k__BackingField: []
+  <Seat>k__BackingField:
+    Part: 
+    Label: Driver's seat
+    Eyes: {x: 0, y: 0, z: 0}
+    Stand: {x: 0, y: 0, z: 0}
+    MoveStick: 
+    LiftStick: 
+    ClickButton: 
+    Keys: 
+    CanLeave: 
+  <MenuOrder>k__BackingField: 10
+  <Icon>k__BackingField: {fileID: 21300000, guid: 8e32a1fc945434f4e8df157a57c7c184, type: 3}
+  Nodes:
+  - Direction: 1
+    Kind: 0
+    Capacity: 10000
+    PipeCell: {x: 2, y: 4}
+  - Direction: 1
+    Kind: 1
+    Capacity: 10000
+    PipeCell: {x: 1, y: 4}
+  - Direction: 1
+    Kind: 0
+    Capacity: 10000
+    PipeCell: {x: -1, y: 2}
+  - Direction: 1
+    Kind: 1
+    Capacity: 10000
+    PipeCell: {x: -1, y: 1}
+  - Direction: 1
+    Kind: 0
+    Capacity: 10000
+    PipeCell: {x: 2, y: -1}
+  - Direction: 1
+    Kind: 1
+    Capacity: 10000
+    PipeCell: {x: 1, y: -1}
+  - Direction: 1
+    Kind: 0
+    Capacity: 10000
+    PipeCell: {x: 4, y: 2}
+  - Direction: 1
+    Kind: 1
+    Capacity: 10000
+    PipeCell: {x: 4, y: 1}
+  Recipes: []
+  <Power>k__BackingField:
+    Role: 0
+    Kilowatts: 0
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points: []
+  <Task>k__BackingField: {fileID: 11400000, guid: 999486804dc54989a9a1e7e90ab37ac4, type: 2}
+  <HasChoice>k__BackingField: 1
+  <ChoiceHint>k__BackingField: Comes out of every port that fits it, for free and as fast as the pipes can take it.
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: -2460706069238698622, guid: 21b92ea54a2cd45419e2d0e46b8badd9, type: 3}
+    Run: {fileID: 4049433147749691505, guid: 21b92ea54a2cd45419e2d0e46b8badd9, type: 3}
+    Stop: {fileID: -5631708791179380379, guid: 21b92ea54a2cd45419e2d0e46b8badd9, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField: []

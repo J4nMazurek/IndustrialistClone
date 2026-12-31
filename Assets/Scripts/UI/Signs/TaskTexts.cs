@@ -14,6 +14,7 @@ public static class TaskTexts
         SorterTaskDefinition => "Sends one item straight on, and the rest to the sides",
         IncineratorTaskDefinition fire => $"Burns any item, {Number(fire.ItemsPerFire / fire.BurnTime)} per second",
         FloodlightTaskDefinition => "Lights up the factory when it's dark",
+        DispenserTaskDefinition => "Gives any item or fluid for free, as fast as the pipes can take it",
         AlarmTaskDefinition alarm => $"Warns when a machine within {Number(alarm.Reach)} m loses its power",
         _ => null
     };
@@ -47,6 +48,7 @@ public static class TaskTexts
             FloodlightTask light => light.Mode != AutoMode.ByItself
                 ? (light.Mode == AutoMode.On ? "Switched on" : "Switched off") + InspectTexts.GetWho(build, BuildSignals.Mode)
                 : light.IsDark ? "On" : "Goes on when it gets dark",
+            DispenserTask => build.Choice != null ? "Gives as much as the pipes can take" : "Gives nothing yet",
             AlarmTask alarm => GetAlarmState(build, alarm),
             MeterTask meter when build.Wires.Count > 0 => $"{Energy((float)meter.Total)} went through",
             PowerControlTask control => GetControlState(build, control),

@@ -20,7 +20,8 @@ public static class MenuSections
         (BuildSection.Depots, "Depots"),
         (BuildSection.Junctions, "Junctions"),
         (BuildSection.Fixtures, "Fixtures"),
-        (BuildSection.Control, "Control")
+        (BuildSection.Control, "Control"),
+        (BuildSection.Sandbox, "Sandbox")
     };
 
     public static int GetOrder(BuildSection section) => Array.FindIndex(all, entry => entry.Section == section);

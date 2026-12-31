@@ -34,14 +34,17 @@ public class ResourceDefinition : ScriptableObject
     public float Temperature = 18f;
     [Tooltip("What it's called when it is hot, like Hot Water. Empty = the same name.")]
     public string HotName;
+    [Tooltip("How hot the Sandbox Dispenser gives it, for the one with the hot name.")]
+    public float HotTemperature = 95f;
     [Tooltip("Empty = the same picture.")]
     public Sprite HotIcon;
     public Color HotPipeColor = Color.white;
 
     public bool CanBeSold => Price > 0f;
+    public bool HasHotVersion => Kind == ResourceKind.Fluid && !string.IsNullOrEmpty(HotName);
 
     public bool IsHot(float temperature) =>
-        Kind == ResourceKind.Fluid && !string.IsNullOrEmpty(HotName) && temperature >= GameRules.Heat.HotFrom;
+        HasHotVersion && temperature >= GameRules.Heat.HotFrom;
 
     public string GetName(float temperature) => IsHot(temperature) ? HotName : DisplayName;
 

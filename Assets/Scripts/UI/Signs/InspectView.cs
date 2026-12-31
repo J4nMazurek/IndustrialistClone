@@ -44,7 +44,8 @@ public class InspectView
         root.Add(Text(build.Definition.Title, "inspect-name"));
         root.Add(Text(InspectTexts.GetState(build, weather, interactKey),
             InspectTexts.HasProblem(build) ? "inspect-state problem" : "inspect-state"));
-        if (build.Definition.HasChoice) AddChoice(build.Choice);
+        if (build.Definition.HasChoice)
+            AddChoice(build.Choice, build.Choice != null && build.Task is DispenserTask dispenser ? dispenser.Temperature : GameRules.Heat.Surroundings);
         AddPower(build);
         if (build.Task != null) AddTask(build.Task);
         if (build.Junction != null) AddJunction(build.Junction);
@@ -52,13 +53,13 @@ public class InspectView
         if (build.ActiveRecipe != null) AddRecipe(build, build.ActiveRecipe);
     }
 
-    private void AddChoice(ResourceDefinition choice)
+    private void AddChoice(ResourceDefinition choice, float temperature)
     {
         string how = CameraController.IsTopDown ? "Click it" : $"Press {interactKey}";
         root.Add(CreateBox("inspect-line",
-            choice != null ? Picture(choice.Icon, "inspect-icon") : CreateBox("inspect-icon nothing-picked"),
+            choice != null ? Picture(choice.GetIcon(temperature), "inspect-icon") : CreateBox("inspect-icon nothing-picked"),
             CreateBox("inspect-texts",
-                Text(choice != null ? choice.DisplayName : "Nothing picked", "inspect-item"),
+                Text(choice != null ? choice.GetName(temperature) : "Nothing picked", "inspect-item"),
                 Text(how + (choice != null ? " to pick something else" : " to pick something"), "inspect-amount"))));
     }
 
