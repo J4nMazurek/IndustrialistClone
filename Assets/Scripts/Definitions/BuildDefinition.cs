@@ -43,6 +43,9 @@ public class BuildDefinition : ScriptableObject
 
     [field: SerializeField] public PowerDefinition Power { get; private set; } = new();
 
+    [field: Tooltip("For what isn't a recipe, like storing things. Empty for most buildings.")]
+    [field: SerializeField] public BuildTaskDefinition Task { get; private set; }
+
     [field: Header("Junction, empty for everything else")]
     [field: Tooltip("The pipe that goes through from left to right.")]
     [field: SerializeField] public PipeDefinition LowerPipe { get; private set; }

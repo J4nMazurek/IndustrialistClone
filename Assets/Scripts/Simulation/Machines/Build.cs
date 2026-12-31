@@ -38,6 +38,8 @@ public class Build
     public bool HasSource { get; set; }      // the wires bring power here from a generator or battery, or it is one
     public Build BlockedBy { get; set; }     // the full building that keeps power from getting here, or null
     public Junction Junction { get; }   // null for everything else
+    public BuildTask Task { get; }      // the same
+    public ResourceDefinition Choice { get; set; }   // what the player picked for it, like what a filter lets through
     public List<Wire> Wires { get; } = new();   // both the ones that bring power and the ones that take it away
 
     private readonly MachineNodes nodes;
@@ -74,6 +76,7 @@ public class Build
         takenTemperatures = new float[definition.Nodes.Length];
         if (definition.Power.Role == PowerRole.Generator) generator = new Generator(definition.Power);
         if (definition.IsJunction) Junction = new Junction(instanceID, definition, position, Rotation);
+        if (definition.Task != null) Task = definition.Task.Create(this);
 
         // Machines with a single recipe don't need the player to choose
         SetRecipe(definition.Recipes.Length == 1 ? definition.Recipes[0] : null);
@@ -158,6 +161,7 @@ public class Build
     public void Tick(float deltaTime, Weather weather = null)
     {
         bool hasWorked = Work(deltaTime);
+        Task?.Tick(deltaTime);
         if (generator != null) Stored = generator.Run(Stored, hasWorked, weather, deltaTime);
     }
 
