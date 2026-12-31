@@ -1,0 +1,59 @@
+Open Pit, Bench Blasting
+> If found, return to the cabin. If found in the pit, we need to talk.
+
+# What a blast does | Blast
+The drill has made {Holes} holes in two rows behind the edge of the bench. In each one there is explosive and a cap. The caps go off **one after another**, some thousandths of a second apart, so every hole throws its rock into the room that the hole before it made.
+The mine blasts by itself when it needs new ore. A blast that you fire by hand gives **{Bonus} % more ore**, and the pit catches up on the time it waited for you.
+
+# The cabin | Panel
+| No. | What it is | Normal |
+| 1 | Blast plan on the tube screen | |
+| 2 | Pattern: row, V or centre | |
+| 3 | Siren button. The green lamp: pit clear | |
+| 4 | Circuit test, hold it | {LowOhm} to {HighOhm} ohm |
+| 5 | Arming key under the red cover. The red lamp: armed | safe |
+| 6 | Blasting machine | handle up |
+
+# The three patterns
+| Pattern | Which hole goes first | The rock |
+| Row | From left to right, the back row first | Falls from one side to the other |
+| V | The middle of the front row | Opens in the middle, then to both sides |
+| Centre | The middle of the field | The middle goes almost at once, the sides last |
+The numbers under the holes on the screen are the delays in thousandths of a second. In the cabin you see them go slower than that, so you can count along.
+
+# Firing a blast | Fire
+1. Choose the pattern with 2.
+2. Press the siren (3) once: **one long tone**. Everybody leaves the pit and the shovel moves out. Wait for the green lamp PIT CLEAR. That takes at least {ClearTime} seconds.
+3. Hold the test button (4) and look at the needle. Between **{LowOhm} and {HighOhm} ohm** is good.
+4. Lift the red cover and turn the key (5) to ARMED. All holes on the screen fill up.
+5. Press the siren (3) again: **two short tones**. That is the last warning.
+6. Take the handle (6) and push it down, all the way. Halfway does nothing.
+7. Watch and count. Then press the siren (3) a last time: all clear. The key is back on SAFE.
+! Never test the circuit with the key on ARMED. The machine won't let you, and your foreman won't either.
+
+# What the needle says | Circuit
+| Needle | Means |
+| {LowOhm} to {HighOhm} ohm | Good |
+| {OpenOhm} ohm | A wire is loose somewhere |
+Test only when the pit is clear. People who run for the ladder trip over a wire sooner or later.
+A loose wire gives alarm {#CIRCUIT OPEN}. The crew finds it in about {RepairTime} seconds. Then test again.
+You can fire without a test. Then don't be surprised when a hole stays behind.
+
+# Alarms | Alarms
+| No. | The tile says | It means | Do |
+| {#CIRCUIT OPEN} | CIRCUIT OPEN | A wire is loose | Wait {RepairTime} seconds, test again |
+| {#NOT CLEAR} | NOT CLEAR | You were too early with the key or the handle | Siren (3) first, then wait for the green lamp |
+| {#MISFIRE} | MISFIRE | A hole didn't go off, because the circuit wasn't tested | Stay inside. After {MisfireTime} seconds it goes by itself |
+| {#TOO LATE} | TOO LATE | Armed for more than {ArmedTime} seconds | The key goes back to SAFE. Start again with the siren |
+
+# Stopping | Stop
+Until you push the handle you can always go back.
+1. Turn the key (5) back to SAFE.
+2. Press the siren (3): all clear. The red cover falls shut.
+If you walk away the cabin does this by itself after {WaitTime} seconds, and the mine blasts on its own again.
+
+# Notes | Notes
+> Push like you mean it. Halfway is just exercise. - Dietrich
+> V pattern before lunch. I like how it opens up.
+> The radio isn't broken. It needs batteries. Stop hitting it.
+> Hold your coffee when you count.

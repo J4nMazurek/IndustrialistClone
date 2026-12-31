@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: lithiumponds
   <DisplayName>k__BackingField: Lithium Ponds
-  <Prefab>k__BackingField: {fileID: 1089410314993735544, guid: a0b351bbba8c06d56a4e82cb93599c36, type: 3}
+  <Prefab>k__BackingField: {fileID: 5424952176860361850, guid: 0b9365f1163e5624e96c21b44bf2fec9, type: 3}
   <Size>k__BackingField: {x: 34, y: 24}
   <Description>k__BackingField: 
   <Category>k__BackingField: 2
   <Section>k__BackingField: 7
   <Tier>k__BackingField: 2
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 54
   <Icon>k__BackingField: {fileID: 21300000, guid: 0b87d85549cac53c7b35dbe4ef6ca337, type: 3}
   Nodes:
@@ -36,9 +37,41 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 16.2, y: 3, z: 11.2}
+    - Position: {x: -13.65, y: 2.439999, z: 10.179998}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: -7250333029201862882, guid: d48387c1c5508484c905c22ba65733ec, type: 3}
+    CycleOfRecipe: []
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 5
+    Point: FX_Light_Lamp_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1

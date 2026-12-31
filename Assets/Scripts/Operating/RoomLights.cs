@@ -10,7 +10,8 @@ public class RoomLights : MonoBehaviour
     [Serializable]
     public class Kind
     {
-        [Tooltip("The first word after Light_ in the name.")]
+        [Tooltip("The first word after Light_ in the name. With the name of a building in front it is only for that one, " +
+            "like CoalPowerPlant_Room.")]
         public string Name;
         public Color Color = Color.white;
         [Min(0f)] public float Intensity = 5f;
@@ -28,6 +29,7 @@ public class RoomLights : MonoBehaviour
         public Kind Kind;
         public Transform Point;
         public Func<float> GetStrength;
+        public Func<float> GetAir;      // only for the light of a fire, see FlameLook
         public Light Light;
         public float Strength;
     }
@@ -53,9 +55,9 @@ public class RoomLights : MonoBehaviour
         {
             if (part.Kind != PartKind.Light || part.Part == null) continue;
             string name = part.Name.Split('_')[0];
-            Kind kind = Array.Find(kinds, kind => kind.Name == name);
+            Kind kind = Array.Find(kinds, kind => kind.Name == $"{machine.Build.Definition.name}_{name}") ?? Array.Find(kinds, kind => kind.Name == name);
             if (kind == null) Debug.LogWarning($"Room lights has no kind {name} for {machine.Build.Definition.name}.", this);
-            else lamps.Add(new Lamp { Machine = machine, Kind = kind, Point = part.Part, GetStrength = FindStrength(machine.Build, name) });
+            else lamps.Add(new Lamp { Machine = machine, Kind = kind, Point = part.Part, GetStrength = FindStrength(machine.Build, name), GetAir = FlamePart.FindAir(machine.Build.Board, name) });
         }
     }
 
@@ -97,6 +99,8 @@ public class RoomLights : MonoBehaviour
         if (lamp.Light == null) lamp.Light = Create(lamp);
 
         lamp.Light.enabled = isOn;
+        lamp.Light.transform.position = lamp.Point.position;   // some hang in something that drives
+        if (lamp.GetAir != null) lamp.Light.color = operating.Settings.Flames.GetLight(lamp.GetAir());
         lamp.Light.intensity = lamp.Kind.Intensity * lamp.Strength * (lamp.Kind.IsPulsing ? pulse : 1f);
     }
 

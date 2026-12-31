@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: greatcoolingtower
   <DisplayName>k__BackingField: Great Cooling Tower
-  <Prefab>k__BackingField: {fileID: 788858093216672993, guid: 97861f56ce888b7b7711a0dcc4b5ca72, type: 3}
+  <Prefab>k__BackingField: {fileID: 2501844533902798987, guid: d3a2d1d79a429a24c805aab92339105e, type: 3}
   <Size>k__BackingField: {x: 28, y: 28}
   <Description>k__BackingField: 
   <Category>k__BackingField: 0
   <Section>k__BackingField: 12
   <Tier>k__BackingField: 3
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 51
   <Icon>k__BackingField: {fileID: 21300000, guid: ecbb5ec4d9f28b60cc6e19020e807a1f, type: 3}
   Nodes:
@@ -41,4 +42,79 @@ MonoBehaviour:
     OwnReach: 0
     Points: []
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: -4943863918732441486, guid: c2aa85d5f3e88594683416a6456aa0c2, type: 3}
+    Run: {fileID: 104047935671101772, guid: c2aa85d5f3e88594683416a6456aa0c2, type: 3}
+    Stop: {fileID: -2112734407027773887, guid: c2aa85d5f3e88594683416a6456aa0c2, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 5
+    Point: FX_Light_Hall_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Hall_02
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Hall_03
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 1
+    Point: FX_Steam_01
+    Size: 2
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 1
+    Point: FX_Steam_02
+    Size: 2
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 1
+    Point: FX_Steam_03
+    Size: 2
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 1
+    Point: FX_Steam_04
+    Size: 2
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1

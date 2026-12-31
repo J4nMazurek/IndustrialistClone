@@ -34,6 +34,14 @@ public class MachineShake : MonoBehaviour
     [Tooltip("Higher = a faster rumble, about this many shakes per second.")]
     [SerializeField, Min(0f)] private float rumbleSpeed = 4f;
 
+    [Header("One blow, like a blast")]
+    [Tooltip("Degrees.")]
+    [SerializeField, Min(0f)] private float kickTurn = 0.7f;
+    [Tooltip("Metres.")]
+    [SerializeField, Min(0f)] private float kickMove = 0.025f;
+    [Tooltip("Seconds until most of it is gone.")]
+    [SerializeField, Min(0.01f)] private float kickTime = 0.4f;
+
     [Header("Times in seconds")]
     [Tooltip("Until you feel all of it.")]
     [SerializeField, Min(0.01f)] private float riseTime = 0.6f;
@@ -48,6 +56,7 @@ public class MachineShake : MonoBehaviour
     private float nextSearch;
     private float amount;        // 0 to 1, what you feel now
     private float goalAmount;
+    private float kick;          // the same, of a blow
     private float speed = 1f;    // a slow machine rumbles slower
     private float goalSpeed = 1f;
     private float noiseTime;
@@ -78,6 +87,7 @@ public class MachineShake : MonoBehaviour
         RenderPipelineManager.endCameraRendering -= MoveCameraBack;
         amount = 0f;
         goalAmount = 0f;
+        kick = 0f;
         nextSearch = 0f;
     }
 
@@ -91,7 +101,14 @@ public class MachineShake : MonoBehaviour
 
         amount = Mathf.MoveTowards(amount, goalAmount, Time.deltaTime / (goalAmount > amount ? riseTime : fallTime));
         speed = Mathf.MoveTowards(speed, goalSpeed, Time.deltaTime);
-        if (amount > 0f) UpdateMovement();
+        kick = kick < 0.005f ? 0f : kick * Mathf.Exp(-Time.deltaTime / kickTime);
+        if (amount > 0f || kick > 0f) UpdateMovement();
+    }
+
+    // One blow, 0 to 1. A few after each other don't add up to more than 1.
+    public void Kick(float force)
+    {
+        if (isActiveAndEnabled) kick = Mathf.Max(kick, Mathf.Clamp01(force));
     }
 
     private void FindMachines()
@@ -129,8 +146,8 @@ public class MachineShake : MonoBehaviour
     private void UpdateMovement()
     {
         noiseTime += Time.deltaTime * Mathf.Lerp(0.4f, 1f, speed);
-        turn = GetRumble(0f) * (mostTurn * amount * strength);
-        move = GetRumble(50f) * (mostMove * amount * strength);
+        turn = (GetRumble(0f) * (mostTurn * amount) + GetRumble(90f) * (kickTurn * kick)) * strength;
+        move = (GetRumble(50f) * (mostMove * amount) + GetRumble(140f) * (kickMove * kick)) * strength;
     }
 
     // At most 1 long. Another seed gives another movement.
@@ -147,7 +164,7 @@ public class MachineShake : MonoBehaviour
 
     private void MoveCamera(ScriptableRenderContext context, Camera drawn)
     {
-        if (drawn != view || amount <= 0f || isMoved) return;
+        if (drawn != view || (amount <= 0f && kick <= 0f) || isMoved) return;
         isMoved = true;
         transform.GetLocalPositionAndRotation(out restPosition, out restRotation);
         transform.SetLocalPositionAndRotation(restPosition + restRotation * move, restRotation * Quaternion.Euler(turn));

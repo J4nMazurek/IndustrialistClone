@@ -9,6 +9,9 @@ public class PipeTool : ConstructionTool
     [Tooltip("While drawing a pipe over a machine, only ports this close to the cursor are used, in metres.")]
     [SerializeField, Min(0f)] private float portSnapDistance = 1.5f;
 
+    [Tooltip("Seconds the mouse has to stand still before it also looks for a long way around. A click does so at once.")]
+    [SerializeField, Min(0f)] private float farSearchDelay = 0.15f;
+
     // What the line in the preview was worked out from
     private readonly struct LineState
     {
@@ -41,6 +44,8 @@ public class PipeTool : ConstructionTool
     private bool hasDrawn;         // the cursor has left the first cell since then
     private LineState? shownLine;  // null = nothing is showing
     private bool isLineValid;      // the line in the preview can be placed
+    private bool hasLookedFar;     // for this line, or it wasn't needed
+    private float standsSince;     // when the cursor got to the end of this line
     private (Vector2Int cell, int worldRevision, int draftRevision)? unreachable;   // where drawing got stuck
 
     // Under the cursor
@@ -200,7 +205,19 @@ public class PipeTool : ConstructionTool
     // The automatic route, unless it is showing already because the cursor is still in the same cell
     private bool TryFindLine(Vector2Int start, Vector2Int end)
     {
-        if (!IsShown(start, end)) isLineValid = draft.TryPlanRoute(start, end);
+        if (!IsShown(start, end))
+        {
+            isLineValid = draft.TryPlanRoute(start, end, false);
+            hasLookedFar = isLineValid;
+            standsSince = Time.unscaledTime;
+        }
+
+        bool isAsked = Pointer.IsButtonReleased || Time.unscaledTime - standsSince >= farSearchDelay;
+        if (hasLookedFar || !isAsked) return isLineValid;
+
+        hasLookedFar = true;
+        isLineValid = draft.TryPlanRoute(start, end, true);
+        shownLine = null;   // shows it again
         return isLineValid;
     }
 

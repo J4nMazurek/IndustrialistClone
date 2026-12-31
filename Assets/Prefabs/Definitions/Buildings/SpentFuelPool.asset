@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: spentfuelpool
   <DisplayName>k__BackingField: Spent Fuel Pool
-  <Prefab>k__BackingField: {fileID: 1070464491450317630, guid: e211789a2d7c9f59d230c1166af71ea9, type: 3}
+  <Prefab>k__BackingField: {fileID: 7153307890866621583, guid: 432b840478159fe45a7566edaa904d0c, type: 3}
   <Size>k__BackingField: {x: 16, y: 12}
   <Description>k__BackingField: 
   <Category>k__BackingField: 1
   <Section>k__BackingField: 12
   <Tier>k__BackingField: 2
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 55
   <Icon>k__BackingField: {fileID: 21300000, guid: 91ce2897dd07005d0bdaa723eb452274, type: 3}
   Nodes:
@@ -48,9 +49,59 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 7.2, y: 3, z: 5.2}
+    - Position: {x: 7.05, y: 2.6399999, z: -0.5999998}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: -7302848304943475798, guid: 3f07038662c5a2d4a94948ff43e3637e, type: 3}
+    CycleOfRecipe: []
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 5
+    Point: FX_Light_Core_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Core_02
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Lamp_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Lamp_02
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1

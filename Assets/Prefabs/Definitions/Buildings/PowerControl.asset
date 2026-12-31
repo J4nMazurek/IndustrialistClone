@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: powercontrol
   <DisplayName>k__BackingField: Power Control
-  <Prefab>k__BackingField: {fileID: 5302197114443445, guid: f9c3a9e03ecdb8a35ae654d9b8a8452d, type: 3}
+  <Prefab>k__BackingField: {fileID: 8709366554643853939, guid: be8b0f94b8377814d92365ef9ac3f459, type: 3}
   <Size>k__BackingField: {x: 6, y: 5}
-  <Description>k__BackingField: 'One line in and four out, each with its own limit. Output 1 can go first'
+  <Description>k__BackingField: One line in and four out, each with its own limit. Output 1 can go first
   <Category>k__BackingField: 0
   <Section>k__BackingField: 14
   <Tier>k__BackingField: 2
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 52
   <Icon>k__BackingField: {fileID: 21300000, guid: e322485496b29088a6a1a40edd752a31, type: 3}
   Nodes: []
@@ -31,25 +32,57 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 45
     Points:
-    - Position: {x: 0, y: 4.2, z: 1.7}
+    - Position: {x: -2.5, y: 4.419999, z: 0.9800002}
       Voltage: 0
       Node: 0
       Way: 1
-    - Position: {x: -1.95, y: 4.2, z: -1.7}
+    - Position: {x: 2.1, y: 4.8149986, z: -2.1199992}
       Voltage: 0
       Node: 1
       Way: 2
-    - Position: {x: -0.65, y: 4.2, z: -1.7}
+    - Position: {x: 0.7, y: 4.8149986, z: -2.1199992}
       Voltage: 0
       Node: 2
       Way: 2
-    - Position: {x: 0.65, y: 4.2, z: -1.7}
+    - Position: {x: -0.7, y: 4.8149986, z: -2.1199992}
       Voltage: 0
       Node: 3
       Way: 2
-    - Position: {x: 1.95, y: 4.2, z: -1.7}
+    - Position: {x: -2.1, y: 4.8149986, z: -2.1199992}
       Voltage: 0
       Node: 4
       Way: 2
   <Task>k__BackingField: {fileID: 11400000, guid: a679519da7ce2330cae4f61641fce743, type: 2}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: -6782441961502785186, guid: 5e2a6272ee3c95849b6c6ba8c8deeb54, type: 3}
+    Run: {fileID: -4774216263202245270, guid: 5e2a6272ee3c95849b6c6ba8c8deeb54, type: 3}
+    Stop: {fileID: -5149500935415571493, guid: 5e2a6272ee3c95849b6c6ba8c8deeb54, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 5
+    Point: FX_Light_Lamp_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1

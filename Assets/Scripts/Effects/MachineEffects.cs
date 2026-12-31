@@ -9,7 +9,10 @@ using UnityEngine;
 public class MachineEffects : MonoBehaviour
 {
     private const int MostPerFrame = 8;   // particles of one source, so a hitch doesn't make a burst
+    private const float LongestStep = 20f;   // metres. Further in one frame isn't moving but starting again.
     private static readonly int OpacityId = Shader.PropertyToID("_Opacity");
+    private static readonly int FireId = Shader.PropertyToID("_SmokeFire");
+    private static readonly int FireColorId = Shader.PropertyToID("_SmokeFireColor");
 
     [SerializeField] private WorldController worldController;
     [SerializeField] private ParticleSystem clouds;
@@ -28,10 +31,16 @@ public class MachineEffects : MonoBehaviour
     [Tooltip("Share of its smoke that a machine with hardly any power still makes.")]
     [SerializeField, Range(0f, 1f)] private float leastAmount = 0.3f;
 
+    [Header("Fire that lights the smoke around it")]
+    [Tooltip("Only the biggest light does this, and only if it reaches this far, in metres. That is a rocket, not a lamp.")]
+    [SerializeField, Min(1f)] private float leastFireReach = 40f;
+    [SerializeField, Min(0f)] private float fireStrength = 3f;
+
     [Header("Kinds")]
     [SerializeField] private CloudSettings smoke = CloudSettings.Smoke;
     [SerializeField] private CloudSettings steam = CloudSettings.Steam;
     [SerializeField] private CloudSettings dust = CloudSettings.Dust;
+    [SerializeField] private CloudSettings blast = CloudSettings.Blast;
     [SerializeField] private SparkSettings spark = SparkSettings.Sparks;
     [SerializeField] private SparkSettings ember = SparkSettings.Embers;
 
@@ -45,7 +54,11 @@ public class MachineEffects : MonoBehaviour
 
     private void Awake() => cloudMaterial = clouds.GetComponent<ParticleSystemRenderer>().material;
 
-    private void OnDestroy() => Destroy(cloudMaterial);
+    private void OnDestroy()
+    {
+        Destroy(cloudMaterial);
+        Shader.SetGlobalVector(FireId, Vector4.zero);
+    }
 
     // The animator says when the machine works. It is null for buildings that never do.
     public void Add(Build build, GameObject model, BuildAnimator animator)
@@ -58,10 +71,15 @@ public class MachineEffects : MonoBehaviour
         foreach (BuildEffect effect in effects)
         {
             Transform point = System.Array.Find(parts, part => part.name == effect.Point);
-            if (point) found.Add(new EffectSource(animator, effect, point, model.transform.parent.rotation));
+            if (point) found.Add(new EffectSource(animator, effect, point, model.transform.parent.rotation, FindAmount(build, effect)));
             else Debug.LogWarning($"{build.Definition.name} has no point {effect.Point} in its model.", build.Definition);
         }
         sources[build.InstanceID] = found.ToArray();
+    }
+
+    private static System.Func<float> FindAmount(Build build, BuildEffect effect)
+    {
+        return !string.IsNullOrEmpty(effect.Reading) && build.Board.TryGetReading(effect.Reading, out System.Func<float> get) ? get : null;
     }
 
     // What already came out just drifts away
@@ -91,6 +109,20 @@ public class MachineEffects : MonoBehaviour
             FindNear(view);
         }
         EmitAll();
+        LightSmoke();
+    }
+
+    private void LightSmoke()
+    {
+        EffectSource fire = null;
+        foreach (EffectSource source in nearLights)
+            if (source.Effect.Size >= leastFireReach && source.IsEmitting && (fire == null || source.Effect.Size > fire.Effect.Size))
+                fire = source;
+
+        Vector4 place = fire == null ? Vector4.zero : fire.Point.position;
+        if (fire != null) place.w = fire.Effect.Size;
+        Shader.SetGlobalVector(FireId, place);
+        if (fire != null) Shader.SetGlobalColor(FireColorId, fire.Effect.Color * fireStrength);
     }
 
     private void UpdateOpacity()
@@ -147,6 +179,7 @@ public class MachineEffects : MonoBehaviour
 
     private void EmitAll()
     {
+        foreach (EffectSource source in nearSources) source.Follow();
         float cloudShare = GetCloudShare();
         foreach (EffectSource source in nearSources)
         {
@@ -174,24 +207,45 @@ public class MachineEffects : MonoBehaviour
     private float GetRate(EffectSource source)
     {
         BuildEffect effect = source.Effect;
-        float rate = IsCloud(effect.Kind) ? GetCloud(effect.Kind).GetRate(effect.Size) : GetSpark(effect.Kind).PerSecond;
-        return rate * Mathf.Lerp(leastAmount, 1f, source.Animator.Speed);
+        if (!IsCloud(effect.Kind)) return GetSpark(effect.Kind).PerSecond * GetAmount(source);
+
+        CloudSettings cloud = GetCloud(effect.Kind);
+        float speed = source.Moved.magnitude < LongestStep ? source.Moved.magnitude / Time.deltaTime : 0f;
+        return (cloud.GetRate(effect.Size) + cloud.PerMetre * speed) * GetAmount(source);
     }
+
+    private float GetAmount(EffectSource source) =>
+        Mathf.Lerp(leastAmount, 1f, source.Animator.Speed) * source.Amount;
 
     private void Emit(EffectSource source)
     {
         BuildEffect effect = source.Effect;
         Vector3 position = source.Point.position;
-        if (IsCloud(effect.Kind)) clouds.Emit(GetCloud(effect.Kind).CreateParticle(position, effect), 1);
+        if (source.Moved.magnitude < LongestStep) position -= source.Moved * Random.value;
+        if (IsCloud(effect.Kind)) clouds.Emit(GetCloud(effect.Kind).CreateParticle(position, effect, source.Push), 1);
         else sparks.Emit(GetSpark(effect.Kind).CreateParticle(position, effect), 1);
     }
 
-    private static bool IsCloud(EffectKind kind) => kind is EffectKind.Smoke or EffectKind.Steam or EffectKind.Dust;
+    // A lot at once, for something that doesn't come from a point of a machine that works. push is in metres per second,
+    // and spread is how far it goes to the sides, as a part of that.
+    public void Burst(BuildEffect effect, Vector3 position, int count, Vector3 push, float spread = 0.2f)
+    {
+        CloudSettings kind = GetCloud(effect.Kind);
+        for (int i = 0; i < count; i++)
+        {
+            ParticleSystem.EmitParams cloud = kind.CreateParticle(position, effect, Vector3.zero);
+            cloud.velocity += push * Random.Range(0.2f, 1f) + Random.insideUnitSphere * (push.magnitude * spread);
+            clouds.Emit(cloud, 1);
+        }
+    }
+
+    private static bool IsCloud(EffectKind kind) => kind is EffectKind.Smoke or EffectKind.Steam or EffectKind.Dust or EffectKind.Blast;
 
     private CloudSettings GetCloud(EffectKind kind) => kind switch
     {
         EffectKind.Smoke => smoke,
         EffectKind.Steam => steam,
+        EffectKind.Blast => blast,
         _ => dust
     };
 

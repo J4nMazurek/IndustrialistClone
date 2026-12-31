@@ -1,6 +1,7 @@
 using UnityEngine;
 
 // How much the player is inside a building, for the light of the sky. Sits on "Operating" in the Hierarchy.
+// Only in rooms with lamps of their own (Light_). Halls of glass have none, so there it stays as bright as outside.
 [DefaultExecutionOrder(30)]   // after MachineOperating
 public class Indoors : MonoBehaviour
 {
@@ -17,6 +18,10 @@ public class Indoors : MonoBehaviour
     public float SkyLight => Mathf.Lerp(1f, skyLight, Amount);
     public float Reflections => Mathf.Lerp(1f, reflections, Amount);
 
-    private void Update() =>
-        Amount = Mathf.MoveTowards(Amount, operating.Inside != null ? 1f : 0f, Time.deltaTime / changeTime);
+    private void Update()
+    {
+        Camera view = Camera.main;
+        bool isDark = view != null && operating.Inside != null && operating.Inside.Parts.IsUnderLamps(view.transform.position);
+        Amount = Mathf.MoveTowards(Amount, isDark ? 1f : 0f, Time.deltaTime / changeTime);
+    }
 }

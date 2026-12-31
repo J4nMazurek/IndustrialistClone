@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: steamgenerator
   <DisplayName>k__BackingField: Steam Generator
-  <Prefab>k__BackingField: {fileID: 850987713153105487, guid: 66c05c7e2b68e3af8271787545fcbd01, type: 3}
+  <Prefab>k__BackingField: {fileID: 8720781917167146703, guid: df654a84a59c73147bf57c1eac909be0, type: 3}
   <Size>k__BackingField: {x: 14, y: 10}
   <Description>k__BackingField: 
   <Category>k__BackingField: 0
   <Section>k__BackingField: 12
   <Tier>k__BackingField: 3
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 50
   <Icon>k__BackingField: {fileID: 21300000, guid: d433d42f928a8a60d4925322ea91cfcf, type: 3}
   Nodes:
@@ -49,4 +50,65 @@ MonoBehaviour:
     OwnReach: 0
     Points: []
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: -3970323137224402512, guid: b6b4f6cdacbff88408def9b073475c5f, type: 3}
+    Run: {fileID: -4136123959001296396, guid: b6b4f6cdacbff88408def9b073475c5f, type: 3}
+    Stop: {fileID: 4814995629213799153, guid: b6b4f6cdacbff88408def9b073475c5f, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 5
+    Point: FX_Light_Lamp_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 1
+    Point: FX_Steam_01
+    Size: 0.89
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 1
+    Point: FX_Steam_02
+    Size: 0.89
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 1
+    Point: FX_Steam_03
+    Size: 0.89
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 1
+    Point: FX_Steam_04
+    Size: 0.89
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1

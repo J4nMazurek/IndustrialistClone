@@ -34,6 +34,8 @@ Shader "Custom/Smoke"
                 float _Opacity, _Softness, _NearFade, _Wrap, _XRayFade;
             CBUFFER_END
             float _XRayView;   // 0 to 1, XRayView sets it
+            float4 _SmokeFire;         // a big fire: where it is, and how far it reaches. MachineEffects sets both.
+            half4 _SmokeFireColor;
 
             struct Attributes { float4 position : POSITION; half4 color : COLOR; float2 uv : TEXCOORD0; };
             struct Varyings
@@ -83,6 +85,11 @@ Shader "Custom/Smoke"
                 Light sun = GetMainLight();
                 half lit = saturate((dot(normal, sun.direction) + _Wrap) / (1 + _Wrap));
                 half3 color = input.color.rgb * (sun.color * lit * 0.6 + SampleSH(normal));
+
+                float3 toFire = _SmokeFire.xyz - input.world;
+                half near = saturate(1 - length(toFire) / max(_SmokeFire.w, 0.01)) * step(0.01, _SmokeFire.w);
+                half fromFire = saturate((dot(normal, normalize(toFire)) + _Wrap) / (1 + _Wrap));
+                color += input.color.rgb * _SmokeFireColor.rgb * (near * near * fromFire);
 
                 color = MixFog(color, input.fog) * (1 - 0.75 * _XRayFade * _XRayView);
                 return half4(color * alpha, alpha);

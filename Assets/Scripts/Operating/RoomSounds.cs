@@ -14,6 +14,8 @@ public class RoomSounds : MonoBehaviour
         [Range(0f, 1f)] public float Volume = 0.3f;
         [Tooltip("What you hear of it right outside the building.")]
         [Range(0f, 1f)] public float Outside = 0.3f;
+        [Tooltip("Metres outside the building from where it is silent. 0 = the same as the others.")]
+        [Min(0f)] public float Distance;
         [Tooltip("The pitch when the reading is 0 and when it is 1.")]
         public Vector2 Pitch = Vector2.one;
     }
@@ -36,7 +38,7 @@ public class RoomSounds : MonoBehaviour
                 ControlBoard board = machine.Build.Board;
                 if (view == null || board == null || !board.TryGetReading(loop.Reading, out Func<float> get)) continue;
                 float heard = operating.Inside == machine ? 1f
-                    : loop.Outside * (1f - MachineOperating.GetDistance(machine, view.transform.position) / distance);
+                    : loop.Outside * (1f - MachineOperating.GetDistance(machine, view.transform.position) / (loop.Distance > 0f ? loop.Distance : distance));
                 if (get() * heard <= volume) continue;
                 strength = get();
                 volume = strength * heard;
@@ -48,6 +50,7 @@ public class RoomSounds : MonoBehaviour
     private void Play(Loop loop, float volume, float strength)
     {
         AudioSource voice = loop.Voice;
+        if (voice.clip == null) return;   // there is no sound for it yet
         voice.volume = Mathf.MoveTowards(voice.volume, volume, changeSpeed * loop.Volume * Time.deltaTime);
         if (strength > 0f) voice.pitch = Mathf.Lerp(loop.Pitch.x, loop.Pitch.y, strength);
         if (voice.volume > 0f && !voice.isPlaying) voice.Play();

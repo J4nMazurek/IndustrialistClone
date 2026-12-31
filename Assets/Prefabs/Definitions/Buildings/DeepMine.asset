@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: deepmine
   <DisplayName>k__BackingField: Deep Mine
-  <Prefab>k__BackingField: {fileID: 1148692106997680978, guid: 0811d9adf5eec623d6ef762d0b9bb8d8, type: 3}
+  <Prefab>k__BackingField: {fileID: 8995255213280174061, guid: 2edc333c859d7a343b1c6d19cafc1e42, type: 3}
   <Size>k__BackingField: {x: 18, y: 16}
   <Description>k__BackingField: 
   <Category>k__BackingField: 2
   <Section>k__BackingField: 7
   <Tier>k__BackingField: 3
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 50
   <Icon>k__BackingField: {fileID: 21300000, guid: 2a1e3d1ecd03947f40e97b27dbd17676, type: 3}
   Nodes:
@@ -61,9 +62,59 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 8.2, y: 3, z: 7.2}
+    - Position: {x: 8.2, y: 3.3599994, z: 6.8999987}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: -4081390317466787783, guid: 2f9659b5921e5094e918c007500ad403, type: 3}
+    CycleOfRecipe: []
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 2
+    Point: FX_Dust_01
+    Size: 1.42
+    Color: {r: 0.6, g: 0.54, b: 0.45, a: 1}
+    From: 0
+    To: 1
+  - Kind: 2
+    Point: FX_Dust_02
+    Size: 1.42
+    Color: {r: 0.6, g: 0.54, b: 0.45, a: 1}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Lamp_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1
+  - Kind: 1
+    Point: FX_Steam_01
+    Size: 1.42
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    From: 0
+    To: 1

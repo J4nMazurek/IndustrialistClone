@@ -34,6 +34,8 @@ public class OperatedModel
     private readonly List<PartMover> doors = new();
     private readonly List<LampPart> lamps = new();
     private readonly List<GlowPart> glows = new();
+    private readonly List<FlamePart> flames = new();
+    private readonly List<MovedPart> placed = new();   // turned to a place, like the hands of a clock
 
     public Build Build { get; }
     public Transform Model { get; }
@@ -45,8 +47,46 @@ public class OperatedModel
         Build = build;
         Parts = parts;
         Model = parts.transform;
+        PutButtonsOnSticks();
         foreach (ModelPart part in parts.Parts)
             if (part.Part != null) Add(part);
+        AddSeat();
+    }
+
+    private void AddSeat()
+    {
+        SeatPlace seat = Build.Definition.Seat;
+        if (!seat.IsSet) return;
+        Transform part = Array.Find(Model.GetComponentsInChildren<Transform>(), one => one.name == seat.Part);
+        if (part == null)
+        {
+            Debug.LogWarning($"{Build.Definition.name} has no seat {seat.Part}.");
+            return;
+        }
+        ModelPart info = new() { Name = "Driver", Kind = PartKind.Seat, Part = part, Reach = Vector2.one * 0.4f };
+        controls.Add(new ControlPart(Build, Model, info, new ControlBoard.Control { Label = seat.Label, Get = () => 0f, GetText = () => "" }));
+    }
+
+    public StickMotion FindStick(string name) => controls.Find(one => one.Stick != null && one.Info.Name == name)?.Stick;
+
+    private void AddStick(ModelPart part)
+    {
+        if (!StickMotion.TryGetControl(Build.Board, part.Name, out ControlBoard.Control control)) return;
+        StickMotion stick = new(part, Model, Build.Board);
+        controls.Add(new ControlPart(Build, Model, part, control, null, stick));
+    }
+
+    // The buttons on the top of a stick lean along. This goes first, because a part moves in the space of its parent.
+    private void PutButtonsOnSticks()
+    {
+        foreach (ModelPart stick in Parts.Parts)
+        {
+            if (stick.Kind != PartKind.Stick || stick.Part == null) continue;
+            Vector3 top = Model.TransformPoint(stick.Tip);
+            foreach (ModelPart button in Parts.Parts)
+                if (button.Kind == PartKind.Button && button.Part != null && Vector3.Distance(button.Part.position, top) < 0.04f)
+                    button.Part.SetParent(stick.Part, true);
+        }
     }
 
     private void Add(ModelPart part)
@@ -60,6 +100,11 @@ public class OperatedModel
                 break;
             case PartKind.Glow:
                 if (!part.Part.TryGetComponent(out Renderer glow) || !TryGetReading(part, out Func<float> strength)) break;
+                if (FlamePart.Create(glow, part.Name, board) is { } flame)
+                {
+                    flames.Add(flame);
+                    break;
+                }
                 if (part.IsBar)
                 {
                     moved.Add(new MovedPart { Mover = new PartMover(part, Model), Get = strength });
@@ -72,8 +117,13 @@ public class OperatedModel
                 doors.Add(new PartMover(part, Model));
                 break;
             case PartKind.Spin:
-                if (TryGetReading(part, out Func<float> speed)) turning.Add(new MovedPart { Mover = new PartMover(part, Model), Get = speed });
+                if (board != null && board.TryGetReading("Angle_" + part.Name, out Func<float> place)) placed.Add(new MovedPart { Mover = new PartMover(part, Model), Get = place });
+                else if (TryGetReading(part, out Func<float> speed)) turning.Add(new MovedPart { Mover = new PartMover(part, Model), Get = speed });
                 break;
+            case PartKind.Stick:
+                AddStick(part);
+                break;
+            case PartKind.Gate:
             case PartKind.Needle:
             case PartKind.Move:
                 if (TryGetReading(part, out Func<float> value)) moved.Add(new MovedPart { Mover = new PartMover(part, Model), Get = value });
@@ -125,6 +175,8 @@ public class OperatedModel
         foreach (ControlPart control in controls) control.Update(settings.HandleSpeed, deltaTime);
         foreach (MovedPart part in moved) part.Mover.MoveTo(part.Get(), settings.GaugeSpeed, deltaTime);
         foreach (MovedPart part in turning) part.Mover.Turn(part.Get() * settings.TurnSpeed * 360f * deltaTime);
+        foreach (MovedPart part in placed) part.Mover.Show(part.Get());
+        foreach (FlamePart flame in flames) flame.Update(settings.Flames);
         MoveDoors(settings, player, deltaTime);
         ShowLamps(settings);
         foreach (GlowPart glow in glows) glow.Material.SetColor(EmissionId, glow.Color * glow.Get());

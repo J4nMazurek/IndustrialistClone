@@ -13,14 +13,17 @@ public class PartMover
     private readonly Vector3 slide;               // from 0 to 1
     private readonly Quaternion turn;             // the same
     private readonly Vector3 axis;
+    private readonly Vector3 hanging;             // from its origin to where a chain is fixed
+    private readonly float turns;                 // of a hand wheel
     private readonly Vector3 restScale;
     private readonly int length;                  // the side of a bar that grows: 0 = x, 1 = y, 2 = z
 
     public Transform Part => part;
     public float Shown { get; private set; }
 
-    public PartMover(ModelPart info, Transform model)
+    public PartMover(ModelPart info, Transform model, float turns = 1f)
     {
+        this.turns = turns;
         kind = info.Kind;
         part = info.Part;
         restPosition = part.localPosition;
@@ -33,7 +36,13 @@ public class PartMover
         Vector3 end = ToParent(model.TransformPoint(info.End) - origin);
         slide = end;
         axis = tip.normalized;
-        turn = kind is PartKind.Switch or PartKind.Lever ? Quaternion.FromToRotation(tip, end) : Quaternion.identity;
+        if (kind == PartKind.Chain)
+        {
+            axis = ToParent(model.forward).normalized;
+            Bounds bounds = part.GetComponentInChildren<Renderer>().bounds;
+            hanging = ToParent(Vector3.up * (bounds.max.y - origin.y));
+        }
+        turn = kind is PartKind.Switch or PartKind.Lever or PartKind.Cover or PartKind.Gate ? Quaternion.FromToRotation(tip, end) : Quaternion.identity;
         if (kind != PartKind.Glow) return;
 
         Shown = 1f;   // a bar is full in the model
@@ -59,11 +68,19 @@ public class PartMover
         {
             case PartKind.Switch:
             case PartKind.Lever:
+            case PartKind.Cover:
+            case PartKind.Gate:
                 part.localRotation = Quaternion.SlerpUnclamped(Quaternion.identity, turn, value) * restRotation;
                 break;
             case PartKind.Knob:
             case PartKind.Needle:
                 part.localRotation = Quaternion.AngleAxis(value * RoundTurn, axis) * restRotation;
+                break;
+            case PartKind.Wheel:
+            case PartKind.Key:
+            case PartKind.Selector:
+            case PartKind.Spin:   // one that has a place instead of a speed, like the hands of a clock
+                part.localRotation = Quaternion.AngleAxis(value * turns * 360f, axis) * restRotation;
                 break;
             case PartKind.Glow:
                 Vector3 scale = restScale;
@@ -74,6 +91,15 @@ public class PartMover
                 part.localPosition = restPosition + slide * value;
                 break;
         }
+    }
+
+    // For something that hangs: it turns around its highest point
+    public void Swing(float degrees)
+    {
+        Quaternion swing = Quaternion.AngleAxis(degrees, axis);
+        Vector3 hangs = restPosition + hanging;
+        part.localPosition = hangs + swing * (slide * Shown - hanging);
+        part.localRotation = swing * restRotation;
     }
 
     // For something that keeps turning

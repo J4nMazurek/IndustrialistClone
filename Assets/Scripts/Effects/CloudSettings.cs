@@ -8,6 +8,8 @@ using Random = UnityEngine.Random;
 [Serializable]
 public class CloudSettings
 {
+    private const float LeastPush = 0.1f;   // some clouds stay behind, so what is blown away has no gap in it
+
     [Header("How many")]
     [Tooltip("Clouds per second. With many machines in view, all of them make less once the particle system \"Clouds\" " +
         "gets near its Max Particles.")]
@@ -17,6 +19,9 @@ public class CloudSettings
     [Min(0f)] public float ExtraForNarrow;
     [Tooltip("Openings narrower than this, in metres, get no more extra clouds.")]
     [Min(0.05f)] public float Narrowest;
+
+    [Tooltip("Extra clouds for every metre that the opening moves, for the trail behind a rocket.")]
+    [Min(0f)] public float PerMetre;
 
     [Header("How long they last")]
     [Tooltip("Seconds.")]
@@ -68,11 +73,20 @@ public class CloudSettings
         Rise = 0.35f, RisePerSize = 0f, Drift = 0.7f, DriftPerSize = 0f
     };
 
+    // The wall of smoke under a rocket: huge clouds that roll away over the ground and hang there
+    public static CloudSettings Blast => new()
+    {
+        PerSecond = 10f, ExtraForNarrow = 0f, Narrowest = 1f, PerMetre = 0.8f,
+        Lifetime = 17f, LifetimePerSize = 0.7f, Widest = 6f,
+        SizeOfOpening = 0.9f, ExtraSize = 0f, Spread = 0.7f,
+        Rise = 0.15f, RisePerSize = 0.12f, Drift = 0.5f, DriftPerSize = 0.1f
+    };
+
     public float GetRate(float size) => PerSecond + ExtraForNarrow / Mathf.Max(size, Narrowest);
 
     public float GetLifetime(float size) => Lifetime + Mathf.Min(size, Widest) * LifetimePerSize;
 
-    public ParticleSystem.EmitParams CreateParticle(Vector3 position, BuildEffect effect)
+    public ParticleSystem.EmitParams CreateParticle(Vector3 position, BuildEffect effect, Vector3 push)
     {
         float size = effect.Size;
         float variation = Random.Range(0.8f, 1.2f);
@@ -82,7 +96,8 @@ public class CloudSettings
         return new ParticleSystem.EmitParams
         {
             position = position + aside * (size * Spread),
-            velocity = Vector3.up * ((Rise + Mathf.Sqrt(size) * RisePerSize) * variation) + aside * (Drift + size * DriftPerSize),
+            velocity = Vector3.up * ((Rise + Mathf.Sqrt(size) * RisePerSize) * variation) + aside * (Drift + size * DriftPerSize) +
+                push * Mathf.Lerp(LeastPush, 1f, Mathf.Sqrt(Random.value)),
             startSize = (size * SizeOfOpening + ExtraSize) * variation,
             startLifetime = GetLifetime(size) * variation,
             startColor = effect.Color,

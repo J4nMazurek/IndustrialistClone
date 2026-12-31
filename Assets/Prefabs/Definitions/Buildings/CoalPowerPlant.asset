@@ -14,12 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: coalpowerplant
   <DisplayName>k__BackingField: Coal Power Plant
-  <Prefab>k__BackingField: {fileID: 965480734638726535, guid: 978478676b858cab294a381406293fb6, type: 3}
+  <Prefab>k__BackingField: {fileID: 8640824033673694174, guid: 15e169e8a3f4d9a4f8774c37f3487311, type: 3}
   <Size>k__BackingField: {x: 34, y: 24}
   <Description>k__BackingField: 
   <Category>k__BackingField: 0
   <Section>k__BackingField: 7
   <Tier>k__BackingField: 3
+  <Manuals>k__BackingField:
+  - {fileID: 11400000, guid: af30fe4b638d871428365756e4192b17, type: 2}
+  <Seat>k__BackingField:
+    Part: 
+    Label: Driver's seat
+    Eyes: {x: 0, y: 0, z: 0}
+    Stand: {x: 0, y: 0, z: 0}
+    MoveStick: 
+    LiftStick: 
+    ClickButton: 
+    Keys: 
+    CanLeave: 
   <MenuOrder>k__BackingField: 50
   <Icon>k__BackingField: {fileID: 21300000, guid: e830f7fc08eedfc306973a48704007da, type: 3}
   Nodes:
@@ -48,9 +60,70 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 16.2, y: 3, z: 11.2}
+    - Position: {x: -13.6, y: 8.139998, z: 3.7500002}
       Voltage: 0
       Node: 0
       Way: 0
-  <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <Task>k__BackingField: {fileID: 11400000, guid: 3786859a010ae1949b45cb215536b93f, type: 2}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: -1119581949247050778, guid: e7835c1d17930e24d895e7ba01bc179a, type: 3}
+    Run: {fileID: 1019143969526681147, guid: e7835c1d17930e24d895e7ba01bc179a, type: 3}
+    Stop: {fileID: 4839455816641085478, guid: e7835c1d17930e24d895e7ba01bc179a, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 0
+    Point: FX_Steam_02
+    Size: 1.8
+    Color: {r: 0.06, g: 0.055, b: 0.05, a: 1}
+    From: 0
+    To: 1
+    Reading: StackSmoke
+  - Kind: 1
+    Point: FX_Steam_04
+    Size: 0.4
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    From: 0
+    To: 1
+    Reading: 
+  - Kind: 1
+    Point: FX_Steam_01
+    Size: 2.4
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    From: 0
+    To: 1
+    Reading: SafetyValves
+  - Kind: 1
+    Point: FX_Steam_03
+    Size: 0.9
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    From: 0
+    To: 1
+    Reading: WhistleSteam
+  - Kind: 1
+    Point: FX_Steam_02
+    Size: 2.4
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    From: 0
+    To: 1
+    Reading: SafetyValves

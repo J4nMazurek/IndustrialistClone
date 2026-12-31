@@ -16,8 +16,15 @@ public class MachineOperating : MonoBehaviour
     // The ones the player can see from close by. Empty in the top-down view.
     public IReadOnlyList<OperatedModel> Near => near;
 
+    public OperatingSettings Settings => settings;
+
     // The building the camera is in, or null
     public OperatedModel Inside { get; private set; }
+
+    // The one the player drives, or null. Its cabin can be somewhere else than its room in the prefab.
+    public OperatedModel Seated { get; set; }
+
+    public OperatedModel Find(Build build) => machines.GetValueOrDefault(build.InstanceID);
 
     public void Add(Build build, GameObject model)
     {
@@ -48,7 +55,7 @@ public class MachineOperating : MonoBehaviour
         Vector3 eye = view.transform.position;
         foreach (OperatedModel machine in machines.Values)
         {
-            if (machine.Parts.IsInside(eye)) Inside = machine;
+            if (machine == Seated || machine.Parts.IsInside(eye)) Inside = machine;
             if (CameraController.IsTopDown || GetDistance(machine, eye) > settings.Distance) continue;
             near.Add(machine);
             machine.Update(settings, eye, Time.deltaTime);

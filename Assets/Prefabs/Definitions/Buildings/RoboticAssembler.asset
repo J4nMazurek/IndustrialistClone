@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: roboticassembler
   <DisplayName>k__BackingField: Robotic Assembler
-  <Prefab>k__BackingField: {fileID: 819815774672684831, guid: 13a7dab15031d50f1e03d88d1c95f2c5, type: 3}
+  <Prefab>k__BackingField: {fileID: 4548839485159515144, guid: f03004b3fe0c9a7468c69f910b5364cf, type: 3}
   <Size>k__BackingField: {x: 14, y: 12}
   <Description>k__BackingField: 
   <Category>k__BackingField: 1
   <Section>k__BackingField: 13
   <Tier>k__BackingField: 3
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 55
   <Icon>k__BackingField: {fileID: 21300000, guid: 052e5d303c5a39de1b50b3329202a2df, type: 3}
   Nodes:
@@ -54,9 +55,51 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 6.2, y: 3, z: 5.2}
+    - Position: {x: -0.45, y: 2.5899994, z: -5.4699993}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 2923297112423920003, guid: b4c893f48ee2f8b408d3c472004bec42, type: 3}
+    CycleOfRecipe:
+    - Recipe: {fileID: 11400000, guid: d8ec8c6477da91eb84a5bcc00a237add, type: 2}
+      Clip: {fileID: 2008795105587951960, guid: b4c893f48ee2f8b408d3c472004bec42, type: 3}
+    - Recipe: {fileID: 11400000, guid: 56a2ac970511bc66d030cb245c70362d, type: 2}
+      Clip: {fileID: -9155432396163375363, guid: b4c893f48ee2f8b408d3c472004bec42, type: 3}
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 5
+    Point: FX_Light_Lamp_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1
+  - Kind: 3
+    Point: FX_Sparks_01
+    Size: 0.3
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    From: 0
+    To: 1

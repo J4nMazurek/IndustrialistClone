@@ -35,7 +35,7 @@ public class Build
     public bool CanRun => IsOn && (!NeedsPower || HasPower);   // whatever its work is
 
     // How fast it works in this step, 1 = full speed. Everything that slows a machine down comes together here.
-    public float WorkSpeed => NeedsPower ? powerShare : 1f;
+    public float WorkSpeed => (NeedsPower ? powerShare : 1f) * (Task?.JobSpeed ?? 1f);
     public float Speed { get; private set; } = 1f;   // the same a little later, for what the player sees and hears
 
     public PowerNode[] PowerNodes { get; }   // what Electricity moves power between. None for what doesn't use wires.

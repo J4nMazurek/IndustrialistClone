@@ -5,16 +5,19 @@ using UnityEngine;
 // Finds the way between two cells: shortest first, then the one with the fewest bends.
 public static class PipeRouter
 {
-    // How many cells a detour may leave the area between both ends. The second one is only for when the first finds
-    // nothing, because it takes longer. It gets around the biggest machines with the lines next to them.
-    private static readonly int[] margins = { 16, 96 };
+    // How many cells a detour may leave the area between both ends. The far one gets around the biggest machines with
+    // the lines next to them, but takes too long to do for every cell the mouse goes over.
+    private const int NearMargin = 16;
+    private const int FarMargin = 96;
 
     // Start and end are always allowed, so check those first. Everything in between has to be free.
     // Only if there is no such way, the route runs through pipes that definition would upgrade.
     // flip bends the other way round where both ways are possible. avoid can be null.
     // heading is the direction a line that isn't placed yet arrives at the start in.
+    // looksFar: if there is no way nearby, also try a long way around.
     public static bool TryFindRoute(World world, Vector2Int start, Vector2Int end, PipeDefinition definition,
-        bool flip, HashSet<Vector2Int> avoid, List<Vector2Int> route, PipeSides heading = PipeSides.None)
+        bool flip, HashSet<Vector2Int> avoid, List<Vector2Int> route, PipeSides heading = PipeSides.None,
+        bool looksFar = false)
     {
         route.Clear();
         route.Add(start);
@@ -24,15 +27,17 @@ public static class PipeRouter
         PipeSides arrive = world.GetStraightExit(end, definition.Kind).Opposite();
         if (TryOneCorner(world, start, end, definition.Kind, leave, arrive, flip, avoid, route)) return true;
 
+        return TrySearch(NearMargin) || (looksFar && TrySearch(FarMargin));
+
         // Rather go around cells in front of a port, a pipe there would connect to it or block it
-        foreach (int margin in margins)
+        bool TrySearch(int margin)
         {
             PipeSearch search = new(world, start, end, leave, arrive, flip, avoid, margin);
-            if (search.TryFind(route, true, null) ||
+            return search.CanMeet(definition) &&
+                (search.TryFind(route, true, null) ||
                 search.TryFind(route, false, null) ||
-                search.TryFind(route, false, definition)) return true;
+                search.TryFind(route, false, definition));
         }
-        return false;
     }
 
     // True if a pipe can go through a cell. upgrade: also through pipes this one can replace, null = only free cells.

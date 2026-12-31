@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf46499a11545434f84fa63c8f4f7adc, type: 3}
+  m_Name: CoalPowerPlant
+  m_EditorClassIdentifier: Assembly-CSharp::BoilerTaskDefinition
+  <Settings>k__BackingField:
+    Flow:
+      MostCoal: 30
+      FullCoal: 25
+      Air: {x: 40, y: 300}
+      FullSteam: 200
+      CoalTime: 1.4
+      AirTime: 0.9
+      AirPushes: 0.016
+    Fire:
+      LeastAir: 7.03
+      MostCO2: 18.5
+      GoodCO2: {x: 12, y: 14}
+      SmokesBelow: 9.3
+      ExtraAirCosts: 0.04
+      BlowsOutAbove: 19
+      BurnsAlone: 10
+      HangsOn: 3
+      Oil: 2.5
+      LightTime: 0.6
+      Lag: 2.4
+      CoalVaries: 0.13
+      VariesTime: 130
+      Bonus: 0.2
+      BonusTime: 12
+      BonusStays: 60
+    Steam:
+      Leaves: {x: 58, y: 63}
+      Rises: {x: 6, y: 2.2}
+      Cools: 0.06
+      Temperature: 480
+      AirHeats: 14
+    Drum:
+      Fills: 8
+      PumpPull: 0.012
+      PumpTime: 1.5
+      Swells: 12
+    Safety:
+      PurgeTime: 10
+      HighPressure: {x: 68, y: 72, z: 69}
+      ValveFlow: 0.7
+      WrongLevel: 60
+      TripLevel: 100
+      HotSteam: 510
+      BlackSmoke: 40
+      RestartTime: 12
+      AlarmTime: 8
+    Automatic:
+      AirPerCoal: 11.3
+      WheelSpeed: 0.14
+      Careful: 5
+      SavesWater: {x: 35, y: 80}
+      IdleTime: 40
+    Hands:
+      WaitTime: 45

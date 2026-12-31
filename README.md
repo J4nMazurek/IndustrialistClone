@@ -14,7 +14,8 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | How many steps undo remembers | **World** |
 | How thick wires are, and their material | **World > Models** |
 | How quickly machines start, stop and glow | **World > Machine animations** |
-| Smoke, steam, dust and sparks of working machines | **World > Machine effects** (the look of the particles is on *Clouds* and *Sparks*) |
+| Smoke, steam, dust and sparks of working machines | **World > Machine effects** (the look of the particles is on *Clouds* and *Sparks*). *Blast* is the wall of smoke under a rocket, and *Push* on the effect of a building blows it to one side |
+| How soon a pipe looks for a long way around | **Construction tools > Pipe Tool**, *Far Search Delay* |
 | The light of fires and lamps | **World > Machine effects > Lights** |
 | The beam of the floodlights: angle, tilt, brightness, how many shine at once | **World > Machine effects > Floodlights** (reach and colour are on the building, under *Effects*) |
 | The sound of the siren (still empty) | **World > Alarm sounds** |
@@ -50,6 +51,8 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 |---|---|
 | A building: size, ports, recipes, power, place in the menu, effects | `Assets/Prefabs/Definitions/Buildings`, one asset per building |
 | What a silo, depot, sorter, incinerator, floodlight, siren, power meter or launch does: times, loads, speed, reach, pay | `Tasks`, next to `Buildings`. How much they hold is the *Capacity* of their ports, on the building. |
+| The boiler of the Coal Power Plant and the blasts of the Open Pit Mine | `Tasks/CoalPowerPlant` and `Tasks/OpenPitMine`. Their manuals are in `Manuals`. |
+| Lamps and sounds in a control room, and the dust of a blast | **Operating**: *Room lights*, *Room sounds*, *Blasts* |
 | What something sells for | *Price* on the resource. 0 = nobody buys it. |
 | A recipe, a resource or a pipe | `Recipes`, `Resources` and `Pipes`, next to `Buildings` |
 | The Nuclear Reactor: heat, rods, pumps, pressure, xenon, limits, the automatic mode, and what it burns | `Tasks > NuclearReactor`, next to `Buildings` |
@@ -77,6 +80,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | Name | What it does |
 |---|---|
 | `Button_`, `Switch_`, `Lever_`, `Slider_`, `Knob_` | Can be used in operate mode |
+| `Wheel_`, `Key_`, `Selector_`, `Chain_`, `Cover_`, `Plunger_` | The same, for a control room: a hand wheel you turn round, a key, a knob with fixed places, a chain you hold, a cover over something dangerous, a handle you push down |
 | `Lamp_`, `Needle_`, `Spin_`, `Move_`, `Glow_` | Shows something. A `Glow_` with an `_End` is a bar that gets longer, others get brighter. |
 | `Screen_` | A flat rectangle with text on it. `Screen_Main` works on every machine. |
 | `Switch_Power` | Turns the machine on and off. Works on every machine. |

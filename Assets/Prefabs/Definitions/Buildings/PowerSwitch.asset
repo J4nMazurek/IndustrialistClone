@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: powerswitch
   <DisplayName>k__BackingField: Power Switch
-  <Prefab>k__BackingField: {fileID: 1133990727108553411, guid: 72c596cc3448f7094f22396938d341b0, type: 3}
+  <Prefab>k__BackingField: {fileID: 8249997732372825337, guid: 6839e8f7d46812841ae4e9b09775dfa8, type: 3}
   <Size>k__BackingField: {x: 2, y: 2}
-  <Description>k__BackingField: 'Click it to cut the power behind it, and again to let it through'
+  <Description>k__BackingField: Click it to cut the power behind it, and again to let it through
   <Category>k__BackingField: 0
   <Section>k__BackingField: 14
   <Tier>k__BackingField: 1
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 50
   <Icon>k__BackingField: {fileID: 21300000, guid: 8cc62ddf486876e6b777f38b5f38aeaa, type: 3}
   Nodes: []
@@ -31,9 +32,35 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 35
     Points:
-    - Position: {x: 0, y: 3, z: 0}
+    - Position: {x: -0.63, y: 3.0399997, z: -0.5100001}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 11400000, guid: 57f94d6fe57231f4d7f9792052d2708b, type: 2}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: -4168947616325561641, guid: 27084a4ff17a17b4f8df1e35d0e13e0f, type: 3}
+    Run: {fileID: 2937209635142582348, guid: 27084a4ff17a17b4f8df1e35d0e13e0f, type: 3}
+    Stop: {fileID: -7011265617054045945, guid: 27084a4ff17a17b4f8df1e35d0e13e0f, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
   <Effects>k__BackingField: []

@@ -137,7 +137,7 @@ public class PipeDraft
     }
 
     // The automatic route between two cells, after what is in the path already
-    public bool TryPlanRoute(Vector2Int start, Vector2Int end)
+    public bool TryPlanRoute(Vector2Int start, Vector2Int end, bool looksFar)
     {
         PipeDefinition definition = GetPipe(GetKindTo(end));
         if (definition == null) return false;
@@ -145,7 +145,8 @@ public class PipeDraft
         bool hasCorners = path.Count > 1;
         PipeSides heading = hasCorners ? path[path.Count - 2].Towards(start) : PipeSides.None;
         HashSet<Vector2Int> avoid = hasCorners ? new HashSet<Vector2Int>(path) : null;
-        if (!PipeRouter.TryFindRoute(World, start, end, definition, bendsOtherWay, avoid, line, heading)) return false;
+        if (!PipeRouter.TryFindRoute(World, start, end, definition, bendsOtherWay, avoid, line, heading,
+            looksFar)) return false;
 
         if (hasCorners) line.InsertRange(0, path.GetRange(0, path.Count - 1));
         return TryPlanLine();

@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: gridbattery
   <DisplayName>k__BackingField: Grid Battery
-  <Prefab>k__BackingField: {fileID: 802269415118564389, guid: 576d1437236fb86523b74a813249b014, type: 3}
+  <Prefab>k__BackingField: {fileID: 1366398149762133523, guid: d2050342404f0004b8af315387009c1c, type: 3}
   <Size>k__BackingField: {x: 16, y: 10}
   <Description>k__BackingField: Keeps a whole factory going for a night
   <Category>k__BackingField: 0
   <Section>k__BackingField: 7
   <Tier>k__BackingField: 3
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 54
   <Icon>k__BackingField: {fileID: 21300000, guid: 52e37bc7f38f15222bb74932b86c95ff, type: 3}
   Nodes: []
@@ -31,9 +32,41 @@ MonoBehaviour:
     Stores: 8000000
     OwnReach: 0
     Points:
-    - Position: {x: 7.2, y: 3, z: 4.2}
+    - Position: {x: -5.98, y: 3.5399997, z: -2.6199994}
       Voltage: 2
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 7965187473824320838, guid: 12218a0f8d8bd834c9b11da2fbcb3aaa, type: 3}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 5
+    Point: FX_Light_Lamp_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1

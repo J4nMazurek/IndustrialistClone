@@ -33,6 +33,7 @@ public static class MachineImporter
         public float size, r, g, b, a, smooth, bump, er, eg, eb;
         public bool clip;
         public float[] fire;   // three colours: edge, body, core
+        public int order;      // of flames in the same place, a higher one is drawn on top
     }
     [Serializable] private class Machine { public string name; public int width, depth; public float height; public Port[] ports; public string[] materials, clean; public bool baked; public SharedMaterial[] own; }
     [Serializable] private class Port { public string node, kind, direction; public int x, y; }
@@ -275,7 +276,7 @@ public static class MachineImporter
     {
         Texture2D Find(string part) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{TextureFolder}/{shared.tile}_{part}.png");
 
-        if (shared.fire is { Length: 9 }) return CreateFire(shared.fire);
+        if (shared.fire is { Length: 9 }) return CreateFire(shared.fire, shared.order);
 
         Material material = new(Shader.Find("Universal Render Pipeline/Lit"));
         Color color = new Color(shared.r, shared.g, shared.b).gamma;   // the numbers are linear
@@ -320,13 +321,14 @@ public static class MachineImporter
         return material;
     }
 
-    private static Material CreateFire(float[] colors)
+    private static Material CreateFire(float[] colors, int order)
     {
         Material material = new(Shader.Find(FlameShader));
         string[] names = { "_EdgeColor", "_BodyColor", "_CoreColor" };
         for (int i = 0; i < names.Length; i++) material.SetColor(names[i], new Color(colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2]));
         material.SetTexture("_NoiseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{TextureFolder}/Flame_Mask.png"));
         material.EnableKeyword("_EMISSION");   // BuildGlow puts the fire out with it
+        if (order != 0) material.renderQueue = material.shader.renderQueue + order;
         return material;
     }
 
@@ -351,6 +353,8 @@ public static class MachineImporter
         material.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
         material.SetFloat("_ZWrite", 0f);
         material.SetFloat("_BlendModePreserveSpecular", 1f);
+        material.SetFloat("_SpecularHighlights", 0f);   // or every lamp in a room is a white ball in its window
+        material.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
         material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         material.EnableKeyword("_ALPHAPREMULTIPLY_ON");
         material.renderQueue = (int)RenderQueue.Transparent;

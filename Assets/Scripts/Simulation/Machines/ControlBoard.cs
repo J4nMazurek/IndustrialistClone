@@ -21,6 +21,10 @@ public class ControlBoard
         public Func<string> GetLock;    // why it can't be used now, null = it can
         public Action<float> Hold;      // for a button that does something as long as it's held, with the seconds
         public float Step = 0.05f;      // of a lever or slider, for one tick of the mouse wheel
+        public float Turns = 1f;        // of a hand wheel, selector or key, from 0 to 1
+        public int Stops = 2;           // places of a selector
+        public Action Refused;          // somebody tried it while it was locked
+        public Func<bool> IsHidden;     // out of reach, like a key under a shut cover
 
         // For its signal
         public SignalKind Kind = SignalKind.Number;

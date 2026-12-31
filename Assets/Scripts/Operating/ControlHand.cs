@@ -20,6 +20,7 @@ public class ControlHand : MonoBehaviour
     [SerializeField] private MachineOperating operating;
     [SerializeField] private FirstPersonCameraMovement look;
     [SerializeField] private ManualReader reader;
+    [SerializeField] private DriverSeat seat;
 
     [Header("Reach")]
     [Tooltip("Metres from the eyes to a button or lever. For a whole building it is the Inspect Distance of the construction tools.")]
@@ -34,7 +35,11 @@ public class ControlHand : MonoBehaviour
     [SerializeField, Min(0.1f)] private float dragSpeed = 1f;
     [Tooltip("Pixels the mouse moves to the right for a knob to turn all the way, on a 1080p screen.")]
     [SerializeField, Min(10f)] private float knobPixels = 450f;
-    [Tooltip("Pixels per second that a stick counts for.")]
+    [Tooltip("Pixels from the middle of a hand wheel to the hand that turns it, on a 1080p screen. More = heavier.")]
+    [SerializeField, Min(10f)] private float wheelPixels = 75f;
+    [Tooltip("Pixels the mouse moves to push a joystick to its edge, on a 1080p screen.")]
+    [SerializeField, Min(10f)] private float joystickPixels = 170f;
+    [Tooltip("Pixels per second that a stick of a controller counts for.")]
     [SerializeField, Min(10f)] private float stickSpeed = 400f;
 
     [Header("Look")]
@@ -42,6 +47,10 @@ public class ControlHand : MonoBehaviour
     [SerializeField] private Material highlight;
     [SerializeField] private AudioSource voice;
     [SerializeField] private ToolSound click;
+    [Tooltip("Of a hand wheel that turns.")]
+    [SerializeField] private ToolSound ratchet;
+    [Tooltip("A plunger that is pushed all the way down.")]
+    [SerializeField] private ToolSound hit;
     [Tooltip("When something can't be used now.")]
     [SerializeField] private ToolSound refuse;
 
@@ -93,11 +102,18 @@ public class ControlHand : MonoBehaviour
         {
             Target = FindTarget(view.transform);
             if (Target != null) Use(Target);
-            else if (!reader.IsOpen) UseBuilding();
-            else if (interact.WasPressedThisFrame()) reader.Close();
+            else if (reader.IsOpen)
+            {
+                if (interact.WasPressedThisFrame()) reader.Close();
+            }
+            else if (!seat.IsSeated) UseBuilding();
+            else if (interact.WasPressedThisFrame()) seat.GetUp();
+            else if (press.WasPressedThisFrame()) seat.Click();
         }
         Describe();
         if (Target != null) LightUp(Target);
+        if (Target?.Wheel != null && Target.Wheel.TakeClick()) Play(ratchet);
+        if (Target != null && Target.TakeHit()) Play(hit);
     }
 
     // ---- Looking for something to use ----
@@ -105,21 +121,21 @@ public class ControlHand : MonoBehaviour
     private ControlPart FindTarget(Transform eye)
     {
         ControlPart best = null;
-        float bestAngle = forgiving;
+        float bestAngle = 1f;
         IsNearControls = false;
         foreach (OperatedModel machine in operating.Near)
         {
             if (MachineOperating.GetDistance(machine, eye.position) > dotDistance) continue;
             foreach (ControlPart part in machine.Controls)
             {
-                if (part.IsTaken) continue;
+                if (part.IsTaken || part.Control.IsHidden?.Invoke() == true || (part.IsSeat && seat.IsSeated)) continue;
                 Vector3 direction = part.Center - eye.position;
                 float distance = direction.magnitude;
                 if (distance < dotDistance) IsNearControls = true;
                 if (distance > reach) continue;
 
-                // How far beside its edge the player looks
-                float angle = Vector3.Angle(eye.forward, direction) - Mathf.Atan2(part.Radius, distance) * Mathf.Rad2Deg;
+                // 0 = the player looks at its middle, 1 = just past its edge. So a small button beside a big wheel has a chance.
+                float angle = Vector3.Angle(eye.forward, direction) / (Mathf.Atan2(part.Radius, distance) * Mathf.Rad2Deg + forgiving);
                 if (angle >= bestAngle || !CanSee(part, eye.position, direction, distance)) continue;
                 bestAngle = angle;
                 best = part;
@@ -165,9 +181,10 @@ public class ControlHand : MonoBehaviour
     private void Use(ControlPart part)
     {
         float wheel = Mouse.current != null ? Mouse.current.scroll.ReadValue().y : 0f;
-        if (wheel != 0f && part.IsDragged && part.Control.Lock == null)
+        if (wheel != 0f && part.IsDragged && !part.IsPlunger && part.Stick == null && part.Control.Lock == null)
         {
-            SetValue(part, part.Control.Get() + Mathf.Sign(wheel) * part.Control.Step);
+            if (part.Wheel != null) part.Wheel.Turn(Mathf.Sign(wheel) * part.Control.Turns * part.Control.Step);
+            else SetValue(part, part.Control.Get() + Mathf.Sign(wheel) * part.Control.Step);
             return;
         }
         if (!WasPressed) return;
@@ -177,14 +194,21 @@ public class ControlHand : MonoBehaviour
             Target = null;   // it's in the player's hands now
             return;
         }
+        if (part.IsSeat)
+        {
+            seat.Sit(operating.Find(part.Build), part.Info.Part);
+            Target = null;
+            return;
+        }
         if (part.Control.Lock != null)
         {
             Play(refuse);
+            part.Refuse();
             return;
         }
 
         Play(click);
-        if (part.IsSwitch) part.Control.SetByHand(part.Control.Get() > 0.5f ? 0f : 1f);
+        if (part.HasStops) part.Control.SetByHand(part.NextStop);
         else if (part.IsButton && part.Control.Hold == null)
         {
             part.Control.SetByHand(1f);
@@ -193,8 +217,10 @@ public class ControlHand : MonoBehaviour
         else
         {
             part.IsHeld = true;
-            dragged = part.Control.Get();
+            dragged = part.Pushed = part.Control.Get();
             look.IsHeld = part.IsDragged;
+            part.Wheel?.Grab();
+            if (part.Stick != null) part.Stick.IsHeld = true;
         }
     }
 
@@ -214,8 +240,20 @@ public class ControlHand : MonoBehaviour
 
         Vector2 mouse = ReadMouse();
         if (mouse == Vector2.zero) return;
+        if (Target.Wheel != null)
+        {
+            bool isFromBehind = Vector3.Dot(Target.Model.TransformPoint(Target.Info.Tip) - Target.Center, view.transform.forward) > 0f;
+            Target.Wheel.Drag(mouse / (wheelPixels * Screen.height / 1080f), isFromBehind);
+            return;
+        }
+        if (Target.Stick != null)
+        {
+            Target.Stick.Drag(mouse / (joystickPixels * Screen.height / 1080f));
+            return;
+        }
         dragged = Mathf.Clamp01(dragged + GetChange(view, mouse));
-        SetValue(Target, dragged);
+        if (Target.IsPlunger) Target.Pushed = dragged;
+        else SetValue(Target, dragged);
     }
 
     private Vector2 ReadMouse()
@@ -247,6 +285,8 @@ public class ControlHand : MonoBehaviour
         if (look != null) look.IsHeld = false;
         if (Target is not { IsHeld: true }) return;
         Target.IsHeld = false;
+        Target.Wheel?.LetGo();
+        if (Target.Stick != null) Target.Stick.IsHeld = false;
         if (Target.IsButton) Target.Control.Set(0f);
     }
 
@@ -269,13 +309,17 @@ public class ControlHand : MonoBehaviour
             Value = "";
             Hint = $"{key}  {GetInteractText(pointedBuild)}";
         }
+        else if (seat.IsSeated && seat.HasSign && !reader.IsOpen) (Title, Value, Hint) = (seat.Title, "", seat.Hint);
         else Title = null;
     }
 
     private string GetHint(ControlPart part)
     {
         if (part.Manual != null) return $"{key}  Take it out of the rack";
-        if (part.IsHeld) return part.IsDragged ? "Move the mouse" : "";
+        if (part.IsSeat) return $"{key}  Sit down";
+        if (part.IsHeld) return part.Wheel != null ? "Move the mouse in circles" : part.IsDragged ? "Move the mouse" : "";
+        if (part.Wheel != null) return $"Hold {key} and turn it with the mouse, or scroll";
+        if (part.IsPlunger) return $"Hold {key} and push it all the way down with the mouse";
         if (part.IsDragged) return $"Hold {key} and move the mouse, or scroll";
         return part.Control.Hold != null ? $"Hold {key}" : $"Press {key}";
     }

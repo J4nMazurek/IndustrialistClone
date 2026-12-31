@@ -19,6 +19,8 @@ public class MachineAnimations : MonoBehaviour
         return animator;
     }
 
+    public bool TryGet(int instanceID, out BuildAnimator animator) => animators.TryGetValue(instanceID, out animator);
+
     public void Remove(int instanceID)
     {
         if (animators.Remove(instanceID, out BuildAnimator animator)) animator.Destroy();

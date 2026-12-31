@@ -8,7 +8,7 @@ using UnityEngine;
 // boxes named INSIDE_ become rooms, so the player can walk into the building.
 public static class ModelPartsFinder
 {
-    private const string ColliderName = "COL_", RoomName = "INSIDE_";
+    private const string ColliderName = "COL_", RoomName = "INSIDE_", SlopeName = "Slope";
 
     public static void Fill(BuildDefinition definition)
     {
@@ -43,6 +43,10 @@ public static class ModelPartsFinder
 
     public static void Fill(GameObject root)
     {
+        // From the last time, see TryAddSlope
+        foreach (Transform old in root.GetComponentsInChildren<Transform>(true))
+            if (old.name == SlopeName) UnityEngine.Object.DestroyImmediate(old.gameObject);
+
         Transform[] all = root.GetComponentsInChildren<Transform>(true);
         List<ModelPart> parts = new();
         List<Bounds> rooms = new();
@@ -67,6 +71,9 @@ public static class ModelPartsFinder
                 if (kind == PartKind.Door) AddCollider(part);
             }
         }
+
+        foreach (ModelPart door in parts)
+            if (door.Kind == PartKind.Door) DoorwayCutter.Cut(root.transform, door.Part, ColliderName);
 
         // The one box around the whole building would keep the player out
         if (hasOwnColliders && root.TryGetComponent(out BoxCollider box)) UnityEngine.Object.DestroyImmediate(box);
@@ -97,9 +104,9 @@ public static class ModelPartsFinder
 
     private static bool NeedsPoint(PartKind kind, string ending) => kind switch
     {
-        PartKind.Lever or PartKind.Switch => true,
-        PartKind.Button or PartKind.Slider or PartKind.Move or PartKind.Door => ending == "_End",
-        PartKind.Knob or PartKind.Needle or PartKind.Spin => ending == "_Tip",
+        PartKind.Lever or PartKind.Switch or PartKind.Cover => true,
+        PartKind.Button or PartKind.Slider or PartKind.Move or PartKind.Door or PartKind.Plunger => ending == "_End",
+        PartKind.Knob or PartKind.Needle or PartKind.Spin or PartKind.Key or PartKind.Selector => ending == "_Tip",
         _ => false
     };
 
@@ -120,23 +127,67 @@ public static class ModelPartsFinder
         Mesh mesh = part.GetComponentInChildren<MeshFilter>().sharedMesh;
         Vector3[] corners = mesh.vertices;
         Vector2[] uv = mesh.uv;
-        Vector3 corner = Vector3.zero, right = Vector3.zero, top = Vector3.zero;
-        for (int i = 0; i < uv.Length; i++)
+        int Find(Func<Vector2, float> howFar)
         {
-            Vector3 point = part.TransformPoint(corners[i]);
-            if (uv[i].x < 0.5f && uv[i].y < 0.5f) corner = point;
-            else if (uv[i].x > 0.5f && uv[i].y < 0.5f) right = point;
-            else if (uv[i].x < 0.5f) top = point;
+            int best = 0;
+            for (int i = 1; i < uv.Length; i++)
+                if (howFar(uv[i]) > howFar(uv[best])) best = i;
+            return best;
         }
-        return new Vector2(Vector3.Distance(corner, right), Vector3.Distance(corner, top)) * 0.5f;
+        // A tube is curved and a round one has no corners, so take three points far apart and work out how many metres
+        // the whole picture is from there
+        int corner = Find(point => -point.x - point.y), right = Find(point => point.x - point.y), top = Find(point => point.y - point.x);
+        Vector3 wayRight = part.TransformPoint(corners[right]) - part.TransformPoint(corners[corner]), wayTop = part.TransformPoint(corners[top]) - part.TransformPoint(corners[corner]);
+        Vector2 uvRight = uv[right] - uv[corner], uvTop = uv[top] - uv[corner];
+        float area = uvRight.x * uvTop.y - uvRight.y * uvTop.x;
+        Vector3 width = (wayRight * uvTop.y - wayTop * uvRight.y) / area, height = (wayTop * uvRight.x - wayRight * uvTop.x) / area;
+        return new Vector2(width.magnitude, height.magnitude) * 0.5f;
     }
 
     private static void AddCollider(Transform part)
     {
-        Bounds bounds = part.GetComponent<MeshFilter>().sharedMesh.bounds;
-        if (!part.TryGetComponent(out BoxCollider box)) box = part.gameObject.AddComponent<BoxCollider>();
+        Mesh mesh = part.GetComponent<MeshFilter>().sharedMesh;
+        Bounds bounds = mesh.bounds;
+        foreach (BoxCollider old in part.GetComponents<BoxCollider>()) UnityEngine.Object.DestroyImmediate(old);   // a wall with a doorway has several
+        if (TryAddSlope(part, mesh)) return;
+        BoxCollider box = part.gameObject.AddComponent<BoxCollider>();
         box.center = bounds.center;
         box.size = bounds.size;
+    }
+
+    // Stairs have a box that leans, but its lean is in the mesh and not in its transform. So it gets a child that is
+    // turned, or the stairs would be a solid block. Stairs go on into the ground, so there is no edge to trip over.
+    private static bool TryAddSlope(Transform part, Mesh mesh)
+    {
+        const float straight = 0.999f, intoGround = 0.45f, nearGround = 0.6f, narrow = 0.5f;
+        Vector3 along = Vector3.zero, up = Vector3.zero;
+        foreach (Vector3 normal in mesh.normals)
+        {
+            Vector3 way = part.TransformDirection(normal);
+            if (way.y > up.y) up = way;
+        }
+        Vector3 own = part.InverseTransformDirection(up);
+        float most = Mathf.Max(Mathf.Abs(own.x), Mathf.Abs(own.y), Mathf.Abs(own.z));
+        if (most > straight || up.y < 0.5f) return false;   // it's flat, or its transform leans along
+        foreach (Vector3 normal in mesh.normals)
+        {
+            Vector3 way = part.TransformDirection(normal);
+            if (Mathf.Abs(Vector3.Dot(way, up)) < 0.01f && way.y < along.y) along = way;   // down along the slope
+        }
+        if (along == Vector3.zero) return false;
+
+        Quaternion turn = Quaternion.LookRotation(along, up);
+        Vector3 origin = part.position;
+        Bounds box = new(Quaternion.Inverse(turn) * (part.TransformPoint(mesh.vertices[0]) - origin), Vector3.zero);
+        foreach (Vector3 corner in mesh.vertices) box.Encapsulate(Quaternion.Inverse(turn) * (part.TransformPoint(corner) - origin));
+        float foot = (origin + turn * new Vector3(0f, box.max.y, box.max.z)).y;
+        if (foot < nearGround && box.size.x > narrow) box.max += Vector3.forward * intoGround;
+
+        Transform slope = new GameObject(SlopeName).transform;
+        slope.SetParent(part, false);
+        slope.SetPositionAndRotation(origin + turn * box.center, turn);
+        slope.gameObject.AddComponent<BoxCollider>().size = box.size / slope.lossyScale.x;
+        return true;
     }
 
     private static void RemoveRenderer(Transform part)

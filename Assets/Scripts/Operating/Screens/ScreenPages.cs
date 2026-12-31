@@ -6,10 +6,17 @@ public static class ScreenPages
     {
         if (build.Board.TryGetScreen(name, out ControlScreen screen)) return new BoardPage(screen);
         if (name == "Main") return new MachinePage(build);
-        if (name == "Alarms" && build.Alarms != null) return new AlarmPage(build.Alarms);
+        if (build.Task is BoilerTask boiler && name == "Recorder") return CreateRecorder(boiler);
+        if (build.Task is CraneTask crane && name == "Radar") return new CraneRadarPage(crane);
+        if (build.Task is PitTask pit && name == "Plan") return new PitPlanPage(pit.Blast);
         if (build.Task is MeterTask meter && name == "Paper") return new PaperPage(meter);
+        if (name == "Alarms" && build.Alarms != null) return new AlarmPage(build.Alarms);
         return build.Task is ReactorTask reactor ? CreateReactorPage(reactor, name) : null;
     }
+
+    private static ScreenPage CreateRecorder(BoilerTask task) => new RecorderPage(BoilerTask.RecorderTime,
+        new RecorderPage.Pen { Name = "PRESSURE bar", Values = task.PressureGraph, Highest = 80f, Color = new(176, 34, 28, 255) },
+        new RecorderPage.Pen { Name = "STEAM t/h", Values = task.SteamGraph, Highest = 250f, Color = new(34, 62, 150, 255) });
 
     private static ScreenPage CreateReactorPage(ReactorTask task, string name)
     {

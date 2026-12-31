@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: exhauststack
   <DisplayName>k__BackingField: Exhaust Stack
-  <Prefab>k__BackingField: {fileID: 334082670328901053, guid: a1b02ad6e4c335c0fb6b6311b0657620, type: 3}
+  <Prefab>k__BackingField: {fileID: 5716749028852115061, guid: 9262f45159fc4754fbd0d3406c6204e4, type: 3}
   <Size>k__BackingField: {x: 8, y: 8}
   <Description>k__BackingField: 
   <Category>k__BackingField: 0
   <Section>k__BackingField: 1
   <Tier>k__BackingField: 2
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 50
   <Icon>k__BackingField: {fileID: 21300000, guid: 3985503bd2a418f3fcb7ea5a7164b70f, type: 3}
   Nodes:
@@ -37,4 +38,51 @@ MonoBehaviour:
     OwnReach: 0
     Points: []
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: 590548646117829014, guid: 556aa2ab62f91e546a9c5da6ab5eb1ef, type: 3}
+    Run: {fileID: 5119778083644308595, guid: 556aa2ab62f91e546a9c5da6ab5eb1ef, type: 3}
+    Stop: {fileID: -5431435766822182557, guid: 556aa2ab62f91e546a9c5da6ab5eb1ef, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 5
+    Point: FX_Light_Lamp_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Lamp_02
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 0
+    Point: FX_Smoke_01
+    Size: 0.89
+    Color: {r: 0.13, g: 0.125, b: 0.12, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1

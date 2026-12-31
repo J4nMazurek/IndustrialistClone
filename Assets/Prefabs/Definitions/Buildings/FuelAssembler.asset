@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: fuelassembler
   <DisplayName>k__BackingField: Fuel Rod Assembler
-  <Prefab>k__BackingField: {fileID: 238239215300298301, guid: a5babe23992b2a110ba079ae8383eada, type: 3}
+  <Prefab>k__BackingField: {fileID: 8042769777055589402, guid: bdd4e8289cdb4c344b74f372698a920d, type: 3}
   <Size>k__BackingField: {x: 14, y: 7}
   <Description>k__BackingField: 
   <Category>k__BackingField: 1
   <Section>k__BackingField: 12
   <Tier>k__BackingField: 2
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 54
   <Icon>k__BackingField: {fileID: 21300000, guid: 4b8a70f004d71cc9b96be42b82ed12dc, type: 3}
   Nodes:
@@ -49,9 +50,59 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 6.2, y: 3, z: 2.7}
+    - Position: {x: -2.2, y: 4.0599995, z: -2.3499992}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 5615012551224943729, guid: c026673441d057b449127097eab90e18, type: 3}
+    CycleOfRecipe: []
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 5
+    Point: FX_Light_Lamp_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Lamp_02
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Weld_01
+    Size: 6
+    Color: {r: 0.6, g: 0.8, b: 1, a: 1}
+    From: 0
+    To: 1
+  - Kind: 3
+    Point: FX_Sparks_01
+    Size: 0.3
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    From: 0
+    To: 1

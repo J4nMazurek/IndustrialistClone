@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: distillationtower
   <DisplayName>k__BackingField: Distillation Tower
-  <Prefab>k__BackingField: {fileID: 285214138475874555, guid: a26d17865decf5a682e960493450ae09, type: 3}
+  <Prefab>k__BackingField: {fileID: 4867253068598018364, guid: db195657d654f1f4d81daa67e1d959cf, type: 3}
   <Size>k__BackingField: {x: 18, y: 16}
   <Description>k__BackingField: 
   <Category>k__BackingField: 1
   <Section>k__BackingField: 10
   <Tier>k__BackingField: 3
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 50
   <Icon>k__BackingField: {fileID: 21300000, guid: 33009fb5d9d3b2c6b4dd80c1d3bd4591, type: 3}
   Nodes:
@@ -56,9 +57,63 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 8.2, y: 3, z: 7.2}
+    - Position: {x: 1.78, y: 5.209999, z: 4.549999}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: 4632082334933163820, guid: 6fd6b6002872a0747981f1dcae3f90dc, type: 3}
+    Run: {fileID: -8101967992459622915, guid: 6fd6b6002872a0747981f1dcae3f90dc, type: 3}
+    Stop: {fileID: 4495984904234885848, guid: 6fd6b6002872a0747981f1dcae3f90dc, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 5
+    Point: FX_Light_Lamp_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Lamp_02
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 0
+    Point: FX_Smoke_01
+    Size: 1.78
+    Color: {r: 0.13, g: 0.125, b: 0.12, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 1
+    Point: FX_Steam_01
+    Size: 1.42
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1

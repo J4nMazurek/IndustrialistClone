@@ -12,6 +12,8 @@ Shader "Machines/Flame"
         _Strength ("Strength, 0 = out", Range(0, 1)) = 1
         [NoScaleOffset] _NoiseMap ("Noise (Flame_Mask)", 2D) = "grey" {}
         _Speed ("Speed, flame lengths per second", Range(0, 4)) = 1.3
+        _Widen ("Times as wide in the middle", Range(1, 10)) = 1
+        _Room ("It never gets wider than this, metres from its middle", Float) = 2.6
         _Torn ("How torn the tip is", Range(0, 2)) = 1
         _Cover ("How much it hides what is behind it", Range(0, 1)) = 0.85
         _Softness ("Fades out near other things, metres", Range(0.005, 1)) = 0.06
@@ -40,7 +42,7 @@ Shader "Machines/Flame"
             TEXTURE2D(_NoiseMap); SAMPLER(sampler_NoiseMap);
             CBUFFER_START(UnityPerMaterial)
                 half4 _EdgeColor, _BodyColor, _CoreColor;
-                float _Strength, _Speed, _Torn, _Cover, _Softness, _XRayFade;
+                float _Strength, _Speed, _Torn, _Cover, _Softness, _XRayFade, _Widen, _Room;
             CBUFFER_END
             float _XRayView;   // 0 to 1, XRayView sets it
 
@@ -70,12 +72,17 @@ Shader "Machines/Flame"
                     bool isOut = true;
                 #endif
                 output.world = TransformObjectToWorld(input.position.xyz);
+                float3 origin = TransformObjectToWorld(float3(0, 0, 0));
+                // What is in the middle moves out the most, so the small flames at the side stay inside the walls.
+                // At the burner it stays as narrow as it is, so you can still see what burns.
+                float wider = lerp(1, _Widen, smoothstep(0.06, 0.42, input.uv.y));
+                float2 out_ = output.world.xz - origin.xz;
+                output.world.xz = origin.xz + out_ * wider / (1 + (wider - 1) * saturate(length(out_) / _Room));
                 // All corners in one place, so a flame that is out costs nothing
                 output.position = isOut ? float4(0, 0, 0, 1) : TransformWorldToHClip(output.world);
                 output.normal = TransformObjectToWorldNormal(input.normal);
 
                 // Flames next to each other don't move together
-                float3 origin = TransformObjectToWorld(float3(0, 0, 0));
                 float time = _Time.y * _Speed + dot(origin, float3(0.37, 0.71, 0.53));
                 output.noise.xy = float2(input.uv.x, input.uv.y * 0.7 - time * 0.7);
                 output.noise.zw = float2(input.uv.x * 2, input.uv.y * 1.4 - time * 1.9);

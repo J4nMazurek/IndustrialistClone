@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: mineralsandmine
   <DisplayName>k__BackingField: Mineral Sand Mine
-  <Prefab>k__BackingField: {fileID: 655757534796825466, guid: 4149d347eed50945516e43a35bfaba75, type: 3}
+  <Prefab>k__BackingField: {fileID: 7729258416365378434, guid: d54d48b4331f3834fbb9ddbd52512efa, type: 3}
   <Size>k__BackingField: {x: 16, y: 10}
   <Description>k__BackingField: 
   <Category>k__BackingField: 2
   <Section>k__BackingField: 1
   <Tier>k__BackingField: 2
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 51
   <Icon>k__BackingField: {fileID: 21300000, guid: f9fb156ed855c860aa3ddd917b9f177b, type: 3}
   Nodes:
@@ -36,9 +37,41 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 7.2, y: 3, z: 4.2}
+    - Position: {x: -6.95, y: 3.1399996, z: 3.1999998}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: -3452136360680119697, guid: 0cc39070789b1d94c901f2a7f5d89987, type: 3}
+    Run: {fileID: 8733692356734590333, guid: 0cc39070789b1d94c901f2a7f5d89987, type: 3}
+    Stop: {fileID: -2656090890429820775, guid: 0cc39070789b1d94c901f2a7f5d89987, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 0
+    Point: FX_Smoke_01
+    Size: 1.11
+    Color: {r: 0.13, g: 0.125, b: 0.12, a: 1}
+    From: 0
+    To: 1

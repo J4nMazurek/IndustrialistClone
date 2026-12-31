@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: biogasdigester
   <DisplayName>k__BackingField: Biogas Digester
-  <Prefab>k__BackingField: {fileID: 811015269401732557, guid: d95b9395bb58492c253177f6fa530d42, type: 3}
+  <Prefab>k__BackingField: {fileID: 7556227869406581641, guid: 9c13326045306b743b46245281bfb2c5, type: 3}
   <Size>k__BackingField: {x: 14, y: 12}
   <Description>k__BackingField: 
   <Category>k__BackingField: 1
   <Section>k__BackingField: 11
   <Tier>k__BackingField: 2
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 55
   <Icon>k__BackingField: {fileID: 21300000, guid: ca5564a0bdbd31543d0fba49558c8586, type: 3}
   Nodes:
@@ -48,9 +49,53 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 6.2, y: 3, z: 5.2}
+    - Position: {x: -3.3, y: 2.5399997, z: 5.449999}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 5773385298746817646, guid: a60fdd299aee6674d956c92d13e6980b, type: 3}
+    CycleOfRecipe: []
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 5
+    Point: FX_Light_Fire_01
+    Size: 7
+    Color: {r: 1, g: 0.52, b: 0.18, a: 1}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Lamp_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Lamp_02
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1

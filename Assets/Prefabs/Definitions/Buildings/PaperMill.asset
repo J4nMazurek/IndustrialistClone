@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: papermill
   <DisplayName>k__BackingField: Paper Mill
-  <Prefab>k__BackingField: {fileID: 991427192432371173, guid: e42624f36e80b66608bca7c7e8e532cd, type: 3}
+  <Prefab>k__BackingField: {fileID: 3632857997095197922, guid: aa7b4b11560c3564a87ef96f8c008d36, type: 3}
   <Size>k__BackingField: {x: 18, y: 7}
   <Description>k__BackingField: 
   <Category>k__BackingField: 1
   <Section>k__BackingField: 9
   <Tier>k__BackingField: 2
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 55
   <Icon>k__BackingField: {fileID: 21300000, guid: 250400058d5fec69f24d48d660b03ea9, type: 3}
   Nodes:
@@ -52,9 +53,47 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 8.2, y: 3, z: 2.7}
+    - Position: {x: -0.4, y: 2.5399992, z: 3.0999994}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 3823909415286506434, guid: f8fb9a03d02fe43428fb0e2f47492a7f, type: 3}
+    CycleOfRecipe: []
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 5
+    Point: FX_Light_Lamp_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1
+  - Kind: 1
+    Point: FX_Steam_01
+    Size: 0.62
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    From: 0
+    To: 1

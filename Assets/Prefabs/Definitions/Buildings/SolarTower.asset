@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: solartower
   <DisplayName>k__BackingField: Solar Tower
-  <Prefab>k__BackingField: {fileID: 697095723281396384, guid: 166b84844738bc663007df793bf3c2cc, type: 3}
+  <Prefab>k__BackingField: {fileID: 2634874669910459620, guid: 6a8886909095aad4ca3f9c4cfd99e7ea, type: 3}
   <Size>k__BackingField: {x: 32, y: 32}
   <Description>k__BackingField: The most sun of all. Makes nothing at night
   <Category>k__BackingField: 0
   <Section>k__BackingField: 7
   <Tier>k__BackingField: 3
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 52
   <Icon>k__BackingField: {fileID: 21300000, guid: 13637c56154f5e386a241f2cc9eaf92b, type: 3}
   Nodes: []
@@ -31,9 +32,47 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 15.2, y: 3, z: 15.2}
+    - Position: {x: -2.45, y: 4.7899985, z: 9.949997}
       Voltage: 2
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: -2833629041178674570, guid: 6ef98d567887ad246a5ecea36d61d914, type: 3}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 5
+    Point: FX_Light_Lamp_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Lamp_02
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1

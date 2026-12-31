@@ -1,0 +1,80 @@
+Operating Book
+> The ring on the cover is from Ellis's tea. Not mine. - Novak
+
+# What this plant does | Plant
+Mills grind coal to powder as fine as flour. Fans blow it into the furnace, where it burns in the air. The heat boils water in the walls of the furnace. The steam collects in the **drum**, gets hotter in the pipes above the fire, and leaves for the turbines.
+The plant minds itself. When you lay a hand on a wheel or a lever, it lets go and the boiler is yours. Leave them alone for {WaitTime} seconds and it takes over again, from wherever you left them.
+With the two hand wheels you can do it better than the plant does: up to {Bonus} % more steam from the same coal.
+
+# The panel | Panel
+| No. | Instrument | Normal at full load |
+| 1 | Steam pressure | {LowPressure} to 66 bar |
+| 2 | Drum level | -30 to 30 mm |
+| 3 | Steam temperature | 465 to 500 °C |
+| 4 | Diagram: lamps show what flows | |
+| 5 | Steam flow | {FullSteam} t/h, up to {MostSteam} by hand |
+| 6 | Feed water | about the same as 5 |
+| 7 | CO2 in the flue gas | {LowCO2} to {HighCO2} % |
+| 8 | Flue gas temperature | 130 to 160 °C |
+| 9 | Gauge glass of the drum | half full |
+| 10 | Flame at burner 1 to 4 | lit |
+| 11 | Recorder, the last ten minutes | |
+
+## The desk
+| No. | Control or gauge | Normal at full load |
+| 12 | Hand wheel **Coal** | |
+| 13 | Hand wheel **Air** | |
+| 14 | Coal flow | {FullCoal} t/h |
+| 15 | Draught in the furnace | -2.5 to -0.5 mm |
+| 16 | Smoke in the stack | below 20 % |
+| 17 | Air flow | 230 to 300 t/h |
+| 18 | Lever, draught fans | on |
+| 19 | Lever, oil burners | off |
+| 20 | Lever, coal mills | on |
+| 21 | Emergency stop | |
+| 22 | Fire just right | lit |
+| 23 | Steam whistle | |
+
+# Starting | Start
+1. Look at the drum level (2). It has to be between -30 and 30 mm. Never light a fire under an empty drum.
+2. Draught fans (18) on. They blow the furnace clean first. The lamp blinks for {PurgeTime} seconds. Wait until it is green.
+3. Oil burners (19) on. Wait for four lamps at 10.
+4. Coal mills (20) on.
+5. Turn the coal wheel (12) up slowly and let the air (13) follow it.
+6. When the coal flow (14) is above {BurnsAlone} t/h the coal burns by itself. Oil burners (19) off.
+7. At {LowPressure} bar on 1 the steam leaves by itself.
+! Skip the fans and there may still be coal gas in the furnace. The burners refuse to light until it is blown out.
+
+# Running | Run
+Look at the fire. It tells you everything, and gauge 7 tells you the same in figures.
+| The fire | Means | Do |
+| Dark orange, soot | Too little air | More air, or less coal |
+| Bright yellow | Just right | Leave it |
+| Thin and blue | Too much air | Less air, or more coal |
+Keep the CO2 (7) between **{LowCO2} and {HighCO2} %** and the smoke (16) below 20 %. Lamp 22 lights up. The steam from the same coal goes up by {Bonus} %, and that stays for {BonusStays} seconds after the lamp goes out.
+As a rule: **ten tons of air for a ton of coal**. No two loads of coal are the same, so what was right a minute ago may not be right now. When you want more fire, give air first, then coal. When you want less, take away coal first, then air.
+
+# Alarms | Alarms
+| No. | The tile says | It means | Do |
+| {#DRUM LEVEL LOW} | DRUM LEVEL LOW | More steam leaves than water comes in | Less coal. The pump catches up |
+| {#DRUM LEVEL HIGH} | DRUM LEVEL HIGH | Water may leave with the steam | Wait, the pump slows down |
+| {#PRESSURE HIGH} | PRESSURE HIGH | Above {HighPressure} bar | Less coal |
+| {#STEAM TEMP HIGH} | STEAM TEMP HIGH | Above {HotSteam} °C | Less air |
+| {#BLACK SMOKE} | BLACK SMOKE | Coal leaves the stack unburnt | More air |
+| {#FURNACE PRESSURE} | FURNACE PRESSURE | The draught (15) is above 0 | Turn the air slower |
+| {#FLAME LOST} | FLAME LOST | The fire went out, the mills stopped | Light the oil burners (19) again |
+| {#BOILER TRIPPED} | BOILER TRIPPED | The boiler stopped itself | Nothing. It starts again by itself |
+At {ValvePressure} bar the safety valves on the roof open. You will hear it. The boiler trips when the drum is {TripLevel} mm too low.
+
+# Stopping | Stop
+1. Coal wheel (12) down to nothing.
+2. Coal mills (20) off.
+3. Leave the fans (18) on for ten seconds, then off.
+! In an emergency hit 21. The coal and the oil stop at once and the fans keep running. After {RestartTime} seconds the boiler starts again by itself.
+
+# Notes of the crew | Notes
+> The fire lags behind the wheel by a few seconds. Turn, count to five, look, turn again. Everybody chases it the first week. - Ward
+> Pressure trembles a bit at full load. That is fine. If it is dead still, tap the glass.
+> Pull the whistle (23) at the end of the shift, not during. The whole factory looks at the clock. - Bakker
+> Best I ever held lamp 22: forty-one minutes. - Moreau
+> With or without biscuit? - Ellis

@@ -20,6 +20,9 @@ public class OperatingSettings
     [Tooltip("1 = open in a second.")]
     [Min(0.1f)] public float DoorSpeed = 2.2f;
 
+    [Header("Fire")]
+    public FlameLook Flames = new();
+
     [Header("Lamps")]
     [Tooltip("The material of all lamps. Its glow gets the colour of the lamp.")]
     public Material LampMaterial;

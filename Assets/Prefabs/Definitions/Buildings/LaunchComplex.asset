@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: launchcomplex
   <DisplayName>k__BackingField: Launch Complex
-  <Prefab>k__BackingField: {fileID: 778165595943907984, guid: 87382e7b2655361757ffd10c691229d8, type: 3}
+  <Prefab>k__BackingField: {fileID: 8504425423546771099, guid: 5ce4d2db5d9e3dc4b9c3da58d624d7b7, type: 3}
   <Size>k__BackingField: {x: 40, y: 32}
   <Description>k__BackingField: 
   <Category>k__BackingField: 1
   <Section>k__BackingField: 13
   <Tier>k__BackingField: 3
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 57
   <Icon>k__BackingField: {fileID: 21300000, guid: c8c302e61121efc594405f074d0e760e, type: 3}
   Nodes:
@@ -52,9 +53,140 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 19.2, y: 3, z: 15.2}
+    - Position: {x: -14, y: 2.7400002, z: -12.949999}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 11400000, guid: a87fce9a3773f154ce3752557878da02, type: 2}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 1603099899200303412, guid: 04b4591abccda664dafc9a1382037b2e, type: 3}
+    CycleOfRecipe: []
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 1
+    Point: FX_Steam_01
+    Size: 2
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0.5
+    To: 0.7167
+  - Kind: 1
+    Point: FX_Steam_02
+    Size: 2
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0.5
+    To: 0.7167
+  - Kind: 1
+    Point: FX_Steam_03
+    Size: 2
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0.5
+    To: 0.7167
+  - Kind: 1
+    Point: FX_Steam_04
+    Size: 2
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0.5
+    To: 0.7167
+  - Kind: 1
+    Point: FX_Steam_05
+    Size: 2
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0.5
+    To: 0.7167
+  - Kind: 1
+    Point: FX_Steam_06
+    Size: 2
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0.5
+    To: 0.7167
+  - Kind: 5
+    Point: FX_Light_Lamp_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 4
+    Point: FX_Fire_01
+    Size: 0.8
+    Color: {r: 1, g: 0.55, b: 0.2, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0.7667
+    To: 0.9333
+  - Kind: 5
+    Point: FX_Fire_01
+    Size: 60
+    Color: {r: 1, g: 0.52, b: 0.18, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0.7667
+    To: 0.9333
+  - Kind: 7
+    Point: FX_Smoke_01
+    Size: 5.5
+    Color: {r: 0.86, g: 0.85, b: 0.84, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0.7833
+    To: 0.9333
+  - Kind: 7
+    Point: FX_Smoke_02
+    Size: 7
+    Color: {r: 0.86, g: 0.85, b: 0.84, a: 1}
+    Push: {x: 1.6, y: 0, z: -4.5}
+    From: 0.7667
+    To: 0.8417
+  - Kind: 7
+    Point: FX_Smoke_03
+    Size: 7
+    Color: {r: 0.86, g: 0.85, b: 0.84, a: 1}
+    Push: {x: -1.6, y: 0, z: -4.5}
+    From: 0.7667
+    To: 0.8417
+  - Kind: 7
+    Point: FX_Smoke_04
+    Size: 7
+    Color: {r: 0.86, g: 0.85, b: 0.84, a: 1}
+    Push: {x: 0, y: 0, z: 4}
+    From: 0.7667
+    To: 0.8417
+  - Kind: 7
+    Point: FX_Smoke_05
+    Size: 7
+    Color: {r: 0.86, g: 0.85, b: 0.84, a: 1}
+    Push: {x: -4, y: 0, z: 0}
+    From: 0.7667
+    To: 0.8417
+  - Kind: 7
+    Point: FX_Smoke_06
+    Size: 7
+    Color: {r: 0.86, g: 0.85, b: 0.84, a: 1}
+    Push: {x: 4, y: 0, z: 0}
+    From: 0.7667
+    To: 0.8417

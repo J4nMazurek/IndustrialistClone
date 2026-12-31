@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: claypit
   <DisplayName>k__BackingField: Clay Pit
-  <Prefab>k__BackingField: {fileID: 690089990594860952, guid: 0427e2ed3be7713832c90597c7d6a79b, type: 3}
+  <Prefab>k__BackingField: {fileID: 2686059114031282527, guid: e5437ac4914e4f8428a50702de5f93ca, type: 3}
   <Size>k__BackingField: {x: 12, y: 8}
   <Description>k__BackingField: 
   <Category>k__BackingField: 2
   <Section>k__BackingField: 0
   <Tier>k__BackingField: 1
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 51
   <Icon>k__BackingField: {fileID: 21300000, guid: 733fb88459a3a9bcf52132348ee9733b, type: 3}
   Nodes:
@@ -36,9 +37,41 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 5.2, y: 3, z: 3.2}
+    - Position: {x: -4.9, y: 3.1399996, z: -2.3999996}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: -5471167175226102337, guid: 97622031709090b4693348d624e20fe8, type: 3}
+    CycleOfRecipe: []
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 0
+    Point: FX_Smoke_01
+    Size: 0.89
+    Color: {r: 0.13, g: 0.125, b: 0.12, a: 1}
+    From: 0
+    To: 1

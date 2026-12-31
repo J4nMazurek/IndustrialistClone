@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: heavyoilplant
   <DisplayName>k__BackingField: Heavy Oil Plant
-  <Prefab>k__BackingField: {fileID: 828334842526679311, guid: 8c3b8b0aadd36ede6279e9fb0f296bd5, type: 3}
+  <Prefab>k__BackingField: {fileID: 3788880224010653176, guid: a6290d4a4d77b86448ae00ccfd35a1b2, type: 3}
   <Size>k__BackingField: {x: 12, y: 9}
   <Description>k__BackingField: 
   <Category>k__BackingField: 1
   <Section>k__BackingField: 10
   <Tier>k__BackingField: 2
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 51
   <Icon>k__BackingField: {fileID: 21300000, guid: d0a4c4ca503abaef79f44fd37a53e0a5, type: 3}
   Nodes:
@@ -49,9 +50,47 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 5.2, y: 3, z: 3.7}
+    - Position: {x: -5.2, y: 2.6899993, z: 3.4499993}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: 5020503171342642609, guid: d133ed64615d8fc428ceb6d9d82b5733, type: 3}
+    Run: {fileID: 8691914284360512780, guid: d133ed64615d8fc428ceb6d9d82b5733, type: 3}
+    Stop: {fileID: -8251851083402812923, guid: d133ed64615d8fc428ceb6d9d82b5733, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 5
+    Point: FX_Light_Lamp_01
+    Size: 6
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    From: 0
+    To: 1
+  - Kind: 0
+    Point: FX_Smoke_01
+    Size: 1
+    Color: {r: 0.13, g: 0.125, b: 0.12, a: 1}
+    From: 0
+    To: 1

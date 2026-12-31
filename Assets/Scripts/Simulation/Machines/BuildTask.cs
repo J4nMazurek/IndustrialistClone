@@ -15,6 +15,9 @@ public abstract class BuildTask
     // Every step of the world, after the recipe if there is one
     public abstract void Tick(float deltaTime);
 
+    // How fast its recipe runs, 1 = normal
+    public virtual float JobSpeed => 1f;
+
     // When the recipe of its building is done once more
     public virtual void FinishJob() { }
 
@@ -36,6 +39,9 @@ public abstract class BuildTask
     // Or somebody switched it off
     protected bool LacksPower => !Build.CanRun;
     public virtual bool CanSwitchOff => true;   // false for what has nothing to switch, or a switch of its own
+
+    // Somebody sat down in its seat, or got up again
+    public virtual void SetDriven(bool isDriven) { }
 
     // ---- For a task that does the work of the recipe itself, like the reactor ----
     // Its recipe then only says what goes in and out, for the pipes and the recipe book.
