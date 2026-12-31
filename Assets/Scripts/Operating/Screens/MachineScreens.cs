@@ -74,7 +74,7 @@ public class MachineScreens : MonoBehaviour
         {
             Screen oldest = null;
             foreach (Screen screen in screens)
-                if (Time.time - screen.DrawnAt >= refreshTime && (oldest == null || screen.DrawnAt < oldest.DrawnAt) &&
+                if (Time.time - screen.DrawnAt >= (screen.Page.RefreshTime > 0f ? screen.Page.RefreshTime : refreshTime) && (oldest == null || screen.DrawnAt < oldest.DrawnAt) &&
                     CanRead(screen, view.transform.position)) oldest = screen;
             if (oldest == null) return;
             Draw(oldest);

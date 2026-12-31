@@ -139,9 +139,10 @@ public static class ReactorBoard
         // Its lamps, see RoomLights
         board.AddReading("Light_Room", () => reactor.HasPower && task.HasRoomLights ? 1f : 0.08f);
         board.AddReading("Light_Desk", () => reactor.HasPower ? 1f : 0.3f);
-        foreach (string place in new[] { "Hall", "Pumps", "Stairs", "Outside" })
+        foreach (string place in new[] { "Hall", "Pumps", "Stairs", "Station", "Outside" })
             board.AddReading("Light_" + place, () => reactor.HasPower ? 1f : 0.08f);
-        board.AddReading("Light_Pool", () => Mathf.Clamp01(0.05f + Mathf.Sqrt(reactor.Core.Heat)));
+        foreach (string place in new[] { "Pool", "Dome" })
+            board.AddReading("Light_" + place, () => Mathf.Clamp01(0.05f + Mathf.Sqrt(reactor.Core.Heat)));
         board.AddReading("Light_Alarm", () => reactor.Alarms.IsLoud || reactor.IsStopped ? 1f : 0f);
 
         // And its sounds, see RoomSounds

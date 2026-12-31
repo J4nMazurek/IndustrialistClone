@@ -63,7 +63,7 @@ public class RecipeCards
     // What a recipe without outputs is good for
     private static string GetGain(BuildDefinition machine)
     {
-        if (machine.Task is LaunchTaskDefinition launch) return Money(launch.Pays);
+        if (machine.Task is LaunchTaskDefinition launch) return Money(launch.Settings.Pay.Pays);
         return machine.Power.Role == PowerRole.Generator ? Power(machine.Power.Kilowatts) : "Nothing";
     }
 

@@ -21,11 +21,33 @@ public class ScreenLook
     public Color32 Warning = new(255, 150, 30, 255);
     public Color32 Danger = new(255, 50, 40, 255);
 
+    [Header("The bunker of the Launch Complex")]
+    public Color32 Night = new(5, 13, 44, 255);
+    public Color32 NightLines = new(24, 52, 116, 255);
+    [Tooltip("The bar with the name on it.")]
+    public Color32 SkyDark = new(18, 66, 158, 255);
+    public Color32 Sky = new(112, 178, 255, 255);
+
     [Header("The paper of a recorder")]
     public Color32 Paper = new(150, 142, 118, 255);
     public Color32 PaperLines = new(120, 126, 108, 255);
     public Color32 PaperText = new(40, 40, 38, 255);
     public Color32 Ink = new(150, 14, 10, 255);
+
+    private ScreenLook nightLook;
+
+    // The same with the colours of the bunker
+    public ScreenLook ForNight
+    {
+        get
+        {
+            if (nightLook != null) return nightLook;
+            nightLook = (ScreenLook)MemberwiseClone();
+            (nightLook.Background, nightLook.Header, nightLook.HeaderText) = (Night, SkyDark, Bright);
+            (nightLook.Text, nightLook.Value, nightLook.Lines) = (Sky, Bright, NightLines);
+            return nightLook;
+        }
+    }
 
     public Color32 Get(AlertLevel level) => level switch
     {

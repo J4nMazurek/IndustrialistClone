@@ -52,10 +52,16 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | A building: size, ports, recipes, power, place in the menu, effects | `Assets/Prefabs/Definitions/Buildings`, one asset per building |
 | What a silo, depot, sorter, incinerator, floodlight, siren, power meter or launch does: times, loads, speed, reach, pay | `Tasks`, next to `Buildings`. How much they hold is the *Capacity* of their ports, on the building. |
 | The boiler of the Coal Power Plant and the blasts of the Open Pit Mine | `Tasks/CoalPowerPlant` and `Tasks/OpenPitMine`. Their manuals are in `Manuals`. |
-| Lamps and sounds in a control room, and the dust of a blast | **Operating**: *Room lights*, *Room sounds*, *Blasts* |
+| Lamps and sounds in a control room | **World > Operating**: *Room lights*, *Room sounds* |
+| A blast: jets, dust, stones, flash, sound | **Machine effects > Blasts** |
+| The crane of the Heavy Works: speeds, how a load swings, what a part saves | `Tasks/HeavyWorks`. How it looks and sounds: **World > Operating > Cranes**. |
+| The hot cell of the Reprocessing Plant: how far the arms go, the tray, the slots, the extra per piece, the dose | `Tasks/ReprocessingPlant`. How it looks and sounds: **World > Operating > Hot cells**. |
+| Holding an arm: mouse, keys, how close you look | **World > Operating** (*Arm Grip*) |
+| Sitting down: the keys, how long it takes | **World > Operating** (*Driver Seat*). Where a seat is, is on the building (*Seat*). |
 | What something sells for | *Price* on the resource. 0 = nobody buys it. |
 | A recipe, a resource or a pipe | `Recipes`, `Resources` and `Pipes`, next to `Buildings` |
 | The Nuclear Reactor: heat, rods, pumps, pressure, xenon, limits, the automatic mode, and what it burns | `Tasks > NuclearReactor`, next to `Buildings` |
+| The Launch Complex: what a launch pays, the times of the count, the desks, the tanks, the wind, and how often something goes wrong | `Tasks > LaunchComplex` |
 | The font of the screens on machines | `Assets/UI/Screens/PixelFont.txt`: every sign is drawn with `#` |
 | Which key does what | `Assets/InputSystem/InputSystem_Actions.inputactions`. Ctrl+C, X, T, F and so on are in `HUDShortcuts.cs`. The keys written on the buttons are plain text in `GameHUD.uxml`, and hints that name a key are in the scripts of the tools, so change those too. |
 | The pages of the build menu, their names and their order | `MenuSections.cs`. The groups of the recipe book are in `RecipeItemList.cs`. |
@@ -70,7 +76,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
    For a model from the modelling script, **Tools > Import Machines** makes the prefab and the icon. It also sets the size and the ports of a definition with the same name. Importing again brings the shared materials up to date, but keeps every value that was changed in the Inspector.
 2. Put its icon in `Assets/Textures/Build Icons`, with the same name as the definition you are going to make.
 3. In `Assets/Prefabs/Definitions/Buildings`, choose **Create > Definitions > Build**. Fill in a unique key, the prefab, the size in cells, the ports (*Nodes*), the recipes, the power and the place in the menu. In the Factory tab every *Section* is a page, and *Tier* says under which heading a building is on it. Copying a building that looks like it (Ctrl+D) is quicker, but change the key.
-4. Run **Tools > Fill Build Menu**. It adds the building to the menu and links its icon, wire points and animations. A machine with several recipes can have a clip for each: `HeavyWorks_CycleTruck` goes with the recipe `HeavyWorks_Truck`, and the other recipes show `HeavyWorks_Cycle`.
+4. Run **Tools > Fill Build Menu**. It adds the building to the menu and links its icon, wire points and animations. It also makes sure that small loose parts aren't drawn from far away, which saves a lot in a big factory. How small is *SmallestOnScreen* in `Assets/Editor/SmallParts.cs`. A machine with several recipes can have a clip for each: `HeavyWorks_CycleTruck` goes with the recipe `HeavyWorks_Truck`, and the other recipes show `HeavyWorks_Cycle`.
 5. Set *Voltage* on the wire points of a building for high voltage. *Node* says which power node a point belongs to: 0 is red, 1 blue, 2 white, and then it starts again. Points with the same number are joined inside the building, like in the Substation. A building where all points have node 0 fits every colour. *Way* is *Both* for almost everything. With *In* and *Out* the points have no colours, and the task of the building brings the power from one to the others, like in the Power Control.
 
 **A junction:** a building with a *Lower Pipe* and an *Upper Pipe*. It has to be square with a cell in the middle, and its four ports are *Through*. The rest works by itself.
@@ -82,13 +88,15 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | `Button_`, `Switch_`, `Lever_`, `Slider_`, `Knob_` | Can be used in operate mode |
 | `Wheel_`, `Key_`, `Selector_`, `Chain_`, `Cover_`, `Plunger_` | The same, for a control room: a hand wheel you turn round, a key, a knob with fixed places, a chain you hold, a cover over something dangerous, a handle you push down |
 | `Lamp_`, `Needle_`, `Spin_`, `Move_`, `Glow_` | Shows something. A `Glow_` with an `_End` is a bar that gets longer, others get brighter. |
+| `Stick_` | A joystick that springs back. A `Button_` on top of it moves along (`_Forward` is fully away from the player) |
+| `Hand_` | The grip of a manipulator arm. You take it, and the mouse and the keys to walk move it. |
 | `Screen_` | A flat rectangle with text on it. `Screen_Main` works on every machine. |
 | `Switch_Power` | Turns the machine on and off. Works on every machine. |
 | `Door_` | Opens when you come close |
 | `Manual_` | A manual you can pick up and read, see below |
-| `Light_` | An empty object where a lamp hangs. The word after it is a kind on **Room lights**. |
-| `COL_` | A box you can't walk through. With one of these the box around the whole building goes away, so you can walk in. |
-| `INSIDE_` | A box that says where indoors is |
+| `Light_` | An empty object where a lamp hangs. The word after it is a kind on **Room lights**, and `Building_Word` there is only for that building. Has Shadows on a kind keeps its light inside the walls. |
+| `COL_` | A box you can't walk through. With one of these the box around the whole building goes away, so you can walk in. It may be turned, and one that leans is a flight of stairs or a railing. The edge of `COL_Base` slopes, so you can walk up onto it. |
+| `INSIDE_` | A box that says where indoors is. It may be turned, and slanted walls (`COL_`) cut off its corners. |
 
 Empty objects with the same name and `_End` or `_Tip` say how a part moves: `_End` is where a button, slider or door ends up, `_Tip` and `_End` are the end of a lever or switch when it is off and on, and `_Tip` is a point in front of a knob, needle or wheel.
 

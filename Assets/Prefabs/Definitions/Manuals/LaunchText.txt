@@ -1,0 +1,92 @@
+Satellite to low orbit
+
+> Launch director's copy. Hands off. - R.
+
+# What you are about to do | Rocket
+![Rocket]
+The rocket has three stages. All of them burn **hydrogen** (-253 °C) with **oxygen** (-183 °C). The tanks boil all the time and are topped up until the last minute.
+From the moment you press the button the computer does everything. Your work is to know that it may.
+If nobody comes to the bunker, the rocket launches by itself. Walk away from the desk, and after {WaitTime} seconds the computer takes over. A launch by hand pays **{Extra}% more**.
+
+# The launch desk | Desk
+![LaunchDesk]
+| No. | What it is | Normal |
+| 1 | The big screen, in two halves. The clock is also on the desk, under the window | |
+| 2, 3 | Shutters of the window | open |
+| 5 | Switch and lamp **Fuel** | GO |
+| 6 | Switch and lamp **Oxygen** | GO |
+| 7 | Switch and lamp **Guidance** | GO |
+| 8 | Switch and lamp **Weather** | GO |
+| 9 | Switch and lamp **Range** | GO |
+| 10 | Switch and lamp **Service arms** | GO |
+| 11 | Key of the sequencer | HOLD |
+| 12 | Cover | shut |
+| 13 | Button LAUNCH | |
+| 14 | Handle HOLD | down |
+
+# The side desks
+| No. | What it is | Normal |
+| 15 | Pressure in the hydrogen tank | {Hydrogen} |
+| 16 | Pressure in the oxygen tank | {Oxygen} |
+| 17 | Wind at the top of the tower | below {MostWind} m/s |
+| 18 | Automatic sequence, six lamps | dark |
+
+# The count | Count
+The clock runs faster than a real one until {PressButton}. From there a second is a second.
+| Time | What happens |
+| {CountFrom} | The tanks are full. The desks are ready to answer |
+| {AskDesks} | Ask the desks |
+| {TurnKey} | Key to LAUNCH |
+| {PressButton} | The count waits here for the button |
+| {Water} | Water on the pad |
+| {Arms} | Service arms away |
+| {Engines} | Engines start |
+| {Thrust} | Thrust above 95 % |
+| T-0:00 | The clamps let go |
+
+# At {AskDesks}, ask the desks | Go
+1. Look at 15, 16 and 17. All three have to be in the green.
+2. Switch on **5 to 10**, one by one. Each desk looks at its own screen and answers after a moment.
+3. Wait for six times **GO**.
+| NO GO from | Usually means |
+| Fuel, oxygen | Pressure outside the green. Wait {PressureTime} seconds and ask again |
+| Weather | Wind above {MostWind} m/s. Wait for a lull |
+| Range | A ship in the corridor. It is told to leave, about {ShipTime} seconds |
+| Service arms | An arm is still locked. Ask again |
+To ask again, switch it off and on.
+
+# At {TurnKey}, launch | Launch
+1. Turn the key (11) to **LAUNCH**. The clock runs to {PressButton} and waits.
+2. Lift the cover (12).
+3. Press the button (13).
+4. Take your hands off the desk. Follow the six lamps at 18.
+5. Look up. The window goes on to the edge of the roof, so you can follow the rocket into the sky.
+! The glass is 120 mm thick and holds the fire. The shutters (2, 3) stay open during a launch and shut only when it goes wrong.
+
+# Hold and abort | Hold
+Pull the handle (14) up to stop the clock. It works until the engines start, at {Engines}. Push it down and the count goes on.
+After the button only the computer can stop the launch. It does so when an arm doesn't move or an engine is too weak. Then all engines go off, the water stays on, and the count goes back to {CountFrom}.
+
+A power cut also stops the clock, and it goes on when the electricity is back. From the moment the engines start the rocket runs on its own batteries, and a power cut no longer matters.
+
+# Alarms | Alarms
+| No. | The tile says | What to do |
+| {#NOT ALL GO} | NOT ALL GO | The key was turned too early. Ask the desks first |
+| {#TANK PRESSURE} | TANK PRESSURE | 15 or 16 is outside the green. Wait {PressureTime} seconds |
+| {#WIND TOO STRONG} | WIND TOO STRONG | More than {MostWind} m/s. Hold (14) and wait |
+| {#ARM NOT CLEAR} | ARM NOT CLEAR | A service arm stays. The count stops by itself |
+| {#LOW THRUST} | LOW THRUST | An engine is below 95 %. All engines go off by themselves |
+| {#COUNT ABORTED} | COUNT ABORTED | The launch was stopped. Start again at {CountFrom} |
+
+# After the launch | Orbit
+| Time | On the big screen |
+| T+0:00 | LIFT-OFF |
+| {StageAway} | Stage 1 empty, STAGE AWAY |
+| {Orbit} | ORBIT. The satellite is loose |
+Now you may shout.
+
+# Notes | Notes
+> Say "go" like you mean it. The whole room listens to how you say it. - R.
+> Weather always says NO GO first. It is their moment. Let them have it.
+> Whoever puts a mug on the button cover gets to explain it to the insurance.
+> {Launches} launches, {Launches} in orbit. Knock on wood. There is no wood in here. Bring wood.

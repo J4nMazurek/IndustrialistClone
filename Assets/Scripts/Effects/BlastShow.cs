@@ -21,7 +21,8 @@ public class BlastShow : MonoBehaviour
     private const float FallTime = 0.55f;
     private const float Hidden = 0.001f, Smallest = 0.01f;   // parts of their size
     private const int CloudMark = 100;       // so the cloud of a hole has a number of its own
-    private const float JetSpread = 0.05f;
+    private const float JetSpread = 0.02f, JetSlowest = 0.72f;
+    private const float LongestWait = 3f;    // seconds for the clip
 
     [SerializeField] private WorldController worldController;
     [SerializeField] private WorldModels models;
@@ -50,20 +51,20 @@ public class BlastShow : MonoBehaviour
 
     [Header("Dust")]
     [Tooltip("The dark jet of broken rock that comes first, steep and high.")]
-    [SerializeField] private BuildEffect jet = new() { Kind = EffectKind.Dust, Size = 1.7f, Color = new Color(0.27f, 0.21f, 0.16f) };
-    [SerializeField, Range(0, 80)] private int jetPerHole = 34;
+    [SerializeField] private BuildEffect jet = new() { Kind = EffectKind.Dust, Size = 0.8f, Color = new Color(0.33f, 0.25f, 0.18f) };
+    [SerializeField, Range(0, 80)] private int jetPerHole = 44;
     [Tooltip("Seconds it keeps coming out of the hole.")]
-    [SerializeField, Min(0.01f)] private float jetTime = 0.2f;
+    [SerializeField, Min(0.01f)] private float jetTime = 0.36f;
     [Tooltip("Metres per second.")]
     [SerializeField, Min(0f)] private float jetSpeed = 22f;
     [Tooltip("Seconds between the jet and the cloud behind it.")]
-    [SerializeField, Min(0f)] private float cloudDelay = 0.16f;
-    [SerializeField] private BuildEffect holeDust = new() { Kind = EffectKind.Dust, Size = 2.2f, Color = new Color(0.66f, 0.56f, 0.45f) };
-    [SerializeField, Range(0, 40)] private int dustPerHole = 9;
+    [SerializeField, Min(0f)] private float cloudDelay = 0.55f;
+    [SerializeField] private BuildEffect holeDust = new() { Kind = EffectKind.Dust, Size = 1.6f, Color = new Color(0.66f, 0.56f, 0.45f) };
+    [SerializeField, Range(0, 40)] private int dustPerHole = 5;
     [SerializeField] private BuildEffect rockDust = new() { Kind = EffectKind.Dust, Size = 3.6f, Color = new Color(0.6f, 0.5f, 0.4f) };
-    [SerializeField, Range(0, 40)] private int dustPerRock = 8;
+    [SerializeField, Range(0, 40)] private int dustPerRock = 7;
     [Tooltip("Metres per second that it is thrown up and out.")]
-    [SerializeField] private Vector2 push = new(11f, 4f);
+    [SerializeField] private Vector2 push = new(8f, 4f);
     [Tooltip("What rolls out of the pit when the rock is down, up to the windows of the cabin.")]
     [SerializeField] private BuildEffect rollingDust = new() { Kind = EffectKind.Dust, Size = 4f, Color = new Color(0.64f, 0.55f, 0.45f) };
     [SerializeField, Range(0, 20)] private int rollingPerRock = 5;
@@ -80,7 +81,10 @@ public class BlastShow : MonoBehaviour
     [Header("The flash in the dust")]
     [SerializeField] private Light flash;
     [SerializeField, Min(0f)] private float flashStrength = 420f;
-    [SerializeField, Min(0.01f)] private float flashTime = 0.17f;
+    [SerializeField, Min(0.01f)] private float flashTime = 0.3f;
+    [Tooltip("How bright the dust around it gets, and how far away.")]
+    [SerializeField, Min(0f)] private float dustGlow = 7f;
+    [SerializeField, Min(0f)] private float dustReach = 11f;
 
     [Header("After the flash")]
     [Tooltip("Seconds until the ground shakes.")]
@@ -119,6 +123,7 @@ public class BlastShow : MonoBehaviour
         while (shakes.Count > 0 && shakes.Peek().time <= Time.time) shake.Kick(shakes.Dequeue().force);
         flash.intensity = Mathf.MoveTowards(flash.intensity, 0f, flashStrength / flashTime * Time.deltaTime);
         flash.enabled = flash.intensity > 0f;
+        if (flash.enabled) effects.Flash(flash.transform.position, dustReach, flash.color * (dustGlow * flash.intensity / flashStrength));
     }
 
     private void Throw(Vector3 place, Vector3 way)
@@ -154,11 +159,9 @@ public class BlastShow : MonoBehaviour
     private void Show(PitModel pit)
     {
         PitBlast blast = pit.Task.Blast;
-        // Follows the clip, so it also goes slower with too little power
-        float time = pit.Animator.JobPart * pit.Build.ActiveRecipe.Duration - blast.Settings.FirstHole;
         if (blast.Number != pit.Number)
         {
-            pit.Start(blast.Number);
+            pit.Start(blast.Number, -blast.Settings.Fuse);
             pit.IsLateHoleDone = true;
         }
         if (blast.Misfired >= 0 && !blast.HasLateHole) pit.IsLateHoleDone = false;
@@ -174,12 +177,18 @@ public class BlastShow : MonoBehaviour
         pit.Swing(Time.deltaTime);
         if (!pit.IsPlaying) return;
 
-        if (time > blast.Settings.BlastTime + SliceAfter + FallTime + 0.5f)
+        // A clock of its own: the clip is always a bit behind, and a blast has to answer the handle at once
+        float time = pit.Time += Time.deltaTime, end = blast.Settings.BlastTime + SliceAfter + FallTime + 0.5f;
+        if (time > end)
         {
-            pit.IsPlaying = false;
-            return;
+            // Then the clip takes over, as soon as its own blast is done too
+            float clip = pit.Animator.JobPart * pit.Build.Definition.Recipes[0].Duration - blast.Settings.FirstHole;
+            if (clip > end || time > end + LongestWait)
+            {
+                pit.IsPlaying = false;
+                return;
+            }
         }
-        if (time < 0f) time = -0.01f;   // the handle is down, but the clip isn't there yet
         for (int hole = 0; hole < BlastPatterns.Holes; hole++)
         {
             float since = time - blast.Delays[hole];
@@ -211,7 +220,7 @@ public class BlastShow : MonoBehaviour
     private void PutJet(PitModel pit, int hole, float since)
     {
         int count = pit.TakeJet(hole, Mathf.CeilToInt(Mathf.Clamp01(since / jetTime) * jetPerHole));
-        if (count > 0) effects.Burst(jet, pit.GetHole(hole), count, Vector3.up * jetSpeed, JetSpread);
+        if (count > 0) effects.Burst(jet, pit.GetHole(hole), count, Vector3.up * jetSpeed, JetSpread, JetSlowest);
     }
 
     private void PutCloud(PitModel pit, int hole) =>
@@ -265,6 +274,7 @@ public class BlastShow : MonoBehaviour
         public Vector3 Out { get; }               // from the wall into the pit
         public int Number { get; private set; }   // of the blast it shows
         public bool IsPlaying { get; set; }
+        public float Time { get; set; }           // seconds since the first hole
         public bool IsLateHoleDone { get; set; } = true;
         public float LateSince { get; set; } = -1f;
 
@@ -296,8 +306,9 @@ public class BlastShow : MonoBehaviour
 
         public void Swing(float deltaTime) => hanging?.Swing(deltaTime);
 
-        public void Start(int number)
+        public void Start(int number, float time)
         {
+            Time = time;
             Number = number;
             IsPlaying = true;
             done.Clear();

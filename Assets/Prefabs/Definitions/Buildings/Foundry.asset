@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: foundry
   <DisplayName>k__BackingField: Foundry
-  <Prefab>k__BackingField: {fileID: 912079396244678834, guid: 32e0b8b3ca53dacac71f59a8ede98f9d, type: 3}
+  <Prefab>k__BackingField: {fileID: 11557862002905792, guid: 17e88a15dab1d8d428cc9f840eb8e4e6, type: 3}
   <Size>k__BackingField: {x: 26, y: 20}
   <Description>k__BackingField: 
   <Category>k__BackingField: 1
   <Section>k__BackingField: 8
   <Tier>k__BackingField: 3
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 54
   <Icon>k__BackingField: {fileID: 21300000, guid: 11e1d925f7cc3c5f49586fcdb6c1f17e, type: 3}
   Nodes:
@@ -60,9 +61,105 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 12.2, y: 3, z: 9.2}
+    - Position: {x: -4.4, y: 2.94, z: -9.099998}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 6186735813267085258, guid: 129cd2e0e13a6c848860fd6d5a2d0060, type: 3}
+    CycleOfRecipe: []
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 2
+    Point: FX_Dust_01
+    Size: 0.4
+    Color: {r: 0.36, g: 0.355, b: 0.35, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 2
+    Point: FX_Dust_02
+    Size: 0.4
+    Color: {r: 0.36, g: 0.355, b: 0.35, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Glow_01
+    Size: 6
+    Color: {r: 1, g: 0.45, b: 0.15, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Glow_02
+    Size: 6
+    Color: {r: 1, g: 0.45, b: 0.15, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 0
+    Point: FX_Smoke_01
+    Size: 1.1
+    Color: {r: 0.36, g: 0.355, b: 0.35, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 3
+    Point: FX_Sparks_01
+    Size: 0.3
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 3
+    Point: FX_Sparks_02
+    Size: 0.3
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 3
+    Point: FX_Sparks_03
+    Size: 0.3
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 1
+    Point: FX_Steam_01
+    Size: 0.25
+    Color: {r: 0.62, g: 0.64, b: 0.66, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+  - Kind: 1
+    Point: FX_Steam_02
+    Size: 0.25
+    Color: {r: 0.62, g: 0.64, b: 0.66, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1

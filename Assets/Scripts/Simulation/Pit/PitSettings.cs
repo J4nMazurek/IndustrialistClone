@@ -11,6 +11,8 @@ public class PitSettings
     [Min(0f)] public float ClearTime = 10f;
     [Tooltip("Seconds until the first hole goes off, counted from the start of a job. The clip has it too.")]
     [Min(0f)] public float FirstHole = 1f;
+    [Tooltip("Seconds between the spark and the first hole.")]
+    [Min(0f)] public float Fuse = 0.12f;
     [Tooltip("Seconds between the first hole and the last.")]
     [Min(0.1f)] public float BlastTime = 1.95f;
     [Tooltip("Thousandths of a second on the plan for one second you see.")]

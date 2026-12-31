@@ -12,4 +12,52 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e41072f7d783c9ea9f488208f9c2c28, type: 3}
   m_Name: LaunchComplex
   m_EditorClassIdentifier: Assembly-CSharp::LaunchTaskDefinition
-  <Pays>k__BackingField: 450000
+  <Settings>k__BackingField:
+    Pay:
+      Pays: 450000
+      ExtraByHand: 0.15
+    Times:
+      FillsFrom: 60
+      FullAt: 76
+      LiftOffAt: 94.2
+    Count:
+      From: 600
+      Desks: 300
+      Key: 60
+      Button: 10
+      Water: 8
+      Arms: 6
+      Engines: 3
+      Thrust: 1
+      ArmStays: 0.04
+      LowThrust: 0.04
+      BackTime: 5
+      TroubleFor: 15
+      TooEarlyFor: 6
+    Desks:
+      AnswersIn: {x: 0.8, y: 2}
+      ShipInTheWay: 0.25
+      ShipLeavesIn: 15
+      ArmLocked: 0.2
+    Tanks:
+      Hydrogen: {x: 2.2, y: 2.8}
+      Oxygen: {x: 2.4, y: 3}
+      TooHigh: 0.2
+      TooHighFor: 20
+    Wind:
+      Most: 15
+      InStorm: 13.5
+      Gusts: 3.5
+      GustTime: 14
+    Flight:
+      StageAway: 20
+      Orbit: 40
+      ShownFor: 52
+      Height: 400
+      Speed: 7700
+      EnginesRise: 1.6
+      LeavesView: 12
+      SoundDelay: 0.7
+      SoundFades: 20
+    Hands:
+      WaitTime: 60

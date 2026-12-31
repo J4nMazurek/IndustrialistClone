@@ -11,6 +11,9 @@ public abstract class ScreenPage
     // Metres of one dot. Smaller for screens that are read from close by.
     public virtual float DotSize => 0.004f;
 
+    // Seconds between two pictures, 0 = the same as other screens
+    public virtual float RefreshTime => 0f;
+
     protected PixelCanvas Canvas { get; private set; }
     protected ScreenLook Look { get; private set; }
     protected bool IsBlinkOn { get; private set; }   // for what has to be noticed
@@ -18,11 +21,14 @@ public abstract class ScreenPage
     public void Draw(PixelCanvas canvas, ScreenLook look, float time)
     {
         Canvas = canvas;
-        Look = look;
+        Look = ChooseLook(look);
         IsBlinkOn = Mathf.Repeat(time, 1f) < 0.55f;
-        canvas.Clear(look.Background);
+        canvas.Clear(Look.Background);
         Draw();
     }
+
+    // Some buildings have colours of their own
+    protected virtual ScreenLook ChooseLook(ScreenLook look) => look;
 
     protected abstract void Draw();
 

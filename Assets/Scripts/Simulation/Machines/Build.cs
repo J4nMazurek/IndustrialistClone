@@ -35,8 +35,11 @@ public class Build
     public bool CanRun => IsOn && (!NeedsPower || HasPower);   // whatever its work is
 
     // How fast it works in this step, 1 = full speed. Everything that slows a machine down comes together here.
-    public float WorkSpeed => (NeedsPower ? powerShare : 1f) * (Task?.JobSpeed ?? 1f);
-    public float Speed { get; private set; } = 1f;   // the same a little later, for what the player sees and hears
+    public float WorkSpeed => (NeedsPower && !IsOutOfHands ? powerShare : 1f) * (Task?.JobSpeed ?? 1f);
+    public float Speed => IsOutOfHands ? 1f : speed;   // the share of its power it gets, a little later, for what the player sees and hears
+
+    private bool IsOutOfHands => IsWorking && Task is { IsOutOfHands: true };
+    private float speed = 1f;
 
     public PowerNode[] PowerNodes { get; }   // what Electricity moves power between. None for what doesn't use wires.
     public bool IsGenerator => generator != null;
@@ -176,7 +179,7 @@ public class Build
         powerShare = share;
         hasHadPower |= share > 0f;
         timeWithoutPower = share > 0f ? 0f : timeWithoutPower + deltaTime;
-        Speed = hadPower ? Mathf.Lerp(Speed, WorkSpeed, deltaTime * GameRules.Power.SpeedChange) : WorkSpeed;
+        speed = hadPower ? Mathf.Lerp(speed, share, deltaTime * GameRules.Power.SpeedChange) : share;
     }
 
     // kJ in a building with one power node
@@ -224,6 +227,7 @@ public class Build
     public BuildStatus GetStatus(out int slot)
     {
         slot = 0;
+        if (IsOutOfHands) return BuildStatus.Working;
         if (!IsOn) return BuildStatus.Off;   // what stops every kind of building comes first
         if (Task is { RunsRecipe: false }) return Task.GetStatus(out slot);
         if (ActiveRecipe == null) return Task?.Status ?? BuildStatus.NoRecipe;

@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8acb520b251e1f247888507d8f2bf3f5, type: 3}
+  m_Name: HeavyWorks
+  m_EditorClassIdentifier: Assembly-CSharp::CraneTaskDefinition
+  <Settings>k__BackingField:
+    BridgeEnd: 16.7
+    TrolleyEnd: 1.25
+    HookTop: 5.3
+    HookParked: 4.255
+    RopeTop: 7.73
+    BridgeSpeed: 4
+    TrolleySpeed: 1.6
+    HoistSpeed: 1.7
+    DriveAcceleration: 1.7
+    HoistAcceleration: 2.5
+    EmergencyBrake: 11
+    Damping: 0.9
+    MostSwing: 1.5
+    SwingLimit: 0.5
+    SafeLoad: 50
+    Jerk: 0.7
+    GripDistance: 0.08
+    Precision: 0.35
+    Saves: 10
+    RushSpeed: 2
+    StopTime: 3
+    WaitTime: 8
+    Parts:
+    - Name: Loose1
+      Place: {x: 0, y: 2.5}
+      Height: 0.43
+      Reach: {x: 0.63, y: 0.9}
+      Tonnes: 22
+      FitsWagon: 0
+    - Name: Loose2
+      Place: {x: 0, y: 5.2}
+      Height: 0.39
+      Reach: {x: 0.8, y: 0.8}
+      Tonnes: 14
+      FitsWagon: 1
+    - Name: Loose3
+      Place: {x: 0, y: 10.3}
+      Height: 1.16
+      Reach: {x: 0.55, y: 0.8}
+      Tonnes: 44
+      FitsWagon: 1
+    - Name: Loose4
+      Place: {x: 0, y: 12.5}
+      Height: 0.7
+      Reach: {x: 0.8, y: 0.8}
+      Tonnes: 9
+      FitsWagon: 1
+    - Name: Loose5
+      Place: {x: -0.1, y: 0.35}
+      Height: 0.8
+      Reach: {x: 0.6, y: 1.2}
+      Tonnes: 31
+      FitsWagon: 0
+    Spots:
+    - Place: {x: 0, y: 16.5}
+      Height: 0.69
+      IsWagon: 1
+    - Place: {x: 0, y: 14.9}
+      Height: 0.69
+      IsWagon: 1
+    - Place: {x: 0, y: 7.7}
+      Height: 0
+      IsWagon: 0
+    - Place: {x: 0, y: 2.5}
+      Height: 0
+      IsWagon: 0
+    - Place: {x: 0, y: 5.2}
+      Height: 0
+      IsWagon: 0
+    - Place: {x: 0, y: 10.3}
+      Height: 0
+      IsWagon: 0
+    - Place: {x: 0, y: 12.5}
+      Height: 0
+      IsWagon: 0
+    - Place: {x: -0.1, y: 0.35}
+      Height: 0
+      IsWagon: 0
+    Wagon: {x: 0, y: 15.7}
+    WagonReach: {x: 0.95, y: 1.7}
+    WagonHeight: 0.69

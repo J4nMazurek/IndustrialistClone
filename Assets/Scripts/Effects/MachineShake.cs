@@ -8,7 +8,10 @@ using UnityEngine.Rendering;
 public struct HeavyMachine
 {
     public BuildDefinition Definition;
-    [Range(0f, 1f)] public float Strength;
+    [Tooltip("1 = as much as below. More only for something like a launch.")]
+    [Range(0f, 6f)] public float Strength;
+    [Tooltip("Metres. 0 = the same as the others.")]
+    [Min(0f)] public float Reach;
 }
 
 // A very slight trembling of the view next to heavy machines that are working. Sits on the Camera.
@@ -50,7 +53,7 @@ public class MachineShake : MonoBehaviour
     [Tooltip("Between two looks for machines nearby.")]
     [SerializeField, Min(0f)] private float searchTime = 0.25f;
 
-    private readonly Dictionary<BuildDefinition, float> strengths = new();
+    private readonly Dictionary<BuildDefinition, HeavyMachine> heavy = new();
     private Camera view;
 
     private float nextSearch;
@@ -72,7 +75,7 @@ public class MachineShake : MonoBehaviour
     {
         view = GetComponent<Camera>();
         foreach (HeavyMachine machine in heavyMachines)
-            if (machine.Definition != null) strengths[machine.Definition] = machine.Strength;
+            if (machine.Definition != null) heavy[machine.Definition] = machine;
     }
 
     private void OnEnable()
@@ -115,19 +118,21 @@ public class MachineShake : MonoBehaviour
     {
         float sum = 0f;
         float speeds = 0f;
+        float strongest = 0f;
         foreach (Build build in worldController.World.Builds.Values)
         {
-            if (!strengths.TryGetValue(build.Definition, out float machineStrength)) continue;
-            float nearness = 1f - GetDistance(build) / reach;
+            if (!heavy.TryGetValue(build.Definition, out HeavyMachine machine)) continue;
+            float nearness = 1f - GetDistance(build) / (machine.Reach > 0f ? machine.Reach : reach);
             if (nearness <= 0f || build.GetStatus(out _) != BuildStatus.Working) continue;
 
             float machineSpeed = build.Speed;
-            float felt = machineStrength * Mathf.SmoothStep(0f, 1f, nearness) * machineSpeed;
+            float felt = machine.Strength * Mathf.SmoothStep(0f, 1f, nearness) * machineSpeed * (build.Task?.Shake ?? 1f);
+            strongest = Mathf.Max(strongest, felt);
             sum += felt * felt;
             speeds += felt * felt * machineSpeed;
         }
 
-        goalAmount = Mathf.Min(1f, Mathf.Sqrt(sum));
+        goalAmount = Mathf.Min(Mathf.Max(1f, strongest), Mathf.Sqrt(sum));   // a hall full of machines isn't an earthquake
         if (sum > 0f) goalSpeed = speeds / sum;
     }
 

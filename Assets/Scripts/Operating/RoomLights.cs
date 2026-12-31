@@ -19,6 +19,10 @@ public class RoomLights : MonoBehaviour
         [Min(0.1f)] public float Range = 8f;
         [Tooltip("Degrees of the cone that shines down. 0 = in all directions.")]
         [Range(0f, 179f)] public float Cone = 120f;
+        [Tooltip("Metres above its point. For light that comes in through a window, which would be a bright spot on the glass.")]
+        public float Raise;
+        [Tooltip("Walls stop it. Without this it also shines on the ground outside. It costs more, so not for every small lamp.")]
+        public bool HasShadows;
         [Tooltip("Pulses, like an alarm.")]
         public bool IsPulsing;
     }
@@ -99,18 +103,21 @@ public class RoomLights : MonoBehaviour
         if (lamp.Light == null) lamp.Light = Create(lamp);
 
         lamp.Light.enabled = isOn;
-        lamp.Light.transform.position = lamp.Point.position;   // some hang in something that drives
+        lamp.Light.transform.position = GetPlace(lamp);   // some hang in something that drives
         if (lamp.GetAir != null) lamp.Light.color = operating.Settings.Flames.GetLight(lamp.GetAir());
         lamp.Light.intensity = lamp.Kind.Intensity * lamp.Strength * (lamp.Kind.IsPulsing ? pulse : 1f);
     }
 
+    private static Vector3 GetPlace(Lamp lamp) => lamp.Point.position + Vector3.up * lamp.Kind.Raise;
+
     private Light Create(Lamp lamp)
     {
-        Light light = Instantiate(lightTemplate, lamp.Point.position, Quaternion.LookRotation(Vector3.down), transform);
+        Light light = Instantiate(lightTemplate, GetPlace(lamp), Quaternion.LookRotation(Vector3.down), transform);
         light.name = lamp.Point.name;
         light.type = lamp.Kind.Cone > 0f ? LightType.Spot : LightType.Point;
         light.color = lamp.Kind.Color;
         light.range = lamp.Kind.Range;
+        light.shadows = lamp.Kind.HasShadows ? LightShadows.Soft : LightShadows.None;
         if (lamp.Kind.Cone > 0f)
         {
             light.spotAngle = lamp.Kind.Cone;

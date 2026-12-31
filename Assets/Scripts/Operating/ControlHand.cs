@@ -21,6 +21,7 @@ public class ControlHand : MonoBehaviour
     [SerializeField] private FirstPersonCameraMovement look;
     [SerializeField] private ManualReader reader;
     [SerializeField] private DriverSeat seat;
+    [SerializeField] private ArmGrip arms;
 
     [Header("Reach")]
     [Tooltip("Metres from the eyes to a button or lever. For a whole building it is the Inspect Distance of the construction tools.")]
@@ -97,7 +98,12 @@ public class ControlHand : MonoBehaviour
             return;
         }
 
-        if (IsHolding) Hold(view);
+        if (arms.IsHolding)
+        {
+            Target = null;
+            if (interact.WasPressedThisFrame()) arms.LetGo();
+        }
+        else if (IsHolding) Hold(view);
         else
         {
             Target = FindTarget(view.transform);
@@ -197,6 +203,13 @@ public class ControlHand : MonoBehaviour
         if (part.IsSeat)
         {
             seat.Sit(operating.Find(part.Build), part.Info.Part);
+            Target = null;
+            return;
+        }
+        if (part.IsHand)
+        {
+            Play(click);
+            arms.Take(operating.Find(part.Build), part.Info.FullName);
             Target = null;
             return;
         }
@@ -309,6 +322,7 @@ public class ControlHand : MonoBehaviour
             Value = "";
             Hint = $"{key}  {GetInteractText(pointedBuild)}";
         }
+        else if (arms.IsHolding) (Title, Value, Hint) = (arms.Title, "", arms.Hint);
         else if (seat.IsSeated && seat.HasSign && !reader.IsOpen) (Title, Value, Hint) = (seat.Title, "", seat.Hint);
         else Title = null;
     }
@@ -317,6 +331,7 @@ public class ControlHand : MonoBehaviour
     {
         if (part.Manual != null) return $"{key}  Take it out of the rack";
         if (part.IsSeat) return $"{key}  Sit down";
+        if (part.IsHand) return $"{key}  Take the grip";
         if (part.IsHeld) return part.Wheel != null ? "Move the mouse in circles" : part.IsDragged ? "Move the mouse" : "";
         if (part.Wheel != null) return $"Hold {key} and turn it with the mouse, or scroll";
         if (part.IsPlunger) return $"Hold {key} and push it all the way down with the mouse";

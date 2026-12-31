@@ -9,14 +9,30 @@ public static class ScreenPages
         if (build.Task is BoilerTask boiler && name == "Recorder") return CreateRecorder(boiler);
         if (build.Task is CraneTask crane && name == "Radar") return new CraneRadarPage(crane);
         if (build.Task is PitTask pit && name == "Plan") return new PitPlanPage(pit.Blast);
+        if (build.Task is HotCellTask cell && name == "Camera") return new CellCameraPage(cell);
         if (build.Task is MeterTask meter && name == "Paper") return new PaperPage(meter);
         if (name == "Alarms" && build.Alarms != null) return new AlarmPage(build.Alarms);
+        if (build.Task is LaunchTask launch) return CreateLaunchPage(launch, name);
         return build.Task is ReactorTask reactor ? CreateReactorPage(reactor, name) : null;
     }
 
     private static ScreenPage CreateRecorder(BoilerTask task) => new RecorderPage(BoilerTask.RecorderTime,
         new RecorderPage.Pen { Name = "PRESSURE bar", Values = task.PressureGraph, Highest = 80f, Color = new(176, 34, 28, 255) },
         new RecorderPage.Pen { Name = "STEAM t/h", Values = task.SteamGraph, Highest = 250f, Color = new(34, 62, 150, 255) });
+
+    private static ScreenPage CreateLaunchPage(LaunchTask task, string name) => name switch
+    {
+        "Wall" => new LaunchClockPage(task),
+        "Wall_02" => new LaunchGoPage(task),
+        "Count" => new LaunchCountPage(task),
+        "Fuel" => new LaunchTankPage(task, false),
+        "Oxygen" => new LaunchTankPage(task, true),
+        "Guidance" => new LaunchGuidancePage(task),
+        "Weather" => new LaunchWeatherPage(task),
+        "Range" => new LaunchRangePage(task),
+        "Arms" => new LaunchArmsPage(task),
+        _ => null
+    };
 
     private static ScreenPage CreateReactorPage(ReactorTask task, string name)
     {

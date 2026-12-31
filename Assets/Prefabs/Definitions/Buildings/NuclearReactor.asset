@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: nuclearreactor
   <DisplayName>k__BackingField: Nuclear Reactor
-  <Prefab>k__BackingField: {fileID: 8164100729561441548, guid: 933a0e3105b155640a807f41da3647c3, type: 3}
+  <Prefab>k__BackingField: {fileID: 3292153934426936952, guid: ced9eceb18ee26e43aeb54e092fc687f, type: 3}
   <Size>k__BackingField: {x: 40, y: 34}
   <Description>k__BackingField: A cold start needs 1 MW from outside for about 6 minutes
   <Category>k__BackingField: 0
@@ -24,6 +24,16 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 44a44130f6104b0409d40c9bc782fc38, type: 2}
   - {fileID: 11400000, guid: 6e3d7c2f54a8543469dfb248ce7ddb99, type: 2}
   - {fileID: 11400000, guid: 67dfcfd0b8ea3be459fb8ba2834213e9, type: 2}
+  <Seat>k__BackingField:
+    Part: 
+    Label: Driver's seat
+    Eyes: {x: 0, y: 0, z: 0}
+    Stand: {x: 0, y: 0, z: 0}
+    MoveStick: 
+    LiftStick: 
+    ClickButton: 
+    Keys: 
+    CanLeave: 
   <MenuOrder>k__BackingField: 10
   <Icon>k__BackingField: {fileID: 21300000, guid: a3561e8eb7b2e4a42a41edb979e9bc2e, type: 3}
   Nodes:
@@ -53,9 +63,10 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 50
     Points:
-    - Position: {x: 17.5, y: 10.6, z: -7.5}
+    - Position: {x: 17.5, y: 10.6, z: -7.4999995}
       Voltage: 0
       Node: 0
+      Way: 0
   <Task>k__BackingField: {fileID: 11400000, guid: 560308a489ae10c4dad5b107dc21c615, type: 2}
   <HasChoice>k__BackingField: 0
   <ChoiceHint>k__BackingField: 
@@ -67,6 +78,7 @@ MonoBehaviour:
     <Versions>k__BackingField: []
   <Clips>k__BackingField:
     Cycle: {fileID: 0}
+    CycleOfRecipe: []
     Start: {fileID: 0}
     Run: {fileID: 0}
     Stop: {fileID: 0}
@@ -87,5 +99,7 @@ MonoBehaviour:
     Point: FX_Steam_01
     Size: 1.4
     Color: {r: 0.62, g: 0.64, b: 0.66, a: 1}
+    Push: {x: 0, y: 0, z: 0}
     From: 0
     To: 1
+    Reading: 

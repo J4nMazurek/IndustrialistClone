@@ -51,6 +51,8 @@ public class MachineEffects : MonoBehaviour
     private Material cloudMaterial;   // a copy, because its opacity changes
     private float opacity = 1f;
     private float nextSearch;
+    private Vector4 flashPlace;   // and how far it reaches
+    private Color flashColor;
 
     private void Awake() => cloudMaterial = clouds.GetComponent<ParticleSystemRenderer>().material;
 
@@ -112,8 +114,18 @@ public class MachineEffects : MonoBehaviour
         LightSmoke();
     }
 
+    // A flash in the clouds of this frame, that a light in the scene goes with. It wins from the fires of machines.
+    public void Flash(Vector3 position, float reach, Color color) => (flashPlace, flashColor) = (new Vector4(position.x, position.y, position.z, reach), color);
+
     private void LightSmoke()
     {
+        if (flashPlace.w > 0f)
+        {
+            Shader.SetGlobalVector(FireId, flashPlace);
+            Shader.SetGlobalColor(FireColorId, flashColor);
+            flashPlace.w = 0f;
+            return;
+        }
         EffectSource fire = null;
         foreach (EffectSource source in nearLights)
             if (source.Effect.Size >= leastFireReach && source.IsEmitting && (fire == null || source.Effect.Size > fire.Effect.Size))
@@ -227,14 +239,14 @@ public class MachineEffects : MonoBehaviour
     }
 
     // A lot at once, for something that doesn't come from a point of a machine that works. push is in metres per second,
-    // and spread is how far it goes to the sides, as a part of that.
-    public void Burst(BuildEffect effect, Vector3 position, int count, Vector3 push, float spread = 0.2f)
+    // spread is how far it goes to the sides and slowest how fast the slowest one is, both as a part of that.
+    public void Burst(BuildEffect effect, Vector3 position, int count, Vector3 push, float spread = 0.2f, float slowest = 0.2f)
     {
         CloudSettings kind = GetCloud(effect.Kind);
         for (int i = 0; i < count; i++)
         {
             ParticleSystem.EmitParams cloud = kind.CreateParticle(position, effect, Vector3.zero);
-            cloud.velocity += push * Random.Range(0.2f, 1f) + Random.insideUnitSphere * (push.magnitude * spread);
+            cloud.velocity += push * Random.Range(slowest, 1f) + Random.insideUnitSphere * (push.magnitude * spread);
             clouds.Emit(cloud, 1);
         }
     }

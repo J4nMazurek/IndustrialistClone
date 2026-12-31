@@ -98,6 +98,10 @@ public class OperatedModel
                 if (part.Part.TryGetComponent(out Renderer lamp) && board.TryGetLamp(part.Name, out Func<ControlBoard.Lamp> color))
                     lamps.Add(new LampPart { Renderer = lamp, Get = color, Shown = (LampColor)(-1) });
                 break;
+            // One with a colour of its own is a lamp
+            case PartKind.Glow when part.Part.TryGetComponent(out Renderer strip) && board.TryGetLamp(part.FullName, out Func<ControlBoard.Lamp> stripColor):
+                lamps.Add(new LampPart { Renderer = strip, Get = stripColor, Shown = (LampColor)(-1) });
+                break;
             case PartKind.Glow:
                 if (!part.Part.TryGetComponent(out Renderer glow) || !TryGetReading(part, out Func<float> strength)) break;
                 if (FlamePart.Create(glow, part.Name, board) is { } flame)
@@ -132,7 +136,7 @@ public class OperatedModel
                 AddManual(part);
                 break;
             default:
-                if (part.IsControl && TryGetControl(part, out ControlBoard.Control control))
+                if ((part.IsControl || part.Kind == PartKind.Hand) && TryGetControl(part, out ControlBoard.Control control))
                     controls.Add(new ControlPart(Build, Model, part, control));
                 break;
         }

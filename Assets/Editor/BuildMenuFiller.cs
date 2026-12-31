@@ -31,6 +31,7 @@ public static class BuildMenuFiller
             FillWirePoints(definition);
             FillClips(definition);
             ModelPartsFinder.Fill(definition);
+            SmallParts.Fill(definition);
             if (definition.Icon != null) continue;
 
             Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>($"{IconFolder}/{definition.name}.png");

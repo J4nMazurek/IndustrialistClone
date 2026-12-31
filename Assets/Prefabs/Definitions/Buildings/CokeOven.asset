@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: cokeoven
   <DisplayName>k__BackingField: Coke Oven
-  <Prefab>k__BackingField: {fileID: 729646252651795093, guid: 1fa5b037219b1a35b4a7fd8adaf16506, type: 3}
+  <Prefab>k__BackingField: {fileID: 7408940711794410320, guid: 531ac755972ff5a47a3014d318c29591, type: 3}
   <Size>k__BackingField: {x: 18, y: 9}
   <Description>k__BackingField: 
   <Category>k__BackingField: 1
   <Section>k__BackingField: 8
   <Tier>k__BackingField: 2
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 53
   <Icon>k__BackingField: {fileID: 21300000, guid: 6a341a5aee53ea286d3eb8de3a5c18d8, type: 3}
   Nodes:
@@ -44,9 +45,71 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 8.2, y: 3, z: 3.7}
+    - Position: {x: 8.3, y: 12.159997, z: 1.1999993}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 7167000473180854994, guid: 784fbdb102ac91c4e9eafdd96dd670a0, type: 3}
+    CycleOfRecipe: []
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 4
+    Point: FX_Embers_01
+    Size: 0.8
+    Color: {r: 1, g: 0.55, b: 0.2, a: 1}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Glow_01
+    Size: 6
+    Color: {r: 1, g: 0.45, b: 0.15, a: 1}
+    From: 0
+    To: 1
+  - Kind: 0
+    Point: FX_Smoke_01
+    Size: 0.5
+    Color: {r: 0.13, g: 0.125, b: 0.12, a: 1}
+    From: 0
+    To: 1
+  - Kind: 0
+    Point: FX_Smoke_02
+    Size: 0.5
+    Color: {r: 0.13, g: 0.125, b: 0.12, a: 1}
+    From: 0
+    To: 1
+  - Kind: 0
+    Point: FX_Smoke_03
+    Size: 0.8
+    Color: {r: 0.13, g: 0.125, b: 0.12, a: 1}
+    From: 0
+    To: 1
+  - Kind: 1
+    Point: FX_Steam_01
+    Size: 1.2
+    Color: {r: 0.62, g: 0.64, b: 0.66, a: 1}
+    From: 0
+    To: 1

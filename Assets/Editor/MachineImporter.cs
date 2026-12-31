@@ -183,7 +183,14 @@ public static class MachineImporter
                 if (isSame) return material;
             }
             Material fresh = CreateMaterial(shared), old = before == null ? null : CreateMaterial(before);
-            if (old == null || (material.shader == old.shader && fresh.shader != old.shader))
+            // Somebody gave it another shader, like the lead glass of the hot cell: then all of it is set by hand
+            if (old != null && material.shader != old.shader)
+            {
+                UnityEngine.Object.DestroyImmediate(fresh);
+                UnityEngine.Object.DestroyImmediate(old);
+                return material;
+            }
+            if (old == null || fresh.shader != old.shader)
             {
                 fresh.name = material.name;
                 EditorUtility.CopySerialized(fresh, material);
@@ -389,6 +396,7 @@ public static class MachineImporter
             "Melt" or "HotSteel" => (0f, 0f, 0.7f, 0f, 0.2f),   // only colder at its edges
             _ => (1f, 1f, 0.6f, 0.8f, 0.5f)   // painted steel
         };
+        if (shared.name.StartsWith("Cable") || shared.name is "Rubber" or "Leather") wear = 0f;   // no paint on it. A worn cable looks dashed.
         material.SetFloat("_Dirt", dirt);
         material.SetFloat("_Wear", wear);
         material.SetColor("_WearColor", shared.tile == "Wood" ? new Color(0.72f, 0.58f, 0.42f) : new Color(brightness, brightness, brightness));
@@ -408,7 +416,9 @@ public static class MachineImporter
         importer.wrapMode = TextureWrapMode.Clamp;
         importer.streamingMipmaps = true;
         importer.anisoLevel = 4;
+        importer.maxTextureSize = 4096;   // the biggest buildings need more than the 2048 of Unity
         importer.textureCompression = TextureImporterCompression.CompressedHQ;
+        importer.maxTextureSize = 4096;   // Unity makes it 2048 otherwise, and the reactor has a larger one
         importer.SaveAndReimport();
         Texture2D baked = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
 
@@ -488,6 +498,7 @@ public static class MachineImporter
 
         // Also part of Fill Build Menu, but without it the COL_ boxes of a new machine would be drawn as walls
         if (ModelPartsFinder.HasParts(root.transform)) ModelPartsFinder.Fill(root);
+        SmallParts.Fill(root);
 
         bool isNew = !File.Exists(path);
         PrefabUtility.SaveAsPrefabAsset(root, path);

@@ -20,7 +20,18 @@ MonoBehaviour:
   <Category>k__BackingField: 1
   <Section>k__BackingField: 13
   <Tier>k__BackingField: 3
-  <Manuals>k__BackingField: []
+  <Manuals>k__BackingField:
+  - {fileID: 11400000, guid: 3bf2b01c18ab46f46b667b974112bee9, type: 2}
+  <Seat>k__BackingField:
+    Part: HeavyWorks_Crane_Seat
+    Label: Crane driver's seat
+    Eyes: {x: -9.5, y: 5.52, z: 5.725}
+    Stand: {x: -10.58, y: 4.2, z: 5.725}
+    MoveStick: Travel
+    LiftStick: Hoist
+    ClickButton: Magnet
+    Keys: WASD drive, Space lift, C lower, Shift harder, click magnet
+    CanLeave: Gate
   <MenuOrder>k__BackingField: 56
   <Icon>k__BackingField: {fileID: 21300000, guid: 34bc6f1dfdafcce7e81b8de45d43da8e, type: 3}
   Nodes:
@@ -59,7 +70,7 @@ MonoBehaviour:
       Voltage: 0
       Node: 0
       Way: 0
-  <Task>k__BackingField: {fileID: 0}
+  <Task>k__BackingField: {fileID: 11400000, guid: 06286d2d60386804582ded8ee1e3677e, type: 2}
   <HasChoice>k__BackingField: 0
   <ChoiceHint>k__BackingField: 
   <LowerPipe>k__BackingField: {fileID: 0}
@@ -93,43 +104,57 @@ MonoBehaviour:
   <Effects>k__BackingField:
   - Kind: 5
     Point: FX_Light_Lamp_01
-    Size: 6
-    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    Size: 14
+    Color: {r: 1, g: 0.9, b: 0.72, a: 1}
+    Push: {x: 0, y: 0, z: 0}
     From: 0
     To: 1
+    Reading: 
   - Kind: 5
     Point: FX_Light_Lamp_02
-    Size: 6
-    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    Size: 10
+    Color: {r: 1, g: 0.9, b: 0.72, a: 1}
+    Push: {x: 0, y: 0, z: 0}
     From: 0
     To: 1
+    Reading: 
   - Kind: 5
     Point: FX_Light_Lamp_03
     Size: 6
     Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    Push: {x: 0, y: 0, z: 0}
     From: 0
     To: 1
+    Reading: 
   - Kind: 5
     Point: FX_Light_Lamp_04
     Size: 6
     Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    Push: {x: 0, y: 0, z: 0}
     From: 0
     To: 1
+    Reading: 
   - Kind: 5
     Point: FX_Light_Lamp_05
     Size: 6
     Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    Push: {x: 0, y: 0, z: 0}
     From: 0
     To: 1
+    Reading: 
   - Kind: 3
     Point: FX_Sparks_01
     Size: 0.3
     Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
     From: 0
     To: 1
+    Reading: 
   - Kind: 3
     Point: FX_Sparks_02
     Size: 0.3
     Color: {r: 1, g: 1, b: 1, a: 1}
+    Push: {x: 0, y: 0, z: 0}
     From: 0
     To: 1
+    Reading: 

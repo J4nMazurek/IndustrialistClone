@@ -26,9 +26,8 @@ public class DriverSeat : MonoBehaviour
     private Vector3 eyesInSeat;               // in the space of the part, so they move along with it
     private StickMotion moveStick, liftStick;
     private bool isMoveHeld, isLiftHeld;      // by the keys
-    private RigidbodyInterpolation interpolation;
+    private HeldPlayer player;
     private Vector3 from;
-    private float feet;                       // metres from the middle of the player to the floor
     private float satAt;
     private string leaveText;
     private float progress;                   // of sitting down, 0 to 1
@@ -41,6 +40,7 @@ public class DriverSeat : MonoBehaviour
 
     private void Start()
     {
+        player = new HeldPlayer(movement, body);
         move = playerInput.actions.FindAction("Player/Move", true);
         lift = playerInput.actions.FindAction("Player/Jump", true);
         lower = playerInput.actions.FindAction("Player/Crouch", true);
@@ -61,15 +61,9 @@ public class DriverSeat : MonoBehaviour
         IsLeaving = false;
         satAt = Time.time;
         progress = 0f;
-        from = body.position;
-        feet = from.y - body.GetComponentInChildren<Collider>().bounds.min.y;
+        from = player.Place;
 
-        movement.enabled = false;
-        interpolation = body.interpolation;
-        body.linearVelocity = Vector3.zero;
-        body.isKinematic = true;
-        body.interpolation = RigidbodyInterpolation.None;
-        body.detectCollisions = false;
+        player.Hold();
         model.Build.Task?.SetDriven(true);
     }
 
@@ -123,7 +117,7 @@ public class DriverSeat : MonoBehaviour
         }
         progress = Mathf.MoveTowards(progress, 1f, Time.deltaTime / moveTime);
         Vector3 sits = seatPart.TransformPoint(eyesInSeat) - look.RestPosition;
-        body.transform.position = Vector3.Lerp(from, sits, Mathf.SmoothStep(0f, 1f, progress));
+        player.Place = Vector3.Lerp(from, sits, Mathf.SmoothStep(0f, 1f, progress));
         if (IsLeaving && CanLeave()) StandUp();
     }
 
@@ -134,12 +128,8 @@ public class DriverSeat : MonoBehaviour
         LetGo();
         if (!IsLeaving) machine.Build.Task?.SetDriven(false);
         Transform model = machine.Model;
-        if (model != null) body.transform.position = model.TransformPoint(seat.Stand) + Vector3.up * (feet + 0.02f);
-        body.position = body.transform.position;
-        body.detectCollisions = true;
-        body.interpolation = interpolation;
-        body.isKinematic = false;
-        movement.enabled = !CameraController.IsTopDown;   // CameraController turns it on again when it lands
+        if (model != null) player.Place = model.TransformPoint(seat.Stand) + Vector3.up * (player.Feet + 0.02f);
+        player.LetGo();
         machine = operating.Seated = null;
         IsLeaving = false;
     }

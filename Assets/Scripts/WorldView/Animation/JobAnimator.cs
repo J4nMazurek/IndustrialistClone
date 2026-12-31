@@ -10,6 +10,7 @@ public class JobAnimator : BuildAnimator
 
     private float part;          // of the job, 0 to 1
     private float jobTime = 1f;  // seconds of the job it shows
+    private bool isGoingBack;    // the machine undoes a part of its job
     private RecipeDefinition recipe;   // that it shows, stays when the machine has nothing to do
 
     public override float JobPart => part;
@@ -28,11 +29,12 @@ public class JobAnimator : BuildAnimator
         if (part <= 0f) TakeRecipe();
         float goal = GetProgress();
         bool isOtherRecipe = build.ActiveRecipe != null && build.ActiveRecipe != recipe;
-        bool isNextJob = goal < part || isOtherRecipe;
+        isGoingBack = goal < part && (isGoingBack || build.Task?.JobSpeed < 0f);
+        bool isNextJob = (goal < part && !isGoingBack) || isOtherRecipe;
         if (isNextJob) goal = 1f;   // finish this cycle first
 
-        float secondsBehind = (goal - part) * jobTime;
-        float speed = Mathf.Max(Speed, LeastSpeed) + Mathf.Clamp01(secondsBehind - AllowedDelay);
+        float secondsBehind = Mathf.Abs(goal - part) * jobTime;
+        float speed = Mathf.Max(Mathf.Abs(Speed), LeastSpeed) + Mathf.Clamp01(secondsBehind - AllowedDelay);
         part = Mathf.MoveTowards(part, goal, deltaTime * speed / jobTime);
         if (part >= 1f)
         {

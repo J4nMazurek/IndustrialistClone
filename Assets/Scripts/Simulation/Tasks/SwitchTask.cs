@@ -4,8 +4,12 @@ public class SwitchTask : BuildTask
 {
     public SwitchTask(Build build) : base(build) { }
 
-    public override void AddTo(ControlBoard board) =>
-        board.AddSwitch("Switch", Build.Definition.Title, () => Build.IsOn, value => Build.IsOn = value);
+    // Logic uses the signal "On" that every machine has
+    public override void AddTo(ControlBoard board) => board.Add("Switch", new ControlBoard.Control
+    {
+        OnlyByHand = true, Label = Build.Definition.Title, Get = () => Build.IsOn ? 1f : 0f, Set = value => Turn(value > 0.5f),
+        GetText = () => Build.IsOn ? "On" : "Off"
+    });
 
     public override BuildStatus Status => BuildStatus.Working;   // closed, also without power. Moves the blades.
 
@@ -13,5 +17,10 @@ public class SwitchTask : BuildTask
 
     public override void Tick(float deltaTime) { }
 
-    public override void Interact() => Build.IsOn = !Build.IsOn;
+    public override void Interact() => Turn(!Build.IsOn);
+
+    private void Turn(bool isOn)
+    {
+        if (Build.Board.TryGetSignal(BuildSignals.On, out Signal signal)) signal.Set(isOn ? 1f : 0f, SetBy.Hand);
+    }
 }

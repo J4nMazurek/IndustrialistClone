@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: sinterfurnace
   <DisplayName>k__BackingField: Sinter Furnace
-  <Prefab>k__BackingField: {fileID: 722109822093667742, guid: 39a6aff99fef48dae6b08e934913b75f, type: 3}
+  <Prefab>k__BackingField: {fileID: 4660261176761332982, guid: 5b9fe09b7c6f17d47a09b2d477ce4933, type: 3}
   <Size>k__BackingField: {x: 11, y: 7}
   <Description>k__BackingField: 
   <Category>k__BackingField: 1
   <Section>k__BackingField: 8
   <Tier>k__BackingField: 2
+  <Manuals>k__BackingField: []
   <MenuOrder>k__BackingField: 62
   <Icon>k__BackingField: {fileID: 21300000, guid: e3544278bbd571f7459f07709d7f86e5, type: 3}
   Nodes:
@@ -46,9 +47,53 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points:
-    - Position: {x: 4.7, y: 3, z: 2.7}
+    - Position: {x: 0.2, y: 2.6399996, z: -2.6499999}
       Voltage: 0
       Node: 0
       Way: 0
   <Task>k__BackingField: {fileID: 0}
-  <Effects>k__BackingField: []
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 8305162584429968683, guid: a3a549f4ee96ae1459d2ec1d2e354d73, type: 3}
+    CycleOfRecipe: []
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 2
+    Point: FX_Dust_01
+    Size: 0.3
+    Color: {r: 0.36, g: 0.355, b: 0.35, a: 1}
+    From: 0
+    To: 1
+  - Kind: 5
+    Point: FX_Light_Glow_01
+    Size: 6
+    Color: {r: 1, g: 0.45, b: 0.15, a: 1}
+    From: 0
+    To: 1
+  - Kind: 1
+    Point: FX_Steam_01
+    Size: 0.25
+    Color: {r: 0.62, g: 0.64, b: 0.66, a: 1}
+    From: 0
+    To: 1

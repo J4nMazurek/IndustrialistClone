@@ -20,7 +20,8 @@ MonoBehaviour:
   <Category>k__BackingField: 1
   <Section>k__BackingField: 13
   <Tier>k__BackingField: 3
-  <Manuals>k__BackingField: []
+  <Manuals>k__BackingField:
+  - {fileID: 11400000, guid: a968bcda18a9f544288a199be5fd5849, type: 2}
   <MenuOrder>k__BackingField: 57
   <Icon>k__BackingField: {fileID: 21300000, guid: c8c302e61121efc594405f074d0e760e, type: 3}
   Nodes:
@@ -87,46 +88,52 @@ MonoBehaviour:
   <Effects>k__BackingField:
   - Kind: 1
     Point: FX_Steam_01
-    Size: 2
+    Size: 0.8
     Color: {r: 1, g: 1, b: 1, a: 1}
     Push: {x: 0, y: 0, z: 0}
-    From: 0.5
-    To: 0.7167
+    From: 0
+    To: 1
+    Reading: Vents
   - Kind: 1
     Point: FX_Steam_02
-    Size: 2
+    Size: 0.8
     Color: {r: 1, g: 1, b: 1, a: 1}
     Push: {x: 0, y: 0, z: 0}
-    From: 0.5
-    To: 0.7167
+    From: 0
+    To: 1
+    Reading: Vents
   - Kind: 1
     Point: FX_Steam_03
-    Size: 2
+    Size: 0.6
     Color: {r: 1, g: 1, b: 1, a: 1}
     Push: {x: 0, y: 0, z: 0}
-    From: 0.5
-    To: 0.7167
+    From: 0
+    To: 1
+    Reading: Vents
   - Kind: 1
     Point: FX_Steam_04
-    Size: 2
+    Size: 0.6
     Color: {r: 1, g: 1, b: 1, a: 1}
     Push: {x: 0, y: 0, z: 0}
-    From: 0.5
-    To: 0.7167
+    From: 0
+    To: 1
+    Reading: Vents
   - Kind: 1
     Point: FX_Steam_05
-    Size: 2
+    Size: 1.6
     Color: {r: 1, g: 1, b: 1, a: 1}
     Push: {x: 0, y: 0, z: 0}
-    From: 0.5
-    To: 0.7167
+    From: 0.7183333
+    To: 0.78333336
+    Reading: 
   - Kind: 1
     Point: FX_Steam_06
-    Size: 2
+    Size: 1.6
     Color: {r: 1, g: 1, b: 1, a: 1}
     Push: {x: 0, y: 0, z: 0}
-    From: 0.5
-    To: 0.7167
+    From: 0.7183333
+    To: 0.78333336
+    Reading: 
   - Kind: 5
     Point: FX_Light_Lamp_01
     Size: 6
@@ -134,59 +141,92 @@ MonoBehaviour:
     Push: {x: 0, y: 0, z: 0}
     From: 0
     To: 1
+    Reading: 
+  - Kind: 5
+    Point: FX_Light_Lamp_02
+    Size: 8
+    Color: {r: 1, g: 0.78, b: 0.5, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+    Reading: 
   - Kind: 4
     Point: FX_Fire_01
     Size: 0.8
     Color: {r: 1, g: 0.55, b: 0.2, a: 1}
     Push: {x: 0, y: 0, z: 0}
-    From: 0.7667
-    To: 0.9333
+    From: 0.7691667
+    To: 0.93333334
+    Reading: 
   - Kind: 5
-    Point: FX_Fire_01
+    Point: FX_Light_Fire_01
     Size: 60
-    Color: {r: 1, g: 0.52, b: 0.18, a: 1}
+    Color: {r: 1, g: 0.62, b: 0.28, a: 1}
     Push: {x: 0, y: 0, z: 0}
-    From: 0.7667
-    To: 0.9333
+    From: 0.7691667
+    To: 0.93333334
+    Reading: 
+  - Kind: 5
+    Point: FX_Light_Fire_02
+    Size: 40
+    Color: {r: 1, g: 0.62, b: 0.28, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0.7691667
+    To: 0.8333333
+    Reading: 
+  - Kind: 5
+    Point: FX_Light_Fire_03
+    Size: 40
+    Color: {r: 1, g: 0.62, b: 0.28, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0.7691667
+    To: 0.8333333
+    Reading: 
   - Kind: 7
     Point: FX_Smoke_01
     Size: 5.5
     Color: {r: 0.86, g: 0.85, b: 0.84, a: 1}
     Push: {x: 0, y: 0, z: 0}
-    From: 0.7833
-    To: 0.9333
+    From: 0.78333336
+    To: 0.93333334
+    Reading: 
   - Kind: 7
     Point: FX_Smoke_02
     Size: 7
     Color: {r: 0.86, g: 0.85, b: 0.84, a: 1}
     Push: {x: 1.6, y: 0, z: -4.5}
-    From: 0.7667
-    To: 0.8417
+    From: 0.7691667
+    To: 0.84166664
+    Reading: 
   - Kind: 7
     Point: FX_Smoke_03
     Size: 7
     Color: {r: 0.86, g: 0.85, b: 0.84, a: 1}
     Push: {x: -1.6, y: 0, z: -4.5}
-    From: 0.7667
-    To: 0.8417
+    From: 0.7691667
+    To: 0.84166664
+    Reading: 
   - Kind: 7
     Point: FX_Smoke_04
     Size: 7
     Color: {r: 0.86, g: 0.85, b: 0.84, a: 1}
     Push: {x: 0, y: 0, z: 4}
-    From: 0.7667
-    To: 0.8417
+    From: 0.7691667
+    To: 0.84166664
+    Reading: 
   - Kind: 7
     Point: FX_Smoke_05
     Size: 7
     Color: {r: 0.86, g: 0.85, b: 0.84, a: 1}
     Push: {x: -4, y: 0, z: 0}
-    From: 0.7667
-    To: 0.8417
+    From: 0.7691667
+    To: 0.84166664
+    Reading: 
   - Kind: 7
     Point: FX_Smoke_06
     Size: 7
     Color: {r: 0.86, g: 0.85, b: 0.84, a: 1}
     Push: {x: 4, y: 0, z: 0}
-    From: 0.7667
-    To: 0.8417
+    From: 0.7691667
+    To: 0.84166664
+    Reading: 

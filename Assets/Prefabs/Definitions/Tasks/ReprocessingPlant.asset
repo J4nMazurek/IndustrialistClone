@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0beade9ac5f2824439775b3e4d624d2e, type: 3}
+  m_Name: ReprocessingPlant
+  m_EditorClassIdentifier: Assembly-CSharp::HotCellTaskDefinition
+  <Settings>k__BackingField:
+    HandRest: {x: 0.5, y: 1.62, z: 4.25}
+    Side: {x: 1.64, y: 0.6}
+    Height: {x: 0.46, y: 0.6}
+    Reach: {x: 0.44, y: 0.44}
+    Turn: 90
+    Ratio: 2
+    HandSpeed: 2.4
+    Lag: 0.09
+    JawSpeed: 6
+    JawsOnPiece: 0.3
+    GripHeight: 0.145
+    Aside: {x: 0.35, y: 0.3}
+    PieceHeight: 1.1
+    RingHeight: 1.2
+    SlotBlock:
+      serializedVersion: 2
+      x: 0.12
+      y: 4.02
+      width: 1.2
+      height: 0.42
+    Tray:
+      serializedVersion: 2
+      x: -0.98
+      y: 3.95
+      width: 0.72
+      height: 0.54
+    PieceSize: 0.17
+    PieceWidth: 0.08
+    PieceCatch: 0.06
+    SlotCatch: 0.075
+    SafeDrop: 0.12
+    Slots:
+    - {x: 0.34, y: 1.1, z: 4.23}
+    - {x: 0.72, y: 1.1, z: 4.23}
+    - {x: 1.1, y: 1.1, z: 4.23}
+    Pieces:
+    - Name: Piece_01
+      Place: {x: -0.84, y: 1.1, z: 4.1}
+      Slot: 0
+    - Name: Piece_02
+      Place: {x: -0.62, y: 1.1, z: 4.1}
+      Slot: 2
+    - Name: Piece_03
+      Place: {x: -0.4, y: 1.1, z: 4.1}
+      Slot: 1
+    - Name: Piece_04
+      Place: {x: -0.84, y: 1.1, z: 4.34}
+      Slot: 1
+    - Name: Piece_05
+      Place: {x: -0.62, y: 1.1, z: 4.34}
+      Slot: 0
+    - Name: Piece_06
+      Place: {x: -0.4, y: 1.1, z: 4.34}
+      Slot: 2
+    ShowTime: 1.2
+    SinkTime: 0.7
+    TrayTime: 1.8
+    SweepTime: 5
+    WaitTime: 8
+    AutomaticSpeed: 0.75
+    CarryHeight: 1.56
+    Bonus: 1
+    CellDose: {x: 120, y: 38}
+    GalleryDose: {x: 0.8, y: 18}
+    GlassDistance: 3
+    HighGalleryDose: 15
+    Pressure: -230
+    HatchPressure: 110
+    PressureTime: 8
+    HighPressure: -100

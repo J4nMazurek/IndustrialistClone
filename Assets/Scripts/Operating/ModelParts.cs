@@ -14,7 +14,8 @@ public enum PartKind
     Plunger,  // pushed down with both hands, and only does something at the very end
     Stick,   // a joystick that leans to all sides and springs back, see StickMotion
     Gate,    // a leaf that turns open
-    Seat     // to sit in and drive the machine. Not found by its name, see BuildDefinition.Seat.
+    Seat,    // to sit in and drive the machine. Not found by its name, see BuildDefinition.Seat.
+    Hand     // the grip of a manipulator arm, see ArmGrip
 }
 
 // One of those parts, and how it moves
@@ -38,6 +39,17 @@ public class ModelPart
     public bool IsBar => Kind == PartKind.Glow && End != Tip;   // it has an _End, so it gets longer instead of brighter
 }
 
+// A slanted wall that cuts off a corner of the box of a room
+[Serializable]
+public struct RoomWall
+{
+    public int Room;
+    public Vector3 Out;        // which way it faces outside
+    public float Distance;     // metres from the middle of the room
+
+    public bool IsBehind(Vector3 fromMiddle) => Vector3.Dot(fromMiddle, Out) > Distance;
+}
+
 // The parts of a model that do something in operate mode, and the rooms inside it. Sits on the prefab of the building.
 // Tools > Fill Build Menu makes the list from the names on the model, so there is nothing to fill in here.
 public class ModelParts : MonoBehaviour
@@ -46,6 +58,12 @@ public class ModelParts : MonoBehaviour
 
     [field: Tooltip("Boxes where the player is inside: dry, dark and with the lamps on. From the middle of the building.")]
     [field: SerializeField] public Bounds[] Rooms { get; private set; } = Array.Empty<Bounds>();
+
+    [field: Tooltip("Degrees that those boxes are turned in the building, clockwise from above.")]
+    [field: SerializeField] public float RoomTurn { get; private set; }
+
+    [field: Tooltip("Walls that aren't straight in those boxes.")]
+    [field: SerializeField] public RoomWall[] Walls { get; private set; } = Array.Empty<RoomWall>();
 
     public bool HasRooms => Rooms.Length > 0;
 
@@ -64,19 +82,15 @@ public class ModelParts : MonoBehaviour
         }
     }
 
-    public void Set(ModelPart[] parts, Bounds[] rooms)
+    public void Set(ModelPart[] parts, Bounds[] rooms, float roomTurn, RoomWall[] walls)
     {
         Parts = parts;
         Rooms = rooms;
+        RoomTurn = roomTurn;
+        Walls = walls;
     }
 
-    public bool IsInside(Vector3 point)
-    {
-        point = transform.InverseTransformPoint(point);
-        foreach (Bounds room in Rooms)
-            if (room.Contains(point)) return true;
-        return false;
-    }
+    public bool IsInside(Vector3 point) => FindRoom(point) >= 0;
 
     // In a room with lamps of its own (Light_)
     public bool IsUnderLamps(Vector3 point)
@@ -85,14 +99,25 @@ public class ModelParts : MonoBehaviour
         return room >= 0 && hasLamps[room];
     }
 
+    // From the world to the space in which the rooms are straight
+    private Vector3 ToRooms(Vector3 point) => Quaternion.Euler(0f, -RoomTurn, 0f) * transform.InverseTransformPoint(point);
+
     // The smallest room around it, or -1
     private int FindRoom(Vector3 point)
     {
-        point = transform.InverseTransformPoint(point);
+        point = ToRooms(point);
         int found = -1;
         for (int i = 0; i < Rooms.Length; i++)
-            if (Rooms[i].Contains(point) && (found < 0 || GetVolume(Rooms[i]) < GetVolume(Rooms[found]))) found = i;
+            if (IsIn(i, point) && (found < 0 || GetVolume(Rooms[i]) < GetVolume(Rooms[found]))) found = i;
         return found;
+    }
+
+    private bool IsIn(int room, Vector3 point)
+    {
+        if (!Rooms[room].Contains(point)) return false;
+        foreach (RoomWall wall in Walls)
+            if (wall.Room == room && wall.IsBehind(point - Rooms[room].center)) return false;
+        return true;
     }
 
     private static float GetVolume(Bounds room) => room.size.x * room.size.y * room.size.z;

@@ -15,8 +15,14 @@ public abstract class BuildTask
     // Every step of the world, after the recipe if there is one
     public abstract void Tick(float deltaTime);
 
-    // How fast its recipe runs, 1 = normal
+    // How fast its recipe runs: 1 = normal, 0 = it waits, below 0 = it goes back
     public virtual float JobSpeed => 1f;
+
+    // The job no longer needs its building: nothing stops it until it is done, not a power cut and not the switch
+    public virtual bool IsOutOfHands => false;
+
+    // How hard it shakes the ground while it works, times what is set for its building on MachineShake
+    public virtual float Shake => 1f;
 
     // When the recipe of its building is done once more
     public virtual void FinishJob() { }
