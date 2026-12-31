@@ -11,6 +11,7 @@ public class World
     public Dictionary<int, Pipe> Pipes { get; } = new();
     public Dictionary<int, Wire> Wires { get; } = new();
     public Weather Weather { get; } = new();                  // and the time of day
+    public Wallet Wallet { get; } = new(GameRules.Money.Start);
 
     // Goes up whenever something is placed, removed, joined or wired, so others know when to look again
     public int Revision { get; private set; }
@@ -116,6 +117,7 @@ public class World
     private void Add(Build build)
     {
         Builds.Add(build.InstanceID, build);
+        build.Task?.Enter(this);
         if (build.Junction != null) junctionCount++;
         SetCells(build, build.InstanceID);
         PipesChanged();

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Moves the model of one building along with what the building does. It only looks at the Build and never changes it.
-// There is one class for every way to move: jobs, running, a crank, a battery and a solar panel.
+// There is one class for every way to move: jobs, running, a level, a depot, a siren and so on.
 public abstract class BuildAnimator
 {
     protected readonly Build build;
@@ -14,7 +14,7 @@ public abstract class BuildAnimator
 
     // For the smoke and sparks. A short pause between two jobs still counts as working.
     public bool IsWorking => idleTime < settings.OffDelay;
-    public float Speed => build.NeedsPower ? build.Speed : 1f;   // with too little power it is slower
+    public virtual float Speed => build.NeedsPower ? build.Speed : 1f;   // with too little power it is slower
     public virtual float JobPart => 0f;                          // 0 to 1, how far the current job is
 
     protected BuildAnimator(Build build, ClipPlayer player, AnimationSettings settings, BuildGlow glow = null)
@@ -38,9 +38,9 @@ public abstract class BuildAnimator
 
     protected abstract void Move(float deltaTime, Weather weather);
 
-    protected bool IsOn()
+    protected virtual bool IsOn()
     {
-        if (build.ActiveRecipe != null) return build.GetStatus(out _) == BuildStatus.Working;
+        if (build.ActiveRecipe != null || build.Task != null) return build.GetStatus(out _) == BuildStatus.Working;
         return build.IsGenerator ? build.PowerMade > 0f : build.PowerPassed > 0f;
     }
 

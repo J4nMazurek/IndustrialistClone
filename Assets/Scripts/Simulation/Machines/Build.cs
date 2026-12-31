@@ -25,6 +25,7 @@ public class Build
 
     public bool NeedsPower => Definition.Power.Role == PowerRole.Consumer && Definition.Power.Kilowatts > 0f;
     public bool HasPower => timeWithoutPower < GameRules.Power.DryTime;
+    public bool HasLostPower => hasHadPower && GetStatus(out _) == BuildStatus.NoPower;   // for the alarm
     public float Speed { get; private set; } = 1f;  // 0 to 1, slower with too little power. Follows it a little later.
 
     // Set by Electricity, except for what a generator makes
@@ -57,6 +58,7 @@ public class Build
 
     private float powerShare = 1f;                  // part of the power it needs that it gets in this step
     private float timeWithoutPower = float.MaxValue;   // seconds since it last got some
+    private bool hasHadPower;                       // ever
 
     // To find out how a building would fit before it is placed, for example where its wires would go
     public static Build NotInWorld(BuildDefinition definition, Vector2Int position, int rotation) =>
@@ -126,6 +128,7 @@ public class Build
     {
         bool hadPower = HasPower;
         powerShare = share;
+        hasHadPower |= share > 0f;
         timeWithoutPower = share > 0f ? 0f : timeWithoutPower + deltaTime;
         Speed = hadPower ? Mathf.Lerp(Speed, share, deltaTime * GameRules.Power.SpeedChange) : share;
     }
@@ -169,7 +172,7 @@ public class Build
     public BuildStatus GetStatus(out int slot)
     {
         slot = 0;
-        if (ActiveRecipe == null) return BuildStatus.NoRecipe;
+        if (ActiveRecipe == null) return Task?.Status ?? BuildStatus.NoRecipe;
 
         bool lacksPower = NeedsPower && !HasPower;
         if (IsWorking) return lacksPower ? BuildStatus.NoPower : BuildStatus.Working;
@@ -258,6 +261,7 @@ public class Build
 
         int slot = nodes.GetInputSlot(nodeIndex);
         if (slot < 0) return 0;
+        if (Task != null && Definition.Recipes.Length == 0) return Task.Insert(nodeIndex, resource, amount, temperature);
         if (!MachineNodes.Needs(ActiveRecipe, slot, resource) && !TryPickRecipe(slot, resource)) return 0;
 
         NodeState node = Nodes[nodeIndex];

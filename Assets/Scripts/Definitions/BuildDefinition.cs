@@ -46,6 +46,13 @@ public class BuildDefinition : ScriptableObject
     [field: Tooltip("For what isn't a recipe, like storing things. Empty for most buildings.")]
     [field: SerializeField] public BuildTaskDefinition Task { get; private set; }
 
+    [field: Tooltip("The player can pick a resource for it, by clicking it or with the interact key. The game remembers it " +
+        "in Build.Choice, and its Task does something with it.")]
+    [field: SerializeField] public bool HasChoice { get; private set; }
+
+    [field: Tooltip("What picking something does, for the panel to pick it in.")]
+    [field: SerializeField] public string ChoiceHint { get; private set; }
+
     [field: Header("Junction, empty for everything else")]
     [field: Tooltip("The pipe that goes through from left to right.")]
     [field: SerializeField] public PipeDefinition LowerPipe { get; private set; }
@@ -61,6 +68,9 @@ public class BuildDefinition : ScriptableObject
     [field: SerializeField] public BuildEffect[] Effects { get; private set; } = Array.Empty<BuildEffect>();
 
     public bool IsJunction => LowerPipe != null && UpperPipe != null;
+
+    // Whether something of this kind can go in or out. For the things to choose from.
+    public bool Handles(ResourceKind kind) => Array.Exists(Nodes, node => node.Kind == kind);
 
     public string Title => string.IsNullOrWhiteSpace(DisplayName) ? name : DisplayName;
 
