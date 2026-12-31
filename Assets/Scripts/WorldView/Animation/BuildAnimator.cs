@@ -34,7 +34,7 @@ public abstract class BuildAnimator
         Move(deltaTime, weather);
     }
 
-    public void Destroy() => player.Destroy();
+    public void Destroy() => player?.Destroy();
 
     protected abstract void Move(float deltaTime, Weather weather);
 

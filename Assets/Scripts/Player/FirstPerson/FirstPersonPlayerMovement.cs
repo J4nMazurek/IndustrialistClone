@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -177,9 +178,10 @@ public partial class FirstPersonPlayerMovement : MonoBehaviour
 
     // Puts the player on the closest free ground around a point, standing still.
     // Returns false and stays put if everything within the search radius is built over.
-    public bool TryTeleport(Vector3 point, float searchRadius)
+    // isForbidden says where it can't be, like in a room.
+    public bool TryTeleport(Vector3 point, float searchRadius, Predicate<Vector3> isForbidden)
     {
-        if (!height.TryFindFreeGround(point, searchRadius, headClearanceMask, groundMask, out Vector3 position))
+        if (!height.TryFindFreeGround(point, searchRadius, headClearanceMask, groundMask, isForbidden, out Vector3 position))
             return false;
 
         height.StandUp();

@@ -13,6 +13,8 @@ public class GameHUD : MonoBehaviour
 {
     [SerializeField] private ConstructionTools constructionTools;
     [SerializeField] private PlayerInput playerInput;
+    [SerializeField] private ControlHand controlHand;
+    [SerializeField] private MachineOperating operating;
 
     [Header("Signs")]
     [Tooltip("Seconds that a notice stays, like what was just undone.")]
@@ -44,6 +46,7 @@ public class GameHUD : MonoBehaviour
     private HUDSigns signs;
     private StatusSign statusSign;
     private InspectView inspect;
+    private ControlSign controlSign;
     private HUDPanel menuPanel, bookPanel, pausePanel;
     private BuildMenuView menu;
     private RecipeBookView book;
@@ -109,7 +112,8 @@ public class GameHUD : MonoBehaviour
         hud = root.Q("hud");
 
         InputAction interact = playerMap.FindAction("Interact");
-        inspect = new InspectView(root.Q("inspect"), interact != null ? interact.GetBindingDisplayString(0) : "E");
+        inspect = new InspectView(root.Q("inspect"), interact != null ? interact.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions) : "E");
+        controlSign = new ControlSign(root);
         statusSign = new StatusSign(root.Q("status"));
         signs = new HUDSigns(root, playerMap.FindAction("SwitchCamera"));
         fpsSign = new FPSSign(root.Q<Label>("fps-sign"));
@@ -189,7 +193,10 @@ public class GameHUD : MonoBehaviour
         Pipe pipe = null;
         if (CurrentMode == ConstructionMode.None && !IsPanelOpen)
             constructionTools.TryGetPointedAt(out build, out pipe);
+        // In a building its screens tell all of that
+        if (build != null && operating.Inside?.Build == build) build = null;
         inspect.Show(build, pipe, weather, inspectRefreshTime);
+        controlSign.Show(controlHand, IsPanelOpen);
         signs.ShowWeather(weather, clockStep);
         fpsSign.Show(settings.ShowsFPS);
 

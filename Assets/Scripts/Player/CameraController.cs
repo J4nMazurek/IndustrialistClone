@@ -15,6 +15,8 @@ public class CameraController : MonoBehaviour
     [SerializeField] private PlayerInput playerInput;
     [Tooltip("On the camera, with its settings.")]
     [SerializeField] private MachineShake machineShake;
+    [Tooltip("Knows the rooms, so you land next to a building.")]
+    [SerializeField] private MachineOperating operating;
 
     [Header("Transition")]
     [Tooltip("How far above your eyes the top-down view starts, in metres.")]
@@ -25,6 +27,8 @@ public class CameraController : MonoBehaviour
     [SerializeField, Min(0.01f)] private float landTime = 0.9f;
     [Tooltip("How far around the view centre to look for free ground to land on, in metres.")]
     [SerializeField, Min(0f)] private float landingSearchRadius = 100f;
+    [Tooltip("If the view moved less than this, in metres, you come back to where you left. Also inside a building.")]
+    [SerializeField, Min(0f)] private float returnDistance = 3f;
 
     // Which view it is, or which one the camera flies to. All other code asks this.
     [NoAutoStaticsCleanup]
@@ -57,10 +61,10 @@ public class CameraController : MonoBehaviour
         playerCollider = GetComponent<Collider>();
         body = GetComponent<Rigidbody>();
 
-        if (!playerCamera || !playerInput || !machineShake || !firstPersonCamera || !firstPersonMovement ||
+        if (!playerCamera || !playerInput || !machineShake || !operating || !firstPersonCamera || !firstPersonMovement ||
             !topDownCamera || !playerCollider || !body)
         {
-            Debug.LogError("The Camera Controller needs a camera, player input and machine shake in the Inspector, " +
+            Debug.LogError("The Camera Controller needs a camera, player input, machine shake and operating in the Inspector, " +
                 "and the scripts of both views, a Collider and a Rigidbody on the same object.", this);
             enabled = false;
             return;
@@ -111,10 +115,12 @@ public class CameraController : MonoBehaviour
     }
 
     // Brings the player to the centre of the view, or next to the building that is there.
+    // Who didn't move the view comes back to the same spot, which can be upstairs in a building.
     private void StartLanding()
     {
         topDownCamera.IsPaused = true;
-        firstPersonMovement.TryTeleport(topDownCamera.GroundPoint, landingSearchRadius);
+        if (!CanReturn())
+            firstPersonMovement.TryTeleport(topDownCamera.GroundPoint, landingSearchRadius, operating.IsInRoom);
 
         // Facing the way that was up on screen, so nothing spins on the way down.
         firstPersonCamera.SetLook(0f, 0f);
@@ -125,6 +131,14 @@ public class CameraController : MonoBehaviour
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         IsTopDown = false;
+    }
+
+    // Only in a room, because outside something may have been built there
+    private bool CanReturn()
+    {
+        Vector3 moved = topDownCamera.GroundPoint - body.position;
+        moved.y = 0f;
+        return moved.magnitude < returnDistance && operating.IsInRoom(body.position);
     }
 
     private void Fly()

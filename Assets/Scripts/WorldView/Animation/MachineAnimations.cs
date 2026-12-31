@@ -30,7 +30,7 @@ public class MachineAnimations : MonoBehaviour
         if (clips.CanRun) return new RunningAnimator(build, new ClipPlayer(model), settings);
         if (clips.Day != null) return new SolarAnimator(build, new ClipPlayer(model), settings);
         if (clips.Level != null && IsBattery(build)) return new BatteryAnimator(build, new ClipPlayer(model), settings);
-        if (clips.Cycle == null) return null;
+        if (clips.Cycle == null) return build.Definition.Effects.Length > 0 ? new StillAnimator(build, settings) : null;
 
         // Only these don't switch their own lamps in the clips
         if (build.Definition.Recipes.Length > 0)
