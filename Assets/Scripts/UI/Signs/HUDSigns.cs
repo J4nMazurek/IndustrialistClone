@@ -75,7 +75,7 @@ public class HUDSigns
         copy.EnableInClassList("selected", GameHUD.IsCopyMode(mode));
         recipes.EnableInClassList("selected", hud.IsBookOpen);
 
-        pipeBar.EnableInClassList("shown", mode == ConstructionMode.Piping && !hud.IsPanelOpen);
+        pipeBar.EnableInClassList("shown", hud.UsesPipeChoice && !hud.IsPanelOpen);
         tier1.EnableInClassList("selected", hud.PipeTier == 1);
         tier2.EnableInClassList("selected", hud.PipeTier == 2);
         itemPipe.EnableInClassList("selected", hud.PipeKind == ResourceKind.Item);
@@ -116,9 +116,9 @@ public class HUDSigns
         weatherTime.text = $"{minutes / 60:00}:{minutes % 60:00}";
     }
 
-    public bool IsUnder(Vector2 position, ConstructionMode mode) =>
+    public bool IsUnder(Vector2 position, bool showsPipeBar) =>
         HUDParts.IsOverChild(toolbar, position) ||
-        (mode == ConstructionMode.Piping && HUDParts.IsOverChild(pipeBar, position)) ||
+        (showsPipeBar && HUDParts.IsOverChild(pipeBar, position)) ||
         (CameraController.IsTopDown &&
             (xraySign.worldBound.Contains(position) || HUDParts.IsOverChild(undoSigns, position)));
 }

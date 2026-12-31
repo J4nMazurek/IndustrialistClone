@@ -7,7 +7,7 @@ public abstract class BuildAnimator
     protected readonly Build build;
     protected readonly BuildClips clips;
     protected readonly AnimationSettings settings;
-    private readonly ClipPlayer player;
+    private readonly ClipPlayer player;   // null if it moves without clips
     private readonly BuildGlow glow;   // null if the clips already switch its lamps
 
     private float idleTime;            // seconds since it last worked
@@ -34,12 +34,13 @@ public abstract class BuildAnimator
         Move(deltaTime, weather);
     }
 
-    public void Destroy() => player.Destroy();
+    public void Destroy() => player?.Destroy();
 
     protected abstract void Move(float deltaTime, Weather weather);
 
     protected bool IsOn()
     {
+        if (build.Fixture != null) return build.Fixture.Flow > 0f;
         if (build.ActiveRecipe != null) return build.GetStatus(out _) == BuildStatus.Working;
         return build.IsGenerator ? build.PowerMade > 0f : build.PowerPassed > 0f;
     }

@@ -41,6 +41,8 @@ public class PipeArrows
         return a.Pipe.Level.CompareTo(b.Pipe.Level);
     };
 
+    public bool TryGetCell(Pipe pipe, out PipeCell cell) => cellsByPipe.TryGetValue(pipe, out cell);
+
     // False if nothing about the pipes changed. Groups that are still the same keep their arrows,
     // because working those out takes the longest.
     public bool Rebuild(World world)
@@ -89,9 +91,14 @@ public class PipeArrows
             for (int i = 0; i < 4; i++)
             {
                 PipeSides side = PipeSidesExtensions.Each[i];
-                if (pipe.IsInJunction && !pipe.Connections.Has(side))
+                if (pipe.IsInBuild && !pipe.Connections.Has(side))
                 {
-                    FindCrossing(world, cell, side);
+                    if (TryGetCell(world, pipe.Position, side.Opposite(), pipe.Kind, out PipeCell other))
+                    {
+                        cell.Crossing[i] = other;
+                        foreach (PipeSides own in PipeSidesExtensions.Each)
+                            if (pipe.Connections.Has(own)) other.Crossing[Array.IndexOf(PipeSidesExtensions.Each, own)] = cell;
+                    }
                     continue;
                 }
                 if (!TryGetCell(world, pipe.Position + side.Offset(), side, pipe.Kind, out PipeCell next)) continue;
@@ -102,14 +109,6 @@ public class PipeArrows
         if (Cells.Count == oldCount) return false;
         Cells.Sort(ByAge);
         return true;
-    }
-
-    // The pipe in the same cell of a junction that runs to this side
-    private void FindCrossing(World world, PipeCell cell, PipeSides side)
-    {
-        if (!TryGetCell(world, cell.Pipe.Position, side, cell.Pipe.Kind, out PipeCell other)) return;
-        cell.Crossing = other;
-        other.Crossing = cell;
     }
 
     // The one that is reached by going into this position in that direction
@@ -132,6 +131,13 @@ public class PipeArrows
             {
                 NodeDefinition node = build.Definition.Nodes[i];
                 if (node.Direction == NodeDirection.Through) continue;
+                if (build.Fixture != null)   // it stands at the end of its own pipes
+                {
+                    if (!cellsByPipe.TryGetValue(build.Fixture.GetEnd(i), out PipeCell end)) continue;
+                    if (node.Direction == NodeDirection.Output) end.HasOutput = true;
+                    else end.HasInput = true;
+                    continue;
+                }
 
                 Vector2Int position = build.GetPipeCell(i);
                 PipeSides side = position.Towards(build.GetNodeCell(i));
@@ -179,7 +185,7 @@ public class PipeArrows
         foreach (PipeCell cell in members)
         {
             foreach (PipeCell beside in cell.Beside) AddTaken(beside);
-            AddTaken(cell.Crossing);
+            foreach (PipeCell crossing in cell.Crossing) AddTaken(crossing);
         }
 
         int tint = Groups[group].Oldest.InstanceID % Tints;

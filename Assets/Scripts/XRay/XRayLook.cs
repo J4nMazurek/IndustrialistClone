@@ -33,6 +33,11 @@ public class XRayLook
         new(20, 180, 130, 255)
     };
 
+    [Header("The frame around a valve, a filter and other pipe fixtures")]
+    public Color32 FixtureColor = new(235, 245, 255, 255);
+    [Tooltip("Metres")]
+    [Min(0.01f)] public float FixtureSize = 1f;
+
     [Header("Sizes in metres")]
     [Tooltip("Above the ground, for pipes and ports.")]
     [Min(0f)] public float PipeHeight = 0.5f;

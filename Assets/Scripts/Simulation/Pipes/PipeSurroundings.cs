@@ -38,12 +38,13 @@ public static class PipeSurroundings
         return false;
     }
 
-    // The port of another machine right against this one, if things can go from one to the other
+    // The port of another machine right against this one, if things can go from one to the other.
+    // Not for junctions and fixtures, because those have pipes.
     public static bool TryGetTouchingPort(this World world, NodeDefinition node, Vector2Int nodeCell,
         Vector2Int pipeCell, out Build other, out int otherNode)
     {
         otherNode = -1;
-        if (!world.TryGetBuild(pipeCell, out other)) return false;
+        if (!world.TryGetBuild(pipeCell, out other) || other.InnerPipes != null) return false;
 
         for (int i = 0; i < other.Nodes.Length; i++)
         {
@@ -61,13 +62,14 @@ public static class PipeSurroundings
         return false;
     }
 
-    // Where a line that goes straight into a junction comes out again. False if there is none that it fits.
+    // Where a line that goes straight into a junction or fixture comes out again. False if there is none that it fits.
     public static bool TryCrossJunction(this World world, Vector2Int cell, PipeSides direction, ResourceKind kind,
         out Vector2Int exit)
     {
         exit = cell + direction.Offset();
         bool hasCrossed = false;
-        while (world.TryGetPipe(exit, direction, out Pipe pipe) && pipe.IsInJunction && pipe.Kind == kind)
+        while (world.TryGetPipe(exit, direction, out Pipe pipe) && pipe.IsInBuild && pipe.Kind == kind &&
+            world.TryGetPipe(exit, direction.Opposite(), out _))   // it also has to go on at the other side
         {
             exit += direction.Offset();
             hasCrossed = true;

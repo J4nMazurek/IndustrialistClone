@@ -40,6 +40,7 @@ public class InspectView
             InspectTexts.HasProblem(build) ? "inspect-state problem" : "inspect-state"));
         AddPower(build);
         if (build.Junction != null) AddJunction(build.Junction);
+        if (build.Fixture != null) AddFixture(build);
         if (build.ActiveRecipe != null) AddRecipe(build, build.ActiveRecipe);
     }
 
@@ -91,6 +92,15 @@ public class InspectView
             last = pipe.Network;
             AddContents(last);
         }
+    }
+
+    // How much goes through it, and what the line in front of it holds
+    private void AddFixture(Build build)
+    {
+        foreach (string flow in FixtureTexts.GetFlows(build))
+            root.Add(CreateBox("inspect-line", Text(flow, "inspect-item")));
+        PipeNetwork network = build.Fixture.Pipes[0].Network;
+        if (network != null) AddContents(network);
     }
 
     private void AddPipe(Pipe pipe)

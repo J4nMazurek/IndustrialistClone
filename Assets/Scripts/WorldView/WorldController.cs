@@ -51,20 +51,33 @@ public class WorldController : MonoBehaviour
 
         List<Pipe> replaced = RemovePipesUnder(definition, rotation, position);
         if (!World.TryPlace(definition, rotation, position, out build)) return false;
-        build.Junction?.TakeOver(replaced);
+        build.InnerPipes?.TakeOver(replaced);
 
         Build placed = build;   // lambdas can't capture an out parameter
         Show(placed);
         models.RefreshPipes();
-        Remember(HistoryThing.Build, 1, 0, () => RemoveWithoutUndo(placed), () => RestoreWithoutUndo(placed));
+        Remember(HistoryThing.Build, 1, 0, Undo, Redo);
         return true;
+
+        // What is in the line goes back to the pipes that were there, and into the building again
+        void Undo()
+        {
+            RemoveWithoutUndo(placed);
+            placed.InnerPipes?.GiveBack(replaced);
+        }
+
+        void Redo()
+        {
+            placed.InnerPipes?.TakeOver(replaced);
+            RestoreWithoutUndo(placed);
+        }
     }
 
-    // Only a junction can be placed on top of pipes
+    // Only junctions and fixtures can be placed on top of pipes
     private List<Pipe> RemovePipesUnder(BuildDefinition definition, int rotation, Vector2Int position)
     {
         List<Pipe> removed = new();
-        if (!definition.IsJunction) return removed;
+        if (!definition.HasInnerPipes) return removed;
 
         Vector2Int size = definition.GetSize(rotation);
         for (int x = 0; x < size.x; x++)
@@ -126,6 +139,15 @@ public class WorldController : MonoBehaviour
         if (!WireRules.CanSend(wire.To, wire.From)) return false;
         TurnWithoutUndo(wire);
         Remember(HistoryThing.Wire, 0, 0, () => TurnWithoutUndo(wire), () => TurnWithoutUndo(wire));
+        return true;
+    }
+
+    // Opens or closes a valve, or whatever the handle of a fixture does. Not something to undo, like working a machine.
+    public bool SwitchFixture(Build build)
+    {
+        if (build.Fixture == null || !build.Fixture.CanSwitch) return false;
+        World.SetFixture(build, (build.Fixture.Setting + 1) % build.Fixture.SettingCount);
+        placementEffects.Switched();
         return true;
     }
 

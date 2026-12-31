@@ -14,7 +14,7 @@ public class BuildMenuView
     private static readonly string[] CategoryNames = { "Power", "Factory", "Extractor", "Logistics", "Pipes" };
 
     // In the order of BuildSection
-    private static readonly string[] SectionNames = { "Tier 1", "Tier 2", "Storage", "Power lines", "Depots", "Junctions" };
+    private static readonly string[] SectionNames = { "Tier 1", "Tier 2", "Storage", "Power lines", "Depots", "Junctions", "Fixtures" };
 
     public event Action<BuildDefinition> BuildWanted;
     public event Action<BuildDefinition> RecipesWanted;
@@ -49,8 +49,12 @@ public class BuildMenuView
             tabs[i].clicked += () => ShowCategory(tabCategory);
         }
 
+        // The other versions of a fixture come with the first one
+        HashSet<BuildDefinition> versions = new();
         foreach (BuildDefinition definition in definitions)
-            if (definition != null) buildings.Add(definition);
+            if (definition != null) versions.UnionWith(definition.Fixture.Versions);
+        foreach (BuildDefinition definition in definitions)
+            if (definition != null && !versions.Contains(definition)) buildings.Add(definition);
         buildings.Sort(CompareOrder);
 
         Search = new HUDSearch(root.Q<TextField>("build-search"));
@@ -166,6 +170,7 @@ public class BuildMenuView
         detailSize.text = power == null ? size : size + ", " + power;
         detailHint.text = book.GetRecipes(building).Count switch
         {
+            0 when !string.IsNullOrEmpty(building.Description) => building.Description,
             0 => building.IsJunction ? "Lets two pipes cross without joining them" : "No recipe",
             1 => "Right click for its recipe",
             int count => $"Right click for its {count} recipes"
