@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: ItemPipe_Merger
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: mergeritem
+  <DisplayName>k__BackingField: Priority Merger
+  <Prefab>k__BackingField: {fileID: 8322344588163892939, guid: cb6dc7bd535f4f046ad0bf3add50cd16, type: 3}
+  <Size>k__BackingField: {x: 1, y: 1}
+  <Description>k__BackingField: What comes straight in goes first. The sides only fill up what is left
+  <Category>k__BackingField: 4
+  <Section>k__BackingField: 6
+  <MenuOrder>k__BackingField: 5
+  <Icon>k__BackingField: {fileID: 21300000, guid: 4aace463bf4c85e489bf03df063ca635, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 0
+    PipeCell: {x: -1, y: 0}
+  - Direction: 1
+    Kind: 0
+    Capacity: 0
+    PipeCell: {x: 1, y: 0}
+  - Direction: 0
+    Kind: 0
+    Capacity: 0
+    PipeCell: {x: 0, y: 1}
+  - Direction: 0
+    Kind: 0
+    Capacity: 0
+    PipeCell: {x: 0, y: -1}
+  Recipes: []
+  <Power>k__BackingField:
+    Role: 0
+    Kilowatts: 0
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points: []
+  <Task>k__BackingField: {fileID: 0}
+  <HasChoice>k__BackingField: 0
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 6
+    <Pipe>k__BackingField: {fileID: 11400000, guid: ebd49f6829ec9ed44b4b3077e8a5c7b5, type: 2}
+    <Versions>k__BackingField:
+    - {fileID: 11400000, guid: c0c364acac577c64093b4b3a7c5cfff6, type: 2}
+    - {fileID: 11400000, guid: ec35c913f57f4a24b88b07f9e2c3458e, type: 2}
+    - {fileID: 11400000, guid: 046556d53de174143a1497fe66ef7643, type: 2}
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+  <Effects>k__BackingField: []

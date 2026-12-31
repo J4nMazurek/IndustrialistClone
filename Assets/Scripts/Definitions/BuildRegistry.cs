@@ -30,6 +30,7 @@ public class BuildRegistry : ScriptableObject
                 throw new InvalidOperationException($"Duplicate build key: {definition.Key}");
             MachineNodes.CheckRecipes(definition);
             if (definition.IsJunction) Junction.Check(definition);
+            if (definition.IsFixture) Fixture.Check(definition);
         }
     }
 

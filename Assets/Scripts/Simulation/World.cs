@@ -19,7 +19,7 @@ public class World
     private readonly PipeNetworks networks;
     private readonly Electricity electricity;
     private int nextInstanceID = 1;   // 0 means empty
-    private int junctionCount;        // without any, pipes don't have to look for them
+    private int innerPipesCount;      // junctions and fixtures. Without any, pipes don't have to look for them
 
     public World()
     {
@@ -44,29 +44,29 @@ public class World
     public bool TryGetPipe(Vector2Int cell, out Pipe pipe) =>
         Pipes.TryGetValue(Cells[cell.x, cell.y], out pipe);
 
-    // The pipe that is reached by going into a cell in this direction. Also finds the ones inside a junction.
+    // The pipe that is reached by going into a cell in this direction. Also finds the ones inside a junction or fixture.
     public bool TryGetPipe(Vector2Int cell, PipeSides direction, out Pipe pipe)
     {
         if (TryGetPipe(cell, out pipe)) return true;
-        return TryGetBuild(cell, out Build build) && build.Junction != null &&
-            build.Junction.TryGetPipe(cell, direction, out pipe);
+        return TryGetBuild(cell, out Build build) && build.InnerPipes != null &&
+            build.InnerPipes.TryGetPipe(cell, direction.Opposite(), out pipe);
     }
 
     // ---- Buildings ----
 
-    // A junction also fits on top of pipes that go straight through it. WorldController takes those away first.
+    // A junction or fixture also fits on top of pipes. WorldController takes those away first.
     public bool CanPlace(BuildDefinition definition, int rotation, Vector2Int position)
     {
-        Junction junction = null;
+        InnerPipes innerPipes = null;
         Vector2Int size = definition.GetSize(rotation);
         for (int x = 0; x < size.x; x++)
             for (int y = 0; y < size.y; y++)
             {
                 Vector2Int cell = position + new Vector2Int(x, y);
                 if (IsFree(cell)) continue;
-                if (!definition.IsJunction || !TryGetPipe(cell, out Pipe pipe)) return false;
-                junction ??= new Junction(0, definition, position, rotation);
-                if (!junction.CanReplace(this, pipe)) return false;
+                if (!definition.HasInnerPipes || !TryGetPipe(cell, out Pipe pipe)) return false;
+                innerPipes ??= Build.NotInWorld(definition, position, rotation).InnerPipes;
+                if (!innerPipes.CanReplace(this, pipe)) return false;
             }
 
         return true;
@@ -105,7 +105,7 @@ public class World
     public bool RemoveBuild(int instanceID)
     {
         if (!Builds.Remove(instanceID, out Build build)) return false;
-        if (build.Junction != null) junctionCount--;
+        if (build.InnerPipes != null) innerPipesCount--;
 
         while (build.Wires.Count > 0) RemoveWire(build.Wires[0].InstanceID);
         SetCells(build, 0);
@@ -117,7 +117,7 @@ public class World
     {
         Builds.Add(build.InstanceID, build);
         build.Task?.Enter(this);
-        if (build.Junction != null) junctionCount++;
+        if (build.InnerPipes != null) innerPipesCount++;
         SetCells(build, build.InstanceID);
         electricity.MarkOutdated();
         PipesChanged();
@@ -128,6 +128,15 @@ public class World
         for (int x = 0; x < build.Size.x; x++)
             for (int y = 0; y < build.Size.y; y++)
                 Cells[build.Position.x + x, build.Position.y + y] = value;
+    }
+
+    // The knob or handle of a fixture. False if it has none, or if it's in that position already.
+    public bool SetFixture(Build build, int setting)
+    {
+        if (build.Fixture == null || build.Fixture.Setting == setting || setting >= build.Fixture.SettingCount) return false;
+        build.Fixture.Setting = setting;
+        PipesChanged();
+        return true;
     }
 
     // ---- Pipes ----
@@ -179,31 +188,38 @@ public class World
         return true;
     }
 
-    // All of them, also the ones inside junctions
+    // All of them, also the ones inside junctions and fixtures
     public IEnumerable<Pipe> GetAllPipes()
     {
         foreach (Pipe pipe in Pipes.Values) yield return pipe;
         foreach (Build build in Builds.Values)
         {
-            if (build.Junction == null) continue;
-            foreach (Pipe pipe in build.Junction.Pipes) yield return pipe;
+            if (build.InnerPipes == null) continue;
+            foreach (Pipe pipe in build.InnerPipes.Pipes) yield return pipe;
         }
     }
 
-    public bool Contains(Pipe pipe) =>
-        pipe.IsInJunction ? Builds.ContainsKey(pipe.InstanceID) : Pipes.ContainsKey(pipe.InstanceID);
+    // A valve gets other pipes when it opens or closes
+    public bool Contains(Pipe pipe)
+    {
+        if (!pipe.IsInBuild) return Pipes.ContainsKey(pipe.InstanceID);
+        if (!Builds.TryGetValue(pipe.InstanceID, out Build build)) return false;
+        foreach (Pipe own in build.InnerPipes.Pipes)
+            if (own == pipe) return true;
+        return false;
+    }
 
-    // The pipe that shares its contents with this one on that side, if there is one. Goes in and out of junctions.
+    // The pipe that shares its contents with this one on that side, if there is one. Goes in and out of junctions and fixtures.
     public bool TryGetNext(Pipe pipe, PipeSides side, out Pipe next)
     {
         next = null;
         bool isJoined = pipe.Connections.Has(side);
-        if (!isJoined && (junctionCount == 0 || pipe.IsInJunction)) return false;
+        if (!isJoined && (innerPipesCount == 0 || pipe.IsInBuild)) return false;
         if (!TryGetPipe(pipe.Position + side.Offset(), side, out next) || next.Kind != pipe.Kind) return false;
-        return isJoined || next.IsInJunction;   // whatever ends at a junction is joined to it
+        return isJoined || next.IsInBuild;   // a pipe in front of a junction or fixture is joined to it
     }
 
-    // Only between normal pipes, because the ones in a junction never change
+    // Only between normal pipes, because the ones in a building don't remember what they are joined to
     public bool TryGetJoined(Pipe pipe, PipeSides side, out Pipe next)
     {
         next = null;

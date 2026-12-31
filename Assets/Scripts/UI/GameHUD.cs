@@ -42,6 +42,9 @@ public class GameHUD : MonoBehaviour
     public int PipeTier { get; private set; } = 1;
     public ResourceKind PipeKind { get; private set; } = ResourceKind.Item;
 
+    // The keys and buttons for the kind of pipe also count for a valve and other pipe fixtures
+    public bool UsesPipeChoice => CurrentMode == ConstructionMode.Piping || (SelectedBuild != null && SelectedBuild.IsFixture);
+
     private PanelRenderer panel;
     private int boundVersion = -1;   // of the UXML, it is loaded again after an edit
     private VisualElement hud;       // null until the UXML is loaded, and everything below with it
@@ -240,7 +243,7 @@ public class GameHUD : MonoBehaviour
         Vector2 position = Mouse.current.position.ReadValue();
         position.y = Screen.height - position.y;   // panels count from the top
         position = RuntimePanelUtils.ScreenToPanel(hud.panel, position);
-        return signs.IsUnder(position, CurrentMode) || book.Pins.IsUnder(position);
+        return signs.IsUnder(position, UsesPipeChoice) || book.Pins.IsUnder(position);
     }
 
     private void UseShortcuts()
@@ -266,7 +269,7 @@ public class GameHUD : MonoBehaviour
             SetMode(constructionTools.HasCopy ? ConstructionMode.Paste : ConstructionMode.Copy);
 
         if (shortcuts.WasXRayPressed) ToggleXRay();
-        if (CurrentMode != ConstructionMode.Piping) return;
+        if (!UsesPipeChoice) return;
         if (shortcuts.WasPipeTierPressed) SetPipe(PipeKind, PipeTier == 1 ? 2 : 1);
         if (shortcuts.WasPipeKindPressed)
             SetPipe(PipeKind == ResourceKind.Item ? ResourceKind.Fluid : ResourceKind.Item, PipeTier);
@@ -386,7 +389,7 @@ public class GameHUD : MonoBehaviour
         choosingFor = null;
         ApplyPanels();
 
-        if (mode == ConstructionMode.Piping) constructionTools.SetPipe(PipeKind, PipeTier);
+        if (UsesPipeChoice) constructionTools.SetPipe(PipeKind, PipeTier);
         constructionTools.StartMode(mode, building);
     }
 

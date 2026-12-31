@@ -23,13 +23,13 @@ public class XRayMarkers
     // isGuide = the building isn't placed yet
     public void AddPorts(World world, BuildDefinition definition, int rotation, Vector2Int position, bool isGuide)
     {
+        if (definition.HasInnerPipes && !isGuide) return;   // a placed junction or fixture shows its pipes
+
         foreach (NodeDefinition node in definition.Nodes)
         {
             Vector2Int nodeCell = GridMath.ToWorldCell(node.GetCell(definition.Size), definition.Size, rotation, position);
             Vector2Int pipeCell = GridMath.ToWorldCell(node.PipeCell, definition.Size, rotation, position);
             bool isThrough = node.Direction == NodeDirection.Through;
-            if (isThrough && !isGuide) continue;   // a placed junction shows its pipes
-
             bool isInput = node.Direction == NodeDirection.Input;
             bool isTouching = world.TryGetTouchingPort(node, nodeCell, pipeCell, out _, out _);
             if (isTouching && isInput && !isGuide) continue;   // the output it touches is drawn in the same spot
@@ -60,6 +60,14 @@ public class XRayMarkers
             });
         }
     }
+
+    // A frame around a pipe fixture. It is red if the player shut it.
+    public void AddFixture(Build build) => mesh.Add(new XRayShape
+    {
+        Kind = XRayKind.Tile, Position = GetPipeCenter(build.Position), Forward = Vector2.up, Size = look.FixtureSize,
+        Color = build.Fixture.IsClosed ? look.RefusedColor : look.FixtureColor,
+        Layer = XRayLayer.Pipes, Number = build.Fixture.IsClosed ? 1f : 0f
+    });
 
     // One node of a building, in its own color and shape. marker is what else it looks like.
     // light is only for a node that a tool points out.

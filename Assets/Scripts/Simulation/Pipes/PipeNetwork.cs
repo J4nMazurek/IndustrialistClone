@@ -26,7 +26,8 @@ public class PipeNetwork
 
     private readonly List<Port> sources = new();   // machine outputs
     private readonly List<Port> targets = new();   // machine inputs
-    private int turn;   // who goes first, so every machine gets a share when there isn't enough
+    private int pipesLeft;   // how many pipes still have their share of the contents in here, see TakeOver
+    private int turn;        // who goes first, so every machine gets a share when there isn't enough
 
     public PipeNetwork(ResourceKind kind) => Kind = kind;
 
@@ -43,6 +44,7 @@ public class PipeNetwork
     public void Add(Pipe pipe)
     {
         Pipes.Add(pipe);
+        pipesLeft++;
         Capacity += pipe.Definition.Capacity;
         Speed = Mathf.Min(Speed, pipe.Definition.Speed);
     }
@@ -54,14 +56,30 @@ public class PipeNetwork
         ports.Add(new Port { Build = build, Node = node });
     }
 
-    // Takes over the share of an older network that this many of its pipes held
+    // Moves the share of an older network that this many of its pipes held to this one. What is left stays with the other
+    // pipes, so nothing gets lost or doubled. It can be more than fits, and then nothing new comes in for a while.
     public void TakeOver(PipeNetwork old, int pipeCount)
     {
+        if (old.pipesLeft <= 0) return;
+        pipeCount = Mathf.Min(pipeCount, old.pipesLeft);
         foreach (NodeState content in old.Contents)
         {
-            int share = (int)((long)content.Amount * pipeCount / old.Pipes.Count);
-            Put(content.Resource, Mathf.Min(share, Capacity - Amount), content.Temperature);
+            if (content.Amount <= 0) continue;
+            int share = (int)((long)content.Amount * pipeCount / old.pipesLeft);
+            Put(content.Resource, share, content.Temperature);
+            content.Remove(share);
         }
+        old.pipesLeft -= pipeCount;
+    }
+
+    // How much more of something fits in. Fluids don't mix.
+    public int GetRoom(ResourceDefinition resource) => CanTake(resource) ? Mathf.Max(0, Capacity - Amount) : 0;
+
+    // For the outputs of a fixture. Machines wait until Collect fetches it.
+    public void Receive(ResourceDefinition resource, int amount, float temperature)
+    {
+        Put(resource, amount, temperature);
+        PutIn += amount;
     }
 
     public void Tick(float deltaTime)
@@ -89,9 +107,12 @@ public class PipeNetwork
         {
             Port port = targets[(i + turn) % targets.Count];
             int allowed = GetAllowance(port, deltaTime);
-            foreach (NodeState content in Contents)
+
+            // Every time another resource goes first, or a fixture would only ever let the first one through
+            for (int j = 0; j < Contents.Count && allowed > 0; j++)
             {
-                if (allowed <= 0) break;
+                NodeState content = Contents[(j + turn / targets.Count) % Contents.Count];
+                if (content.Amount <= 0) continue;
                 int given = port.Build.Insert(port.Node, content.Resource,
                     Mathf.Min(allowed, content.Amount), content.Temperature);
                 content.Remove(given);

@@ -4,7 +4,7 @@ using UnityEngine;
 // Where a building is listed in the build menu. The numbers are saved in the definitions,
 // so add new ones at the end.
 public enum BuildCategory { Power, Factory, Extractor, Logistics, Pipes }
-public enum BuildSection { Tier1, Tier2, Storage, PowerLines, Depots, Junctions }
+public enum BuildSection { Tier1, Tier2, Storage, PowerLines, Depots, Junctions, Fixtures }
 
 // Everything that is the same for every building of one kind.
 // What a single placed building is doing is in Build.
@@ -23,6 +23,9 @@ public class BuildDefinition : ScriptableObject
     [field: SerializeField] public Vector2Int Size { get; private set; } = Vector2Int.one;
 
     [field: Header("Build menu")]
+    [field: Tooltip("One line about what it does, for buildings where the recipes don't tell.")]
+    [field: SerializeField, TextArea(1, 3)] public string Description { get; private set; }
+
     [field: SerializeField] public BuildCategory Category { get; private set; } = BuildCategory.Factory;
 
     [field: SerializeField] public BuildSection Section { get; private set; }
@@ -59,6 +62,9 @@ public class BuildDefinition : ScriptableObject
     [field: Tooltip("The pipe that crosses it from front to back.")]
     [field: SerializeField] public PipeDefinition UpperPipe { get; private set; }
 
+    [field: Header("Pipe fixture, None for everything else")]
+    [field: SerializeField] public FixtureDefinition Fixture { get; private set; } = new();
+
     [field: Header("Look")]
     [field: Tooltip("Tools > Fill Build Menu fills them in from the model.")]
     [field: SerializeField] public BuildClips Clips { get; private set; } = new();
@@ -67,6 +73,8 @@ public class BuildDefinition : ScriptableObject
     [field: SerializeField] public BuildEffect[] Effects { get; private set; } = Array.Empty<BuildEffect>();
 
     public bool IsJunction => LowerPipe != null && UpperPipe != null;
+    public bool IsFixture => Fixture.Kind != FixtureKind.None;
+    public bool HasInnerPipes => IsJunction || IsFixture;   // so it can be placed on top of a pipe
 
     // Whether something of this kind can go in or out. For the things to choose from.
     public bool Handles(ResourceKind kind) => Array.Exists(Nodes, node => node.Kind == kind);

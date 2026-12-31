@@ -26,6 +26,8 @@ public class MachineAnimations : MonoBehaviour
 
     private BuildAnimator Create(Build build, GameObject model)
     {
+        if (build.Fixture != null) return new FixtureAnimator(build, model, settings);
+
         BuildClips clips = build.Definition.Clips;
         if (clips.CanRun) return new RunningAnimator(build, new ClipPlayer(model), settings);
         if (clips.Day != null) return new SolarAnimator(build, new ClipPlayer(model), settings);
