@@ -27,6 +27,9 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | The FPS limits in the pause menu, and which settings a new player starts with | **UI** (*Settings*) |
 | Colours of the sky, shade and fog, and what clouds do to them | **Sky and weather > Daylight** (the noon sky is `SkyMat`) |
 | The sun and the moon | **Sky and weather > Directional Light** |
+| How long a flow meter averages, and the temperatures of a heat gate | **World > Game rules > Pipes** |
+| How far valve handles, needles and flaps turn | **World > Machine animations** |
+| From how far you can turn a valve in operate mode | **Construction tools** (*Fixture Switch*) |
 | Rain, puddles and lightning | **Sky and weather > Rain** and **Lightning** |
 | Bloom and colour grading | **Sky and weather > Global Volume** |
 | Walking, jumping, sliding, looking and the top-down camera | **Player** |
@@ -40,7 +43,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | A recipe, a resource or a pipe | `Recipes`, `Resources` and `Pipes`, next to `Buildings` |
 | Which key does what | `Assets/InputSystem/InputSystem_Actions.inputactions`. Ctrl+C, X, T, F and so on are in `HUDShortcuts.cs`. The keys written on the buttons are plain text in `GameHUD.uxml`, and hints that name a key are in the scripts of the tools, so change those too. |
 | How the HUD looks | `Assets/UI/Styles/GameHUD.uss`. What is on it is in `Assets/UI/Documents/GameHUD.uxml`. |
-| The texts of the HUD | `HUDTexts.cs`, `InspectTexts.cs` and `StatusSign.cs`. What a tool says is in the folder of that tool. |
+| The texts of the HUD | `HUDTexts.cs`, `InspectTexts.cs`, `FixtureTexts.cs` and `StatusSign.cs`. What a tool says is in the folder of that tool. |
 
 ## Adding things
 
@@ -52,6 +55,8 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 4. Run **Tools > Fill Build Menu**. It adds the building to the menu and links its icon, wire points and animations.
 
 **A junction:** a building with a *Lower Pipe* and an *Upper Pipe*. It has to be square with a cell in the middle, and its four ports are *Through*. The rest works by itself.
+
+**A pipe fixture**, like a valve or an overflow: a building of one cell with a *Fixture*: its kind and the pipe it is part of. The ports go in this order: the way in at the left, straight on at the right, then the sides. Write in *Description* what it does. There is one asset for every pipe it fits. Put the others in *Versions* of the first one, and only that one shows in the menu: the game takes the version for the pipe under the cursor. Parts of the model named `Handle`, `Needle`, `Flap` or `Spinner` move by themselves. For a new kind, add it to `FixtureKind` and `Fixture.Create`, and write what it does in `Simulation/Pipes/Fixtures`.
 
 **A recipe:** choose **Create > Definitions > Recipe** in `Recipes`, and add it to *Recipes* on the building. Inputs and outputs go to the ports of the building in the same order.
 
@@ -76,6 +81,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | wire point | A place for the end of a wire |
 | cell | One square metre of the grid |
 | junction | A building where two lines of pipe cross without joining |
+| fixture | A piece of pipe that does something with what comes by, like a valve, a filter or a splitter. The line stops in it and goes on behind it, except in an open valve. |
 | network | Pipes that are joined, also through junctions. Wires have no network, power just follows their arrows. |
 
 ## The scripts
