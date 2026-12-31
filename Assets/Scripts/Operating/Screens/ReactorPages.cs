@@ -32,7 +32,7 @@ public class ReactorAlarmPage : ScreenPage
             Canvas.Text(x + 4, y + height / 2 - 3, tile.Number, isLit ? Look.Background : Look.Text);
             int left = x + 4 + Canvas.Measure("A00") + 2, middle = (left + right) / 2;
             string[] words = tile.Name.Split(' ');
-            if (Canvas.Measure(tile.Name) < right - left - 3) Canvas.Text(middle, y + height / 2 - 3, tile.Name, textColor, 1, TextSide.Middle);
+            if (Canvas.Measure(tile.Name) < right - left - 6) Canvas.Text(middle, y + height / 2 - 3, tile.Name, textColor, 1, TextSide.Middle);
             else
             {
                 Canvas.Text(middle, y + height / 2 - 8, words[0], textColor, 1, TextSide.Middle);

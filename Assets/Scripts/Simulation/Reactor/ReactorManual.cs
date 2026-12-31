@@ -35,6 +35,7 @@ public static class ReactorManual
 
         Add("Coolant", Number(water.CoolantPerSecond));
         Add("NormalWater", Number(water.Normal));
+        Add("NormalFlow", Percent(water.NormalFlow));
         Add("NormalPressure", Number(water.NormalPressure));
         Add("NormalLevel", Metres(1f));
         Add("WarmStart", Number(water.WarmStart));

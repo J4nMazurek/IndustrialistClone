@@ -13,7 +13,7 @@ Hot fuel and hot water hold the power back by themselves. So the reactor settles
 # The left desk | Panel
 ![DeskLeft]
 | No. | What | Normal |
-| 1-4 | Speed of the pumps | 80 to {SafeSpeed} |
+| 1-4 | Speed of the pumps | {NormalFlow} |
 | 5-8 | Pumps on and off | All on |
 | 9-12 | Flow of each pump | As the slider |
 | 13 | Feed water, away from you is open | Closed |
@@ -70,7 +70,7 @@ At the pool in the hall: repair (39), pressure (40), level (41) and a second scr
 > Check the battery yourself. Don't believe the day shift.
 
 # Warming up
-1. Switch on all four pumps (5-8) and put their sliders (1-4) at 80%.
+1. Switch on all four pumps (5-8) and put their sliders (1-4) at {NormalFlow}.
 2. Switch on the heaters (31).
 3. Wait for **{WarmTemperature}°C** and **{WarmPressure} MPa**. The pumps warm the water too, so don't start without them. It takes about half a minute.
 4. Lit up red after a scram? Press reset (29). It only works with the rods all the way in.
@@ -88,14 +88,16 @@ Below {HoldsRodsBelow} s the rods hold still by themselves until it calms down. 
 # Running by hand | Run
 Keep these where they belong:
 | What | Between | If not |
-| Power | up to 100% | Rods in (25) |
+| Power | up to 100%, see below | Rods in (25) |
 | Pressure | {LowPressure} and {HighPressure} MPa | Spray (32), or heaters (31) |
 | Water | below {HotWater}°C | More pump speed, or rods in |
 | Level | {LowLevel} and {HighLevel} | Feed water (13), then close it |
 | Pumps | {SafeSpeed} or less | Slider down |
 The level drops slowly while it runs. Open the feed water a little now and then.
-**More power, more pump speed.** The flow in % shouldn't be far below the power in %.
-**Why by hand?** Automatic never goes above {AutoPower}. You can hold 100%.
+**More power, more pump speed.** All four pumps at {NormalFlow} are right for 100% power.
+## More than 100%
+Automatic stops at {AutoPower}. You don't have to. Up to about 120% works, and gives that much more hot coolant. But there is less room for mistakes: from {HighPower} on {#POWER HIGH} is lit, and at {MostPower} the reactor scrams. Go up two steps at a time, and watch the fuel (below {HotFuel}°C) and the water.
+> 119% for a whole shift. Ask anybody. The coffee machine has a plate about it.
 
 # Fuel, xenon and boron
 **Fuel.** A full core lasts {RodLasts} minutes at 100%, twice as long at 50%. Used up rods have to leave through the outlet, or there is no room for new ones. Old fuel is weaker: take the rods further out.
@@ -112,6 +114,6 @@ The level drops slowly while it runs. Open the feed water a little now and then.
 
 # Automatic | Auto
 On automatic the reactor starts, holds the power on knob (27), and stops when it has to. It needs nobody.
-It holds {AutoLeast} to {AutoPower}, and it waits by itself for electricity, fuel and coolant. After a scram it starts again, and a damaged core it cools and repairs.
+It holds {AutoLeast} to {AutoPower}, that is up to {Coolant} hot coolant per second, and it waits by itself for electricity, fuel and coolant. After a scram it starts again, and a damaged core it cools and repairs.
 It always switches the automatic scram on.
 > It's slower than me and it has never once laughed at my jokes.

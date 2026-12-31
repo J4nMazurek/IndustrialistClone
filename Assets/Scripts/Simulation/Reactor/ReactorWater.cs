@@ -47,7 +47,7 @@ public class ReactorWater
     public float GetWantedHeat(float flow)
     {
         float warmth = Mathf.Max(0f, Temperature - settings.GivesHeatFrom) / (settings.Normal - settings.GivesHeatFrom);
-        return Mathf.Min(warmth * flow, settings.MostHeatOut);
+        return Mathf.Min(warmth * flow / settings.NormalFlow, settings.MostHeatOut);
     }
 
     // heatIn comes from the core, and heatOut went into the coolant

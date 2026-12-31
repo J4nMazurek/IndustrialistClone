@@ -104,8 +104,10 @@ public class ReactorWaterSettings
     [Min(1f)] public float CoolantPerSecond = 200f;
     [Tooltip("°C from which the reactor gives off its heat.")]
     public float GivesHeatFrom = 290f;
-    [Tooltip("°C at 100 %.")]
+    [Tooltip("°C at 100 %, with the flow below.")]
     public float Normal = 325f;
+    [Tooltip("The flow it needs for 100 %, 0.9 = all pumps at 90 %. With more flow it stays colder, so there is room for more power.")]
+    [Range(0.1f, 1f)] public float NormalFlow = 0.9f;
     [Tooltip("°C the coolant that comes out is colder than the reactor.")]
     [Min(0f)] public float OutletColder = 5f;
     [Tooltip("The most heat it can give off, 1.3 = 130 %.")]
@@ -113,7 +115,7 @@ public class ReactorWaterSettings
     [Tooltip("°C per second the reactor warms up at 100 % when nothing takes the heat away.")]
     [Min(0.1f)] public float WarmsUp = 2.5f;
     [Tooltip("The part of its heat that it always loses to the air.")]
-    [Range(0f, 0.2f)] public float LosesToAir = 0.02f;
+    [Range(0f, 0.2f)] public float LosesToAir = 0.004f;
 
     [Header("Pressure in MPa")]
     [Min(1f)] public float NormalPressure = 15.5f;
@@ -191,7 +193,7 @@ public class ReactorSafetySettings
     [Header("The reactor stops by itself")]
     [Tooltip("Seconds. The power grows this fast.")]
     [Min(0f)] public float ShortestPeriod = 7f;
-    [Min(0f)] public float MostPower = 1.18f;
+    [Min(0f)] public float MostPower = 1.25f;
     [Tooltip("°C")]
     public float HottestFuel = 1150f;
     [Tooltip("°C")]
@@ -208,7 +210,7 @@ public class ReactorSafetySettings
     [Tooltip("Seconds. While the power grows faster than this, the rods don't go further out. Off together with the automatic stops.")]
     [Min(0f)] public float HoldsRodsBelow = 25f;
     [Min(0f)] public float ShortPeriod = 13f;
-    [Min(0f)] public float HighPower = 1.08f;
+    [Min(0f)] public float HighPower = 1.1f;
     public float HotFuel = 1030f;
     public float HotWater = 336f;
     public float HighPressure = 16.6f;
@@ -241,13 +243,15 @@ public class ReactorSafetySettings
 [Serializable]
 public class ReactorAutopilotSettings
 {
-    [Tooltip("The most power it holds. A player at the controls can do more.")]
-    [Range(0.05f, 1f)] public float MostPower = 0.6f;
+    [Tooltip("The most power it holds. It has to be 1, because a machine always gives its full output by itself. A player at the controls can do more.")]
+    [Range(0.05f, 1f)] public float MostPower = 1f;
     [Range(0.02f, 1f)] public float LeastPower = 0.1f;
     [Tooltip("What a new reactor holds, from its least (0) to its most power (1).")]
-    [Range(0f, 1f)] public float StartsAt = 0.8f;
-    [Tooltip("Speed of the pumps.")]
-    [Range(0f, 1f)] public float PumpSpeed = 0.85f;
+    [Range(0f, 1f)] public float StartsAt = 1f;
+    [Tooltip("Speed of the pumps. When one of them has to rest the others go to 100 % for a while.")]
+    [Range(0f, 1f)] public float PumpSpeed = 0.9f;
+    [Tooltip("How fast it raises the power, 0.004 = 0.4 % per second.")]
+    [Min(0.0001f)] public float RaisesPower = 0.006f;
     [Tooltip("Seconds. It never lets the power grow faster than this.")]
     [Min(5f)] public float ShortestPeriod = 35f;
     [Tooltip("How hard it corrects with the rods. Too high makes it swing.")]
@@ -255,7 +259,7 @@ public class ReactorAutopilotSettings
     [Tooltip("Percent of their length per second that it moves the rods at most.")]
     [Min(0.01f)] public float RodSpeed = 0.5f;
     [Tooltip("°C between which it lowers the power, because nothing takes the heat away.")]
-    public Vector2 LowersBetween = new(320f, 334f);
+    public Vector2 LowersBetween = new(333f, 342f);
     [Tooltip("Seconds it waits after a stop before it starts again.")]
     [Min(0f)] public float WaitsAfterStop = 30f;
     [Tooltip("Seconds it waits for fresh fuel when what it has is too weak, before it tries again.")]

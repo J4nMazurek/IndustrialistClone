@@ -30,6 +30,7 @@ public class ReactorTask : BuildTask
     public float NeedsKilowatts => Build.Definition.Power.Kilowatts;
     public int RodsWaiting => Build.GetInput(FuelRod).Amount;
     public int SpentWaiting => Build.GetOutput(SpentFuel).Amount;
+    private bool IsRunningOut => RodsWaiting == 0 && Reactor.Fuel.Filled < Reactor.Settings.Safety.LowFuel;
     public bool IsOutputFull => Build.GetOutput(HotCoolant).Amount >= Build.GetOutputCapacity(HotCoolant);
 
     public override void Tick(float deltaTime)
@@ -107,7 +108,7 @@ public class ReactorTask : BuildTask
         if (Build.NeedsPower && !Build.HasPower) return BuildStatus.NoPower;
         if (Reactor.Water.HeatOut > 0.01f) return BuildStatus.Working;
         if (IsOutputFull) return BuildStatus.OutputFull;
-        bool needsFuel = !Reactor.Fuel.CanStart || (Reactor.Autopilot.IsOn && Reactor.Autopilot.WaitsForFuel);
+        bool needsFuel = !Reactor.Fuel.CanStart || (Reactor.Autopilot.IsOn && Reactor.Autopilot.LacksFuel);
         if (needsFuel && RodsWaiting == 0)
         {
             slot = FuelRod;
@@ -136,7 +137,8 @@ public class ReactorTask : BuildTask
                 return $"Scram (emergency stop): {Reactor.StopReason}. Reset it in the control room";
             if (GetStatus(out _) != BuildStatus.Working) return null;
             if (Reactor.Water.HeatOut > 0.01f)
-                return $"{Reactor.Core.Heat:0%} power, {(Reactor.Autopilot.IsOn ? "on automatic" : "controlled by hand")}";
+                return $"{Reactor.Core.Heat:0%} power, {(Reactor.Autopilot.IsOn ? "on automatic" : "controlled by hand")}" +
+                    (IsRunningOut ? ". It runs out of fuel rods" : "");
             return Reactor.Autopilot.IsOn ? "Starting up by itself" : "Waits for somebody in the control room";
         }
     }

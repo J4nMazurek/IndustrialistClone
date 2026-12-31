@@ -80,7 +80,7 @@ public class Reactor
         MissingHeat = Mathf.Lerp(MissingHeat, missing, deltaTime * 0.5f);
 
         Fuel.Tick(deltaTime, Core.Power);
-        float cooling = Mathf.Lerp(0.12f, 1f, Mathf.Pow(Flow, 0.8f)) * Mathf.Lerp(0.05f, 1f, Water.CoreCover)
+        float cooling = Mathf.Lerp(0.12f, 1f, Mathf.Pow(Flow / settings.Water.NormalFlow, 0.8f)) * Mathf.Lerp(0.05f, 1f, Water.CoreCover)
             * Mathf.Lerp(1f, 0.4f, Water.Boiling);
         Core.Tick(deltaTime, Rods.Reactivity + Fuel.Reactivity + Water.BoronReactivity,
             Water.Temperature, settings.Water.Normal, Water.Boiling, cooling, Rods.HotSpot);
