@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 using static HUDParts;
@@ -9,13 +10,15 @@ public class InspectView
 {
     private readonly VisualElement root;
     private readonly string interactKey;
+    private readonly Func<NodeColor, Color32> getPowerColor;
     private object shown;        // a Build or a Pipe, null = the sign is hidden
     private float nextRefresh;   // in Time.unscaledTime
 
-    public InspectView(VisualElement root, string interactKey)
+    public InspectView(VisualElement root, string interactKey, Func<NodeColor, Color32> getPowerColor)
     {
         this.root = root;
         this.interactKey = interactKey;
+        this.getPowerColor = getPowerColor;
     }
 
     // Pass null for both the build and the pipe to hide it.
@@ -55,23 +58,24 @@ public class InspectView
                 AddPowerLine($"Makes {Power(build.PowerMade)}", InspectTexts.GetGeneratorUse(build));
                 break;
             case PowerRole.Battery:
+                PowerNode node = build.PowerNodes[0];
                 AddPowerLine($"{Energy(build.Stored)} / {Energy(power.Stores)}", InspectTexts.GetBatteryUse(build));
+                AddPowerLine($"{Power(node.Arrives)} in, {Power(node.Leaves)} out", $"{Power(power.Kilowatts)} at most");
                 break;
             case PowerRole.Pole:
-                AddPowerLine($"Moves {Power(build.PowerPassed)} of {Power(power.Kilowatts)}", $"Reaches {power.Reach:0} m");
+                foreach (PowerNode part in build.PowerNodes)
+                    AddPowerLine(InspectTexts.GetNodeFlow(part), InspectTexts.GetNodeState(part), part.Color);
                 break;
         }
-
-        // A battery also lets power through to what comes after it
-        if (power.Role == PowerRole.Battery && InspectTexts.PassesPowerOn(build))
-            AddPowerLine($"Passes on {Power(build.PowerPassed)}",
-                build.IsFull ? "At its maximum, use a pole" : $"{Power(power.PassesOn)} at most");
     }
 
-    private void AddPowerLine(string title, string detail) =>
-        root.Add(CreateBox("inspect-line",
-            CreateBox("inspect-icon power"),
+    private void AddPowerLine(string title, string detail, NodeColor color = NodeColor.None)
+    {
+        VisualElement icon = CreateBox("inspect-icon power");
+        if (color != NodeColor.None) icon.style.unityBackgroundImageTintColor = (Color)getPowerColor(color);
+        root.Add(CreateBox("inspect-line", icon,
             CreateBox("inspect-texts", Text(title, "inspect-item"), Text(detail, "inspect-amount"))));
+    }
 
     private void AddRecipe(Build build, RecipeDefinition recipe)
     {

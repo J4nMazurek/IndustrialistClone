@@ -9,8 +9,7 @@ public class WorldModels : MonoBehaviour
 
     [Header("Wires, radius in metres")]
     [SerializeField] private Material wireMaterial;
-    [SerializeField, Min(0.005f)] private float lowVoltageRadius = 0.06f;
-    [SerializeField, Min(0.005f)] private float mediumVoltageRadius = 0.07f;
+    [SerializeField, Min(0.005f)] private float normalRadius = 0.06f;
     [SerializeField, Min(0.005f)] private float highVoltageRadius = 0.09f;
 
     private readonly Dictionary<int, GameObject> models = new();    // by instance ID
@@ -33,12 +32,7 @@ public class WorldModels : MonoBehaviour
         return models.ContainsKey(instanceID);
     }
 
-    public float GetWireRadius(Voltage voltage) => voltage switch
-    {
-        Voltage.Low => lowVoltageRadius,
-        Voltage.Medium => mediumVoltageRadius,
-        _ => highVoltageRadius
-    };
+    public float GetWireRadius(Voltage voltage) => voltage == Voltage.High ? highVoltageRadius : normalRadius;
 
     // Where a building's model stands. Placed models and the preview both use it.
     public static Pose GetBuildPose(BuildDefinition definition, int rotation, Vector2Int position)
@@ -88,9 +82,9 @@ public class WorldModels : MonoBehaviour
     public void Add(Wire wire)
     {
         Mesh mesh = new();
-        WireMesh.Fill(mesh, wire.Strands, GetWireRadius(wire.Voltage));
+        WireMesh.Fill(mesh, new[] { wire.Line }, GetWireRadius(wire.Voltage));
 
-        GameObject model = new($"{wire.Voltage} voltage wire");
+        GameObject model = new("Wire");
         model.transform.SetParent(transform, false);
         model.AddComponent<MeshFilter>().sharedMesh = mesh;
         model.AddComponent<MeshRenderer>().sharedMaterial = wireMaterial;

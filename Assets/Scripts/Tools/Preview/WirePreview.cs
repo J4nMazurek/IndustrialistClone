@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The wire that would be placed. On an object of its own below PlacementPreview.
+// The wires that would be placed. On an object of its own below PlacementPreview.
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class WirePreview : MonoBehaviour
 {
@@ -25,16 +25,16 @@ public class WirePreview : MonoBehaviour
 
     private void OnDestroy() => Destroy(mesh);
 
-    // Without any strands it is hidden
-    public void Show(IReadOnlyList<(Vector3 from, Vector3 to)> strands, Voltage voltage, bool canPlace)
+    // Without any wires it is hidden
+    public void Show(IReadOnlyList<(Vector3 from, Vector3 to)> wires, Voltage voltage, bool canPlace)
     {
-        if (strands.Count == 0)
+        if (wires.Count == 0)
         {
             Hide();
             return;
         }
-        WireMesh.Fill(mesh, strands, worldModels.GetWireRadius(voltage));
-        end = strands[strands.Count - 1].to;
+        WireMesh.Fill(mesh, wires, worldModels.GetWireRadius(voltage));
+        end = wires[wires.Count - 1].to;
         meshRenderer.sharedMaterial = canPlace ? materials.Valid : materials.Invalid;
         meshRenderer.enabled = true;
     }

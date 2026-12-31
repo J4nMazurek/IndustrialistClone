@@ -98,7 +98,6 @@ public class World
         if (!IsFree(build.Position, build.Size)) return false;
 
         Add(build);
-        electricity.MarkOutdated();   // it may still think that it gets power
         return true;
     }
 
@@ -118,6 +117,7 @@ public class World
         Builds.Add(build.InstanceID, build);
         if (build.Junction != null) junctionCount++;
         SetCells(build, build.InstanceID);
+        electricity.MarkOutdated();
         PipesChanged();
     }
 
@@ -224,13 +224,13 @@ public class World
     // ---- Wires ----
 
     // Power goes from the first one to the second
-    public bool TryConnect(Build from, Build to, out Wire wire)
+    public bool TryConnect(WireEnd from, WireEnd to, out Wire wire)
     {
         wire = null;
-        if (!WireRules.CanSend(from, to)) return false;
-        if (WireRules.Check(from, to, out Voltage atFrom, out Voltage atTo) != WireProblem.None) return false;
+        if (!WireRules.CanSend(from.Build, to.Build)) return false;
+        if (WireRules.Check(from, to) != WireProblem.None) return false;
 
-        wire = new Wire(nextInstanceID++, from, to, atFrom, atTo);
+        wire = new Wire(nextInstanceID++, from, to);
         Add(wire);
         return true;
     }
@@ -261,6 +261,8 @@ public class World
 
         wire.From.Wires.Remove(wire);
         wire.To.Wires.Remove(wire);
+        wire.FromNode.Wires.Remove(wire);
+        wire.ToNode.Wires.Remove(wire);
         WiresChanged();
         return true;
     }
@@ -270,6 +272,8 @@ public class World
         Wires.Add(wire.InstanceID, wire);
         wire.From.Wires.Add(wire);
         wire.To.Wires.Add(wire);
+        wire.FromNode.Wires.Add(wire);
+        wire.ToNode.Wires.Add(wire);
         WiresChanged();
     }
 

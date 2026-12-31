@@ -6,7 +6,7 @@ public class PastePreview
 {
     private readonly List<Ghost> ghosts = new();
     private readonly List<BuildGuide> guides = new();
-    private readonly List<(Vector3 from, Vector3 to)> strands = new();
+    private readonly List<(Vector3 from, Vector3 to)> wires = new();
 
     public void Show(World world, PlacementPreview preview, XRayView xray, BuildCopy copy, PastePlan plan, Vector2Int origin)
     {
@@ -18,8 +18,8 @@ public class PastePreview
         xray.ShowGuides(guides);
 
         // Only when it fits, because the wires can't be partly red
-        copy.GetStrands(origin, strands);
-        if (plan.Fits) preview.ShowWire(strands, Voltage.Low, true);
+        copy.GetWireLines(origin, wires);
+        if (plan.Fits) preview.ShowWire(wires, Voltage.Normal, true);
         else preview.HideWire();
     }
 

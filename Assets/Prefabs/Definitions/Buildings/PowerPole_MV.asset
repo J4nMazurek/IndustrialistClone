@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: PowerPole_MV
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: powerpolemv
-  <DisplayName>k__BackingField: Medium Voltage Pole
+  <DisplayName>k__BackingField: Triple Pole
   <Prefab>k__BackingField: {fileID: 2526757353737454686, guid: 94a5d38792c10274b8cd70a57e4b6a96, type: 3}
   <Size>k__BackingField: {x: 2, y: 2}
   <Category>k__BackingField: 3
@@ -24,14 +24,17 @@ MonoBehaviour:
   Recipes: []
   <Power>k__BackingField:
     Role: 4
-    Kilowatts: 8000
+    Kilowatts: 3000
     Source: 0
     Stores: 0
     OwnReach: 55
     Points:
     - Position: {x: 0.61999995, y: 4.9399996, z: 0.00000021593424}
-      Voltage: 1
+      Voltage: 0
+      Node: 0
     - Position: {x: 0, y: 4.9399996, z: 0.00000021593424}
-      Voltage: 1
+      Voltage: 0
+      Node: 1
     - Position: {x: -0.6199999, y: 4.9399996, z: 0.00000021593424}
-      Voltage: 1
+      Voltage: 0
+      Node: 2

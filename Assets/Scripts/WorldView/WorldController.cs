@@ -106,7 +106,7 @@ public class WorldController : MonoBehaviour
     }
 
     // Power goes from the first one to the second
-    public bool TryConnect(Build from, Build to, out Wire wire)
+    public bool TryConnect(WireEnd from, WireEnd to, out Wire wire)
     {
         if (!World.TryConnect(from, to, out Wire added))
         {
@@ -118,6 +118,17 @@ public class WorldController : MonoBehaviour
         Show(added);
         Remember(HistoryThing.Wire, 1, 0, () => RemoveWithoutUndo(added), () => RestoreWithoutUndo(added));
         return true;
+    }
+
+    // The same between two whole buildings, with a wire for every color that both have
+    public bool TryConnect(Build from, Build to)
+    {
+        List<(WireEnd from, WireEnd to)> added = new();
+        if (WireRules.Check(WirePick.AllOf(from), WirePick.AllOf(to), added, new()) != WireProblem.None) return false;
+
+        bool hasAdded = false;
+        foreach ((WireEnd start, WireEnd end) in added) hasAdded |= TryConnect(start, end, out _);
+        return hasAdded;
     }
 
     // False if power can only go the way it does now

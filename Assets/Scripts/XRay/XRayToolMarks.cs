@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -19,11 +20,45 @@ public readonly struct BuildGuide
         Definition == other.Definition && Rotation == other.Rotation && Position == other.Position;
 }
 
-// How a power node should light up
+// How a power node should light up. The shader has the same order.
 public enum NodeLight { Possible, Selected, Refused }
 
-// What the current tool points out in the x-ray view: the nodes of buildings that are about to be placed, and
-// power nodes that are lit up, and which way power will go through a wire. The mesh is only made again when one of those or the world changed.
+public readonly struct LitNode : IEquatable<LitNode>
+{
+    public readonly WireEnd End;
+    public readonly NodeLight Light;
+
+    public LitNode(WireEnd end, NodeLight light)
+    {
+        End = end;
+        Light = light;
+    }
+
+    public bool Equals(LitNode other) => End.Equals(other.End) && Light == other.Light;
+}
+
+// The arrows along a wire
+public readonly struct WireArrows : IEquatable<WireArrows>
+{
+    public readonly Vector3 From, To;
+    public readonly NodeColor Color;
+
+    private WireArrows((Vector3 from, Vector3 to) line, NodeColor color)
+    {
+        (From, To) = line;
+        Color = color;
+    }
+
+    public static WireArrows Of(Wire wire) => new(wire.XRayLine, wire.Color);
+    public static WireArrows Between(WireEnd from, WireEnd to) =>
+        new((from.Marker, to.Marker), Wire.GetColor(from.Node, to.Node));
+
+    public bool Equals(WireArrows other) => From == other.From && To == other.To && Color == other.Color;
+}
+
+// What the current tool points out in the x-ray view: the nodes of buildings that are about to be placed, power nodes
+// that are lit up, and which way power will go through a wire. The mesh is only made again when one of those or the
+// world changed.
 public class XRayToolMarks
 {
     public XRayMesh Mesh { get; } = new();
@@ -31,8 +66,8 @@ public class XRayToolMarks
     private readonly XRayLook look;
     private readonly XRayMarkers markers;
     private readonly List<BuildGuide> guides = new();
-    private readonly List<(Build build, NodeLight light)> lights = new();
-    private readonly List<(Vector3 from, Vector3 to)> directions = new();
+    private readonly List<LitNode> lights = new();
+    private readonly List<WireArrows> directions = new();
     private bool hasChanged;
     private int shownRevision = -1;
 
@@ -53,17 +88,17 @@ public class XRayToolMarks
         hasChanged = true;
     }
 
-    public void LightUp(IReadOnlyList<(Build build, NodeLight light)> nodes)
+    public void LightUp(IReadOnlyList<LitNode> nodes)
     {
-        if (AreLit(nodes)) return;
+        if (AreSame(nodes, lights)) return;
         lights.Clear();
         for (int i = 0; i < (nodes?.Count ?? 0); i++) lights.Add(nodes[i]);
         hasChanged = true;
     }
 
-    public void ShowDirections(IReadOnlyList<(Vector3 from, Vector3 to)> wires)
+    public void ShowDirections(IReadOnlyList<WireArrows> wires)
     {
-        if (ArePointedOut(wires)) return;
+        if (AreSame(wires, directions)) return;
         directions.Clear();
         for (int i = 0; i < (wires?.Count ?? 0); i++) directions.Add(wires[i]);
         hasChanged = true;
@@ -77,19 +112,11 @@ public class XRayToolMarks
         return true;
     }
 
-    private bool AreLit(IReadOnlyList<(Build build, NodeLight light)> nodes)
+    private static bool AreSame<T>(IReadOnlyList<T> wanted, List<T> shown) where T : IEquatable<T>
     {
-        if ((nodes?.Count ?? 0) != lights.Count) return false;
-        for (int i = 0; i < lights.Count; i++)
-            if (nodes[i] != lights[i]) return false;
-        return true;
-    }
-
-    private bool ArePointedOut(IReadOnlyList<(Vector3 from, Vector3 to)> wires)
-    {
-        if ((wires?.Count ?? 0) != directions.Count) return false;
-        for (int i = 0; i < directions.Count; i++)
-            if (wires[i] != directions[i]) return false;
+        if ((wanted?.Count ?? 0) != shown.Count) return false;
+        for (int i = 0; i < shown.Count; i++)
+            if (!wanted[i].Equals(shown[i])) return false;
         return true;
     }
 
@@ -108,27 +135,21 @@ public class XRayToolMarks
         foreach (BuildGuide guide in guides)
         {
             markers.AddPorts(world, guide.Definition, guide.Rotation, guide.Position, true);
-            markers.AddPowerNodes(guide.Definition, guide.Rotation, guide.Position, new XRayShape
-            {
-                Kind = XRayKind.Power, Forward = Vector2.up, Size = look.GuidePowerNodeSize,
-                Color = look.PowerColor, Layer = XRayLayer.Guides
-            });
+            markers.AddPowerNodes(guide);
         }
 
-        foreach ((Build build, NodeLight light) in lights)
+        foreach (LitNode node in lights)
         {
-            // Buildings that aren't placed yet have no ID
-            if (build == null || (build.InstanceID != 0 && !world.Builds.ContainsKey(build.InstanceID))) continue;
-            markers.AddPowerNodes(build.Definition, build.Rotation, build.Position, new XRayShape
+            Build build = node.End.Build;
+            if (!world.Builds.ContainsKey(build.InstanceID)) continue;
+            markers.AddPowerNode(node.End, new XRayShape
             {
-                Kind = XRayKind.LitPower, Forward = Vector2.up, Size = look.LitPowerNodeSize,
-                Color = look.GetNodeColor(light), Layer = XRayLayer.Guides,
-                Number = light switch { NodeLight.Selected => 1f, NodeLight.Refused => -1f, _ => 0f }
-            });
+                Kind = XRayKind.LitPower, Size = XRayMarkers.FitSize(build, look.LitPowerNodeSize), Layer = XRayLayer.Guides
+            }, node.Light);
         }
 
-        foreach ((Vector3 from, Vector3 to) in directions)
-            markers.AddWireArrows(from, to, look.GuideWireArrowSize, XRayLayer.Guides);
+        foreach (WireArrows wire in directions)
+            markers.AddWireArrows(wire, look.GuideWireArrowSize, XRayLayer.Guides);
         Mesh.Upload();
     }
 }

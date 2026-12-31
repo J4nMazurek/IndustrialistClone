@@ -3,79 +3,87 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Finds the building a wire would go to. You can aim at the building or just near its power node, because poles
-// are thin. A node right under the cursor goes before the building behind it, and once a wire is started,
-// one that it can go to goes before one that it can't. Part of WireTool.
+// Finds what a wire would go to. On a node of a pole that is only that node, and next to it or on the pole itself it
+// is all of them. You don't have to aim at the building, near its nodes is enough, because poles are thin.
+// Once a wire is started, something that it can go to goes before something that it can't. Part of WireTool.
 [Serializable]
 public class WireTargetFinder
 {
-    [Tooltip("How close to a power node the cursor has to be to pick it, in pixels on a 1080p screen.")]
+    [Tooltip("How close to a power node the cursor has to be to pick its building, in pixels on a 1080p screen.")]
     [SerializeField, Min(0f)] private float nodeDistance = 60f;
     [Tooltip("The same while the cursor is on a building that uses wires. Smaller, or its neighbours get picked instead.")]
     [SerializeField, Min(0f)] private float nodeDistanceOnBuilding = 18f;
+    [Tooltip("How close to a node of a pole the cursor has to be to pick only that one, in metres. " +
+        "Half of the Node Spacing in the game rules at most, or they overlap.")]
+    [SerializeField, Min(0f)] private float nodeRadius = 0.5f;
 
     private const float ImpossiblePenalty = 10000f;   // pixels, more than any screen has
+    private const float OnNodeBonus = 1000f;          // a node right under the cursor goes before everything near it
 
-    private static readonly Voltage[] AllVoltages = { Voltage.Low, Voltage.Medium, Voltage.High };
-
-    private readonly List<(Build build, Vector3 point)> nodes = new();   // of every building
-    private int nodesRevision = -1;
+    private readonly List<WireEnd> ends = new();   // of every building
+    private int endsRevision = -1;
 
     // unwired is a building under the cursor that doesn't use wires
-    public Build Find(World world, ToolPointer pointer, Build start, out Build unwired)
+    public WirePick Find(World world, ToolPointer pointer, WirePick start, out Build unwired)
     {
         unwired = null;
         Camera view = Camera.main;
-        if (view == null || Mouse.current == null) return null;
+        if (view == null || Mouse.current == null) return default;
 
         float reach = ToolPointer.ToPixels(nodeDistance);
         float bestScore = float.MaxValue;
-        Build best = null;
+        WirePick best = default;
         if (world.Builds.TryGetValue(pointer.GetPointedID(), out Build aimed))
         {
             if (aimed.Definition.Power.Points.Length == 0) unwired = aimed;
             else
             {
                 reach = ToolPointer.ToPixels(nodeDistanceOnBuilding);
-                best = aimed;
-                bestScore = GetScore(start, aimed, reach);
+                Consider(WirePick.AllOf(aimed), reach);
             }
         }
 
-        FindNodes(world);
+        FindEnds(world);
         Vector2 cursor = Mouse.current.position.ReadValue();
-        foreach ((Build build, Vector3 point) in nodes)
+        foreach (WireEnd end in ends)
         {
-            Vector3 onScreen = view.WorldToScreenPoint(point);
+            Vector3 marker = end.Marker;
+            Vector3 onScreen = view.WorldToScreenPoint(marker);
+            if (onScreen.z <= 0f) continue;
             float distance = Vector2.Distance(onScreen, cursor);
-            if (onScreen.z <= 0f || distance >= reach) continue;
-            float score = GetScore(start, build, distance);
-            if (score >= bestScore) continue;
-            bestScore = score;
-            best = build;
+            if (distance < reach) Consider(WirePick.AllOf(end.Build), distance);
+
+            Vector3 edge = view.WorldToScreenPoint(marker + view.transform.right * nodeRadius);
+            if (distance < Vector2.Distance(onScreen, edge)) Consider(WirePick.One(end), distance - OnNodeBonus);
         }
         return best;
+
+        void Consider(WirePick pick, float score)
+        {
+            if (score >= bestScore) return;
+            if (!IsPossible(start, pick)) score += ImpossiblePenalty;
+            if (score >= bestScore) return;
+            bestScore = score;
+            best = pick;
+        }
     }
 
-    private static float GetScore(Build start, Build build, float distance)
-    {
-        bool isPossible = start == null || build == start || WireRules.CanConnect(start, build);
-        return isPossible ? distance : distance + ImpossiblePenalty;
-    }
+    private static bool IsPossible(WirePick start, WirePick pick) => start.IsNone || start.Build == pick.Build ||
+        WireRules.Check(start, pick) is WireProblem.None or WireProblem.AlreadyConnected;
 
-    private void FindNodes(World world)
+    private void FindEnds(World world)
     {
-        if (nodesRevision == world.Revision) return;
-        nodesRevision = world.Revision;
-        nodes.Clear();
+        if (endsRevision == world.Revision) return;
+        endsRevision = world.Revision;
+        ends.Clear();
         foreach (Build build in world.Builds.Values)
-            foreach (Voltage voltage in AllVoltages)
-                if (build.Definition.Power.Has(voltage)) nodes.Add((build, build.GetWireCenter(voltage)));
+            for (int point = 0; point < build.Definition.Power.Points.Length; point++)
+                ends.Add(new WireEnd(build, point));
     }
 
     public void Forget()
     {
-        nodes.Clear();
-        nodesRevision = -1;
+        ends.Clear();
+        endsRevision = -1;
     }
 }

@@ -6,8 +6,9 @@ public class BuildRowPreview
 {
     private readonly List<Ghost> ghosts = new();
     private readonly List<BuildGuide> guides = new();
-    private readonly List<(Vector3 from, Vector3 to)> strands = new();
-    private readonly List<(Vector3 from, Vector3 to)> directions = new();   // of the power, one for every wire
+    private readonly List<(Vector3 from, Vector3 to)> wires = new();
+    private readonly List<WireArrows> arrows = new();
+    private readonly List<(WireEnd a, WireEnd b)> pairs = new();
     private bool isBackwards;
     private Voltage voltage;
     private WireProblem problem;   // of the last wire that was tried
@@ -18,10 +19,10 @@ public class BuildRowPreview
     {
         ghosts.Clear();
         guides.Clear();
-        strands.Clear();
-        directions.Clear();
+        wires.Clear();
+        arrows.Clear();
         isBackwards = row.IsBackwards;
-        voltage = Voltage.Low;
+        voltage = Voltage.Normal;
         problem = WireProblem.None;
         blocked = 0;
         slowsDown = false;
@@ -39,9 +40,9 @@ public class BuildRowPreview
 
         preview.ShowGhosts(ghosts);
         xray.ShowGuides(guides);
-        preview.ShowWire(strands, voltage, row.Origins.Count > 1 || problem == WireProblem.None);
-        xray.ShowDirections(directions);
-        if (row.IsPole && last != null) preview.ShowReach(WirePoints.GetAnyCenter(last), row.Definition.Power.Reach);
+        preview.ShowWire(wires, voltage, row.Origins.Count > 1 || problem == WireProblem.None);
+        xray.ShowDirections(arrows);
+        if (row.IsPole && last != null) preview.ShowReach(last.GetWireCenter(voltage), row.Definition.Power.Reach);
         else preview.HideReach();
     }
 
@@ -65,12 +66,15 @@ public class BuildRowPreview
 
     private WireProblem AddWire(Build a, Build b, bool showsTooFar)
     {
-        WireProblem found = WireRules.Check(a, b, out Voltage atA, out Voltage atB);
+        WireProblem found = WireRules.Check(WirePick.AllOf(a), WirePick.AllOf(b), pairs, new());
         if (found != WireProblem.None && !(showsTooFar && found == WireProblem.TooFar)) return found;
-        strands.AddRange(Wire.GetStrands(a.GetWirePoints(atA), b.GetWirePoints(atB)));
-        Vector3 from = a.GetWireCenter(atA), to = b.GetWireCenter(atB);
-        directions.Add(WireDirection.IsBackwards(a, b, isBackwards) ? (to, from) : (from, to));
-        voltage = WirePoints.GetHighest(atA, atB);
+        bool goesBack = WireRules.IsBackwards(a, b, isBackwards);
+        foreach ((WireEnd atA, WireEnd atB) in pairs)
+        {
+            wires.Add((atA.Position, atB.Position));
+            arrows.Add(goesBack ? WireArrows.Between(atB, atA) : WireArrows.Between(atA, atB));
+            voltage = atA.Voltage;
+        }
         return found;
     }
 

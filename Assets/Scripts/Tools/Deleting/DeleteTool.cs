@@ -99,11 +99,9 @@ public class DeleteTool : ConstructionTool
             if (PassesOver(wire, box)) doomed.Add(wire);
     }
 
-    // Follows the middle one if the wire looks like several side by side
     private bool PassesOver(Wire wire, CellBox box)
     {
-        if (wire.Strands.Count == 0) return false;
-        (Vector3 from, Vector3 to) = wire.Strands[wire.Strands.Count / 2];
+        (Vector3 from, Vector3 to) = wire.Line;
         int steps = Mathf.CeilToInt(wire.Length / wireCheckDistance) + 1;
         for (int step = 0; step <= steps; step++)
         {

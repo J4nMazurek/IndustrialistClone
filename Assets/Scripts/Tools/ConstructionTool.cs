@@ -64,14 +64,6 @@ public abstract class ConstructionTool : MonoBehaviour
         return true;
     }
 
-    // Hangs a wire and turns the wires that keep the first power of a line from getting to its machines
-    protected bool TryConnect(Build from, Build to)
-    {
-        if (!WorldController.TryConnect(from, to, out Wire wire)) return false;
-        foreach (Wire stuck in WireDirection.FindStuck(wire)) WorldController.TurnAround(stuck);
-        return true;
-    }
-
     // The player is done with this tool. It is stopped right away, so return after calling this.
     protected void Finish() => tools.Finish();
 

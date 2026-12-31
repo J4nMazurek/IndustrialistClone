@@ -10,7 +10,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 
 | I want to change... | Object |
 |---|---|
-| Temperature, power, weather and day length: the numbers the rules use | **World > Game rules** |
+| Temperature, power, weather and day length: the numbers the rules use | **World > Game rules** (*Power > Steps Per Hop* is how fast power moves) |
 | How many steps undo remembers | **World** |
 | How thick wires are, and their material | **World > Models** |
 | How quickly machines start, stop and glow | **World > Machine animations** |
@@ -46,10 +46,11 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 
 **A building**
 
-1. Put the prefab in `Assets/Prefabs/Build Prefabs`, with an empty object named `Node_Power_01`, `Node_Power_02`... at every place a wire can go.
+1. Put the prefab in `Assets/Prefabs/Build Prefabs`, with an empty object named `Node_Power_01`, `Node_Power_02`... at every place a wire can go. One is enough, unless it is a pole with several colours.
 2. Put its icon in `Assets/Textures/Build Icons`, with the same name as the definition you are going to make.
 3. In `Assets/Prefabs/Definitions/Buildings`, choose **Create > Definitions > Build**. Fill in a unique key, the prefab, the size in cells, the ports (*Nodes*), the recipes, the power and the place in the menu. Copying a building that looks like it (Ctrl+D) is quicker, but change the key.
 4. Run **Tools > Fill Build Menu**. It adds the building to the menu and links its icon, wire points and animations.
+5. Set *Voltage* on the wire points of a building for high voltage. *Node* says which power node a point belongs to: 0 is red, 1 blue, 2 white, and then it starts again. Points with the same number are joined inside the building, like in the Substation. A building where all points have node 0 fits every colour.
 
 **A junction:** a building with a *Lower Pipe* and an *Upper Pipe*. It has to be square with a cell in the middle, and its four ports are *Through*. The rest works by itself.
 
@@ -73,10 +74,12 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | build | A building or machine that is placed (`Build`). What it is made from is its `BuildDefinition`. |
 | node | A place on a building where a pipe or a wire connects |
 | port | A node for pipes |
-| wire point | A place for the end of a wire |
+| wire point | A place for the end of a wire. It belongs to a power node. |
+| power node | Holds a bit of power and passes it on (`PowerNode`). A pole can have several, each with its own colour. They never mix. |
+| hop | All power moves on by one building, ten times a second |
 | cell | One square metre of the grid |
 | junction | A building where two lines of pipe cross without joining |
-| network | Pipes that are joined, also through junctions. Wires have no network, power just follows their arrows. |
+| network | Pipes that are joined, also through junctions. Wires have no network. |
 
 ## The scripts
 

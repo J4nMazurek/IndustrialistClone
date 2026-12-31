@@ -14,5 +14,5 @@ public class BatteryAnimator : BuildAnimator
         ShowPart(clips.Level, level);
     }
 
-    private float GetCharge() => build.Stored / build.Definition.Power.Capacity;
+    private float GetCharge() => build.Stored / build.Definition.Power.Stores;
 }

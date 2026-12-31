@@ -4,7 +4,7 @@ using UnityEngine;
 // Used for what is built and for what is about to be placed.
 public class XRayMarkers
 {
-    private static readonly Voltage[] Voltages = { Voltage.Low, Voltage.Medium, Voltage.High };
+    private const int ShapesPerLight = 4;   // color and light share one number, the shader takes them apart
 
     private readonly XRayMesh mesh;
     private readonly XRayLook look;
@@ -61,32 +61,46 @@ public class XRayMarkers
         }
     }
 
-    // One marker for every voltage, in the middle of its wire points.
-    // marker is what it looks like, only the position is filled in here.
-    public void AddPowerNodes(BuildDefinition definition, int rotation, Vector2Int position, XRayShape marker)
+    // One node of a building, in its own color and shape. marker is what else it looks like.
+    // light is only for a node that a tool points out.
+    public void AddPowerNode(WireEnd end, XRayShape marker, NodeLight? light = null)
     {
-        if (definition.Power.Points.Length == 0) return;
-        Vector3 middle = GridMath.GetCenter(position, definition.GetSize(rotation));
-        Quaternion turn = GridMath.GetTurn(rotation);
-
-        foreach (Voltage voltage in Voltages)
-        {
-            if (!TryGetCenter(definition.Power.Points, voltage, out Vector3 center)) continue;
-            marker.Position = middle + turn * center;
-            mesh.Add(marker);
-        }
+        NodeColor color = end.Node.Color;
+        marker.Position = end.Marker;
+        marker.Forward = Vector2.up;
+        marker.Color = light == NodeLight.Refused ? look.RefusedColor : look.GetPowerColor(color);
+        marker.Number = (int)color + ShapesPerLight * (light == null ? 0 : 1 + (int)light);
+        mesh.Add(marker);
     }
 
-    // Which way power goes through a wire. One in the middle, or more if it's long.
-    public void AddWireArrows(Vector3 from, Vector3 to, float size, XRayLayer layer)
+    // All nodes of a building that isn't placed yet
+    public void AddPowerNodes(BuildGuide guide)
     {
+        if (guide.Definition.Power.Points.Length == 0) return;
+        Build build = Build.NotInWorld(guide.Definition, guide.Position, guide.Rotation);
+        XRayShape marker = new()
+        {
+            Kind = XRayKind.Power, Size = FitSize(build, look.GuidePowerNodeSize), Layer = XRayLayer.Guides
+        };
+        for (int point = 0; point < guide.Definition.Power.Points.Length; point++)
+            AddPowerNode(new WireEnd(build, point), marker);
+    }
+
+    // The nodes of a pole are too close together for the big sizes
+    public static float FitSize(Build build, float size) =>
+        build.PowerNodes.Length > 1 ? Mathf.Min(size, GameRules.Power.NodeSpacing * 0.8f) : size;
+
+    // Which way power goes through a wire. One in the middle, or more if it's long.
+    public void AddWireArrows(WireArrows wire, float size, XRayLayer layer)
+    {
+        Vector3 from = wire.From, to = wire.To;
         Vector2 along = new(to.x - from.x, to.z - from.z);
         float length = along.magnitude;
         if (length < XRayWorld.ShortestWire) return;
 
         XRayShape arrow = new()
         {
-            Kind = XRayKind.Arrow, Forward = along / length, Size = size, Color = look.PowerColor, Layer = layer
+            Kind = XRayKind.Arrow, Forward = along / length, Size = size, Color = look.GetPowerColor(wire.Color), Layer = layer
         };
         int count = Mathf.Max(1, Mathf.RoundToInt(length / look.WireArrowSpacing));
         for (int i = 0; i < count; i++)
@@ -95,19 +109,5 @@ public class XRayMarkers
             arrow.Number = i;   // from far away only every other one shows
             mesh.Add(arrow);
         }
-    }
-
-    private static bool TryGetCenter(WirePoint[] points, Voltage voltage, out Vector3 center)
-    {
-        center = Vector3.zero;
-        int count = 0;
-        foreach (WirePoint point in points)
-        {
-            if (point.Voltage != voltage) continue;
-            center += point.Position;
-            count++;
-        }
-        if (count > 0) center /= count;
-        return count > 0;
     }
 }

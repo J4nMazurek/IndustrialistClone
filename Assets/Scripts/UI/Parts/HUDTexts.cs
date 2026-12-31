@@ -30,10 +30,13 @@ public static class HUDTexts
         PowerRole.Generator when power.Source is PowerSource.Sun or PowerSource.Wind =>
             $"makes up to {Power(power.Kilowatts)}",
         PowerRole.Generator => $"makes {Power(power.Kilowatts)}",
-        PowerRole.Battery => $"stores {Energy(power.Stores)}, gives {Power(power.Kilowatts)}",
-        PowerRole.Pole => $"carries {Power(power.Kilowatts)}, reaches {power.Reach:0} m" + DescribeHighVoltage(power),
+        PowerRole.Battery => $"stores {Energy(power.Stores)}, up to {Power(power.Kilowatts)}",
+        PowerRole.Pole => $"carries {DescribeNodes(power)}, reaches {power.Reach:0} m" + DescribeHighVoltage(power),
         _ => null
     };
+
+    private static string DescribeNodes(PowerDefinition pole) =>
+        pole.NodeCount == 1 ? Power(pole.Kilowatts) : $"{pole.NodeCount} × {Power(pole.Kilowatts)}";
 
     private static string DescribeHighVoltage(PowerDefinition pole)
     {
@@ -41,14 +44,21 @@ public static class HUDTexts
         return pole.HasNormal ? ", joins high voltage to the rest" : ", needs a Substation";
     }
 
-    // What the wires of a building can go to
-    public static string DescribeWires(PowerDefinition power)
+    // What the wires of a pole can go to
+    public static string DescribeWires(PowerDefinition pole)
     {
-        if (!power.HasHigh) return "Connects to everything except high voltage";
-        return power.HasNormal
-            ? "Joins high voltage to everything else"
-            : "Connects to high voltage poles and Substations";
+        if (pole.HasHigh)
+            return pole.HasNormal ? "Joins high voltage to the rest" : "Only connects to high voltage";
+        return pole.NodeCount == 1 ? "Connects to every color" : "Colors only connect to the same color";
     }
+
+    public static string GetName(NodeColor color) => color switch
+    {
+        NodeColor.Red => "red",
+        NodeColor.Blue => "blue",
+        NodeColor.White => "white",
+        _ => "any color"
+    };
 
     public static bool Matches(string name, string query) =>
         name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;

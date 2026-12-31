@@ -109,7 +109,8 @@ public class GameHUD : MonoBehaviour
         hud = root.Q("hud");
 
         InputAction interact = playerMap.FindAction("Interact");
-        inspect = new InspectView(root.Q("inspect"), interact != null ? interact.GetBindingDisplayString(0) : "E");
+        inspect = new InspectView(root.Q("inspect"), interact != null ? interact.GetBindingDisplayString(0) : "E",
+            constructionTools.XRay.GetPowerColor);
         statusSign = new StatusSign(root.Q("status"));
         signs = new HUDSigns(root, playerMap.FindAction("SwitchCamera"));
         fpsSign = new FPSSign(root.Q<Label>("fps-sign"));

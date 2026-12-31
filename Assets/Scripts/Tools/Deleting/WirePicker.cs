@@ -24,15 +24,15 @@ public class WirePicker
         Vector2 cursor = Mouse.current.position.ReadValue();
         float closest = ToolPointer.ToPixels(distance);
         foreach (Wire wire in world.Wires.Values)
-            for (int i = 0; i < wire.Strands.Count; i++)   // foreach would make garbage for every wire
-            {
-                (Vector3 from, Vector3 to) = wire.Strands[i];
-                if (IsCloser(view, cursor, from, to, ref closest)) found = wire;
-            }
+        {
+            // The x-ray view may draw it a bit to the side of its model
+            (Vector3 from, Vector3 to) = XRayView.Strength > 0f ? wire.XRayLine : wire.Line;
+            if (IsCloser(view, cursor, from, to, ref closest)) found = wire;
+        }
         return found != null;
     }
 
-    // Lowers closest if this strand is closer to the cursor
+    // Lowers closest if this wire is closer to the cursor
     private bool IsCloser(Camera view, Vector2 cursor, Vector3 from, Vector3 to, ref float closest)
     {
         // Most wires are nowhere near, and their two ends are enough to tell

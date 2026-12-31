@@ -3365,12 +3365,18 @@ MonoBehaviour:
     PowerColor:
       serializedVersion: 2
       rgba: 4281522175
-    PossibleColor:
+    RedColor:
       serializedVersion: 2
-      rgba: 4284153730
-    SelectedColor:
+      rgba: 4282798335
+    BlueColor:
       serializedVersion: 2
-      rgba: 4292344575
+      rgba: 4294942790
+    WhiteColor:
+      serializedVersion: 2
+      rgba: 4293980400
+    FullColor:
+      serializedVersion: 2
+      rgba: 4279511295
     RefusedColor:
       serializedVersion: 2
       rgba: 4281481215
@@ -3402,8 +3408,7 @@ MonoBehaviour:
     PowerNodeSize: 0.84
     GuidePowerNodeSize: 1.1
     LitPowerNodeSize: 1.2
-    LowVoltageWire: 0.14
-    MediumVoltageWire: 0.18
+    NormalWire: 0.16
     HighVoltageWire: 0.24
     JoinedPortGlow: 0.15
     LoosePortGlow: 0.5
@@ -4030,6 +4035,11 @@ MonoBehaviour:
   inspectRefreshTime: 0.2
   clockStep: 10
   mostPins: 4
+  settings:
+    startVolume: 1
+    startsWithVSync: 0
+    frameRates: 1e0000003c0000005a0000007800000090000000a5000000f000000000000000i
+    startFrameRate: 0
 --- !u!1 &954783548
 GameObject:
   m_ObjectHideFlags: 0
@@ -4076,8 +4086,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WorldModels
   worldController: {fileID: 1453855052}
   wireMaterial: {fileID: 2100000, guid: 05cbc9e9ac2e91d49aa82d6f57e46f4f, type: 2}
-  lowVoltageRadius: 0.06
-  mediumVoltageRadius: 0.07
+  normalRadius: 0.06
   highVoltageRadius: 0.09
 --- !u!1 &1046141153
 GameObject:
@@ -4225,6 +4234,7 @@ MonoBehaviour:
   targetFinder:
     nodeDistance: 60
     nodeDistanceOnBuilding: 18
+    nodeRadius: 0.5
   wirePicker:
     distance: 9
     endPart: 0.08
@@ -9505,13 +9515,15 @@ MonoBehaviour:
     PipeAmount: 40
   power:
     DefaultReach: 20
-    DefaultPass: 200
-    BatteryPass: 4
+    StepsPerHop: 1
+    SlowestCharge: 0.05
+    MachineHolds: 0.25
     GeneratorHolds: 2
     DryTime: 1
     FullTime: 1
     SpeedChange: 3
     WireSag: 0.06
+    NodeSpacing: 1
     CrankTime: 0.3
   weather:
     ChangeTime: 30
