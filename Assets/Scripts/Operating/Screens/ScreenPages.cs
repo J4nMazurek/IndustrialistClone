@@ -6,6 +6,7 @@ public static class ScreenPages
     {
         if (build.Board.TryGetScreen(name, out ControlScreen screen)) return new BoardPage(screen);
         if (name == "Main") return new MachinePage(build);
+        if (name == "Alarms" && build.Alarms != null) return new AlarmPage(build.Alarms);
         return build.Task is ReactorTask reactor ? CreateReactorPage(reactor, name) : null;
     }
 
@@ -16,7 +17,6 @@ public static class ScreenPages
         return name switch
         {
             "Overview" => new ReactorOverviewPage(task),
-            "Alarms" => new ReactorAlarmPage(reactor),
             "Rods" => new ReactorRodPage(reactor),
             "Auto" => new ReactorAutoPage(reactor),
             "Fuel" => new ReactorFuelPage(task),

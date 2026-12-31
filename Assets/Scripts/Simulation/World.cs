@@ -116,6 +116,7 @@ public class World
     private void Add(Build build)
     {
         Builds.Add(build.InstanceID, build);
+        build.World = this;
         build.Task?.Enter(this);
         if (build.InnerPipes != null) innerPipesCount++;
         SetCells(build, build.InstanceID);

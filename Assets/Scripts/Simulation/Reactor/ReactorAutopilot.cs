@@ -54,7 +54,7 @@ public class ReactorAutopilot
         KeepWater();
 
         if (!reactor.HasPower) Doing = "WAITS FOR ELECTRICITY";
-        else if (reactor.IsBroken) Repair(deltaTime);
+        else if (reactor.Damage.IsBroken) Repair(deltaTime);
         else if (reactor.IsStopped) WaitAfterStop(deltaTime);
         else if (NeedsFuel(deltaTime)) HoldRodsIn("WAITS FOR FUEL RODS");
         else if (!reactor.Water.IsWarm && reactor.Core.Power < 0.05f) HoldRodsIn("WARMS UP THE WATER");
@@ -76,7 +76,7 @@ public class ReactorAutopilot
     private void KeepWater()
     {
         ReactorWater water = reactor.Water;
-        water.HasHeaters = !reactor.IsBroken;   // a damaged core has to cool down
+        water.HasHeaters = !reactor.Damage.IsBroken;   // a damaged core has to cool down
         if (water.Pressure > SprayOn) water.HasSpray = true;
         else if (water.Pressure < SprayOff) water.HasSpray = false;
         water.WantsRelief = false;
@@ -87,8 +87,8 @@ public class ReactorAutopilot
 
     private void Repair(float deltaTime)
     {
-        Doing = reactor.CanRepair ? "REPAIRS THE CORE" : "COOLS DOWN THE DAMAGED CORE";
-        reactor.Repair(deltaTime * settings.RepairSpeed);
+        Doing = reactor.Damage.CanRepair ? "REPAIRS THE CORE" : "COOLS DOWN THE DAMAGED CORE";
+        reactor.Damage.Repair(deltaTime * settings.RepairSpeed);
     }
 
     // Used up fuel can be too weak even with the rods all the way out. They go in then, because with the rods out

@@ -11,6 +11,8 @@ public class StorageTask : BuildTask
     public override BuildStatus Status => BuildStatus.Working;
     public override float Level => (float)Content.Amount / Capacity;
 
+    public override bool CanSwitchOff => false;
+
     private readonly StorageTaskDefinition definition;
 
     public StorageTask(Build build, StorageTaskDefinition definition) : base(build) => this.definition = definition;
@@ -24,6 +26,13 @@ public class StorageTask : BuildTask
         if (accepted <= 0) return 0;
         Content.Add(resource, accepted, temperature);
         return accepted;
+    }
+
+    public override void AddTo(ControlBoard board)
+    {
+        board.AddPercent("Level", () => Content.Resource != null ? Content.Resource.DisplayName + ", how full" : "How full", () => Level);
+        if (Build.Definition.Handles(ResourceKind.Fluid))
+            BuildSignals.AddTemperature(board, "Temperature", () => "Temperature", () => Content.Temperature);
     }
 
     // Like a pipe with as many cells as the tank covers, so a big full one stays hot for long

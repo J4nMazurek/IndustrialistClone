@@ -7,7 +7,10 @@ public class AlarmTask : BuildTask
     public AlarmTaskDefinition Definition { get; }
     public Build Cause { get; private set; }        // the machine with a problem, null = all is well
     public float Reserve { get; private set; }      // seconds it can still sound without power
-    public bool IsSounding => Cause != null && (!LacksPower || Reserve > 0f);
+    public AutoMode Mode { get; private set; } = AutoMode.ByItself;
+    public bool WantsToSound => Mode == AutoMode.On || (Mode == AutoMode.ByItself && Cause != null);
+    public bool IsSounding => WantsToSound && (!LacksPower || Reserve > 0f);
+    public override bool CanSwitchOff => false;   // it has the Mode for that
 
     public override BuildStatus Status => LacksPower ? BuildStatus.NoPower : BuildStatus.Working;
 
@@ -26,9 +29,20 @@ public class AlarmTask : BuildTask
 
         if (!LacksPower)
             Reserve = Mathf.Min(Reserve + deltaTime * Definition.ReserveTime / Definition.ChargeTime, Definition.ReserveTime);
-        else if (Cause != null)
+        else if (WantsToSound)
             Reserve = Mathf.Max(0f, Reserve - deltaTime);
     }
+
+    public override void AddTo(ControlBoard board)
+    {
+        board.AddOptions(BuildSignals.Mode, "Siren", AutoModes.Names, () => (int)Mode, mode => Mode = (AutoMode)mode);
+        board.AddOnOff("Sounds", "Sounds", () => IsSounding);
+        board.AddOnOff("Problem", "Found a problem", () => Cause != null);
+        board.AddPercent("Reserve", () => "Own battery", () => Definition.ReserveTime > 0f ? Reserve / Definition.ReserveTime : 0f);
+    }
+
+    public override object CopySettings() => (int)Build.GetWithoutLogic(BuildSignals.Mode, (int)Mode);
+    public override void PasteSettings(object settings) => Mode = (AutoMode)settings;
 
     private Build FindCause()
     {
@@ -42,7 +56,7 @@ public class AlarmTask : BuildTask
     }
 
     // A machine that never had power is only being built
-    private static bool NeedsHelp(Build machine) => machine.HasLostPower || machine.Task is { IsBroken: true };
+    private static bool NeedsHelp(Build machine) => machine.HasLostPower || machine.Damage is { IsBroken: true };
 
     private bool IsInReach(Build machine)
     {

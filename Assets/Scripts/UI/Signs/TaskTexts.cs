@@ -44,7 +44,9 @@ public static class TaskTexts
             IncineratorTask fire => build.GetStatus(out _) == BuildStatus.MissingInput
                 ? "Waiting for something to burn"
                 : $"Burns {Number(fire.PerSecond)} items per second",
-            FloodlightTask light => light.IsDark ? "On" : "Goes on when it gets dark",
+            FloodlightTask light => light.Mode != AutoMode.ByItself
+                ? (light.Mode == AutoMode.On ? "Switched on" : "Switched off") + InspectTexts.GetWho(build, BuildSignals.Mode)
+                : light.IsDark ? "On" : "Goes on when it gets dark",
             AlarmTask alarm => GetAlarmState(build, alarm),
             _ => null
         };
@@ -54,7 +56,7 @@ public static class TaskTexts
     public static bool HasProblem(Build build) => build.Task switch
     {
         DepotTask depot => depot.Refused != null,
-        AlarmTask alarm => alarm.Cause != null,
+        AlarmTask alarm => alarm.Cause != null || alarm.IsSounding,
         _ => build.IsOn && build.Task is { HasProblem: true }
     };
 
@@ -81,6 +83,8 @@ public static class TaskTexts
 
     private static string GetAlarmState(Build build, AlarmTask alarm)
     {
+        if (alarm.Mode != AutoMode.ByItself)
+            return (alarm.Mode == AutoMode.On ? "Switched on" : "Switched off") + InspectTexts.GetWho(build, BuildSignals.Mode);
         if (alarm.Cause == null) return $"All is well within {Number(alarm.Definition.Reach)} m";
         string cause = alarm.Cause.HasLostPower ? "has no power" : "is broken";
         string text = $"{alarm.Cause.Definition.Title} {cause}";

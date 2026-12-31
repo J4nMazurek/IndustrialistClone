@@ -16,7 +16,6 @@ public static class ReactorManual
         string Metres(float level) => $"{Number(level * water.Metres)} m";
         static string Percent(float part) => $"{part * 100f:0}%";
 
-        foreach (ReactorAlarms.Tile tile in reactor.Alarms.Tiles) Add("#" + tile.Name, tile.Number);
 
         Add("Megawatts", Number(settings.Core.Megawatts));
         Add("StartMinutes", Number(settings.StartMinutes));

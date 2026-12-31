@@ -104,18 +104,13 @@ public class OperatedModel
     {
         ControlBoard board = Build.Board;
         if (board.TryGetControl(part.FullName, out control)) return true;
-        if (part.FullName != "Switch_Power")
-        {
-            control = null;
-            return board.TryGetControl(part.Name, out control);
-        }
+        if (part.FullName != "Switch_Power") return board.TryGetControl(part.Name, out control);
+        if (!board.TryGetSignal(BuildSignals.On, out Signal signal)) return false;
 
         control = new ControlBoard.Control
         {
-            Label = Build.Definition.Title,
-            Get = () => Build.IsOn ? 1f : 0f,
-            Set = value => Build.IsOn = value > 0.5f,
-            GetText = () => Build.IsOn ? "On" : "Off"
+            Label = Build.Definition.Title, Kind = SignalKind.Switch, Most = 1f, Signal = signal,
+            Get = () => signal.Value, Set = value => signal.Set(value, SetBy.Hand), GetText = () => signal.Text
         };
         return true;
     }

@@ -27,9 +27,12 @@ public abstract class BuildTask
     public virtual float Level => 0f;      // 0 to 1, how full it is
     public virtual float Progress => 0f;   // 0 to 1, of the job it's doing
     public virtual float JobTime => 0f;    // seconds one job takes
-    public virtual bool IsBroken => false;
+    public virtual Alarms Alarms => null;   // what can be wrong with it, null = nothing
+    public virtual Damage Damage => null;   // null = it can't break
 
-    protected bool LacksPower => Build.NeedsPower && !Build.HasPower;
+    // Or somebody switched it off
+    protected bool LacksPower => !Build.CanRun;
+    public virtual bool CanSwitchOff => true;   // false for what has nothing to switch, or a switch of its own
 
     // ---- For a task that does the work of the recipe itself, like the reactor ----
     // Its recipe then only says what goes in and out, for the pipes and the recipe book.
@@ -61,8 +64,8 @@ public abstract class BuildTask
     public virtual object CopySettings() => null;
     public virtual void PasteSettings(object settings) { }   // what CopySettings of the same kind of task gave
 
-    // Puts the buttons, levers, lamps and gauges of its model on the board of the building. Called once, and only when
-    // somebody asks for the board.
+    // Its own signals, and what the buttons, levers, lamps and gauges on its model do. What every building has is there
+    // already, see BuildSignals. Only called when somebody asks for the board.
     public virtual void AddTo(ControlBoard board) { }
 }
 

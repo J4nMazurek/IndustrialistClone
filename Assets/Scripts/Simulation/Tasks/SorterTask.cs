@@ -31,7 +31,7 @@ public class SorterTask : BuildTask, IHasWays
     public override void Tick(float deltaTime)
     {
         // Doesn't save up, or a burst would come through after a pause
-        allowance = LacksPower ? 0f : Mathf.Min(allowance, 1f) + definition.Speed * Build.Speed * deltaTime;
+        allowance = LacksPower ? 0f : Mathf.Min(allowance, 1f) + definition.Speed * Build.WorkSpeed * deltaTime;
         if (World == null || seenRevision == World.Revision) return;
         seenRevision = World.Revision;
         for (int i = 0; i < outputs.Length; i++) isConnected[i] = LeadsSomewhere(outputs[i]);

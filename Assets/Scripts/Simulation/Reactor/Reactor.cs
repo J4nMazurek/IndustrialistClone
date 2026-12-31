@@ -9,7 +9,6 @@ public class Reactor
     private readonly System.Random random;
     private float time;            // seconds since it was built
     private float graphTime;
-    private bool wasBroken;
 
     public ReactorCore Core { get; }
     public ReactorRods Rods { get; }
@@ -17,8 +16,9 @@ public class Reactor
     public ReactorFuel Fuel { get; }
     public ReactorPump[] Pumps { get; } = new ReactorPump[4];
     public ReactorAutopilot Autopilot { get; }
-    public ReactorAlarms Alarms { get; }
-    public ReactorEvents Events { get; } = new();
+    public Alarms Alarms { get; }
+    public Damage Damage { get; }                  // of the core
+    public MachineEvents Events { get; } = new();
     public ReactorSettings Settings => settings;
 
     public ValueGraph PowerGraph { get; } = new();
@@ -30,9 +30,6 @@ public class Reactor
     public bool HasProtection { get; private set; } = true;    // it stops by itself
     public bool IsStopped { get; private set; }                // after an emergency stop, until somebody resets it
     public string StopReason { get; private set; }
-    public float Damage { get; private set; }                  // of the core, 0 to 1
-    public bool IsBroken { get; private set; }                 // stays that way until the core is repaired
-    public float Repaired { get; private set; }                // 0 to 1, how far the repair is
     public float Flow { get; private set; }                    // through the core, 1 = all pumps at full speed
     public float MissingHeat { get; private set; }             // the part of its heat that nothing takes away, 0 to 1
     public float Time => time;
@@ -50,11 +47,12 @@ public class Reactor
         Fuel = new ReactorFuel(settings.Fuel);
         for (int i = 0; i < Pumps.Length; i++) Pumps[i] = new ReactorPump(settings.Pumps);
         Autopilot = new ReactorAutopilot(this, settings.Autopilot);
-        Alarms = new ReactorAlarms(this, settings.Safety);
+        Damage = new Damage(settings.Safety.RepairTime, GetRepairProblem, FinishRepair);
+        Alarms = ReactorAlarms.Create(this, settings.Safety);
         Note("Reactor built");
     }
 
-    public void Note(string text, ReactorAlertLevel level = ReactorAlertLevel.Note) => Events.Add(time, text, level);
+    public void Note(string text, AlertLevel level = AlertLevel.Note) => Events.Add(time, text, level);
 
     // ---- One step. The pipes have to say in between how much heat they took, see ReactorTask. ----
 
@@ -101,7 +99,7 @@ public class Reactor
             pump.Tick(deltaTime, HasPower);
             speed += pump.Speed / Pumps.Length;
             if (pump.IsTripped && !wasTripped)
-                Note($"Pump {Array.IndexOf(Pumps, pump) + 1} is too hot and stopped", ReactorAlertLevel.Warning);
+                Note($"Pump {Array.IndexOf(Pumps, pump) + 1} is too hot and stopped", AlertLevel.Warning);
         }
         // Pumps can't get a hold on bubbles
         speed *= Mathf.Lerp(1f, 0.6f, Water.Boiling);
@@ -117,7 +115,7 @@ public class Reactor
         int unlucky = random.Next(Pumps.Length);
         if (!Pumps[unlucky].IsOn || !Pumps[unlucky].IsHealthy) return;
         Pumps[unlucky].GiveTrouble();
-        Note($"Pump {unlucky + 1} runs hot{(Autopilot.IsOn ? "" : ". Switch it off to cool")}", ReactorAlertLevel.Warning);
+        Note($"Pump {unlucky + 1} runs hot{(Autopilot.IsOn ? "" : ". Switch it off to cool")}", AlertLevel.Warning);
     }
 
     // ---- Safety ----
@@ -129,7 +127,7 @@ public class Reactor
         IsStopped = true;
         StopReason = reason;
         Rods.Drop();
-        Note($"Scram: {reason}", ReactorAlertLevel.Danger);
+        Note($"Scram: {reason}", AlertLevel.Danger);
     }
 
     // By the player. The automatic mode would start it again, so that goes off too.
@@ -139,7 +137,7 @@ public class Reactor
         Stop("Button pressed");
     }
 
-    public bool CanReset => IsStopped && !IsBroken && HasPower && Rods.AreIn && (!HasProtection || Alarms.FindStopReason() == null);
+    public bool CanReset => IsStopped && !Damage.IsBroken && HasPower && Rods.AreIn && (!HasProtection || Alarms.FindStopReason() == null);
 
     public bool TryReset()
     {
@@ -155,7 +153,7 @@ public class Reactor
     {
         if (isOn == HasProtection) return;
         HasProtection = isOn;
-        Note(isOn ? "Automatic scram is on" : "Automatic scram is OFF", isOn ? ReactorAlertLevel.Note : ReactorAlertLevel.Danger);
+        Note(isOn ? "Automatic scram is on" : "Automatic scram is OFF", isOn ? AlertLevel.Note : AlertLevel.Danger);
     }
 
     private void Protect()
@@ -171,37 +169,34 @@ public class Reactor
     {
         ReactorSafetySettings safety = settings.Safety;
         float tooHot = Core.HottestFuel - safety.DamageFrom;
-        if (tooHot > 0f) Damage = Mathf.Min(1f, Damage + tooHot * 0.01f * safety.DamageSpeed * deltaTime);
+        if (tooHot > 0f) Damage.Hurt(tooHot * 0.01f * safety.DamageSpeed * deltaTime);
 
         // The automatic mode doesn't go on with a damaged core, but repairs it first
-        if (Damage >= safety.BreaksAt || (Autopilot.IsOn && Damage > 0f)) IsBroken = true;
-        if (IsBroken && !wasBroken)
+        if (!Damage.IsBroken && (Damage.Amount >= safety.BreaksAt || (Autopilot.IsOn && Damage.Amount > 0f)))
         {
+            Damage.Break();
             Stop("The core is damaged");
             Water.HasHeaters = false;
-            Note("Cooling the core down for a repair", ReactorAlertLevel.Danger);
+            Note("Cooling the core down for a repair", AlertLevel.Danger);
         }
-        wasBroken = IsBroken;
-        if (!IsBroken || !HasPower) return;
+        Damage.Tick(deltaTime);
+        if (!Damage.IsBroken || !HasPower) return;
 
         float degrees = safety.EmergencyCooling * deltaTime;
         Water.CoolTo(40f, degrees);
         Core.CoolTo(Water.Temperature + 10f, degrees * 4f);
     }
 
-    public bool CanRepair => Damage > 0f && Rods.AreIn && IsStopped && Core.FuelTemperature < settings.Safety.RepairBelow;
-
-    // For as long as the player holds the button at the pool. The automatic mode does it by itself.
-    public void Repair(float deltaTime)
+    private string GetRepairProblem()
     {
-        if (!CanRepair) return;
-        Repaired += deltaTime / (settings.Safety.RepairTime * Mathf.Max(Damage, 0.1f));
-        if (Repaired < 1f) return;
+        if (!IsStopped) return "Stop the reactor first";
+        if (!Rods.AreIn) return "Wait until the rods are in";
+        return Core.FuelTemperature < settings.Safety.RepairBelow ? null : $"Too hot, {Core.FuelTemperature:0} °C. Wait";
+    }
 
-        Fuel.Lose(settings.Safety.FuelLost * Damage);
-        Repaired = 0f;
-        Damage = 0f;
-        IsBroken = false;
+    private void FinishRepair(float damage)
+    {
+        Fuel.Lose(settings.Safety.FuelLost * damage);
         Note("The core is repaired");
     }
 
