@@ -8,8 +8,11 @@ using UnityEngine.Rendering;
 
 // Tools > Import Machines
 // Turns what the modelling script exported (a folder per machine with its .fbx, .json and .png) into a model, a prefab
-// and an icon. All machines share the materials in Assets/Prefabs/Models/Materials. A material that is already there
-// stays as it is, so it can be tuned in the Inspector. Run Tools > Fill Build Menu afterwards.
+// and an icon. All machines share the materials in Assets/Prefabs/Models/Materials. Importing again brings them up to
+// date, except for the values that were changed in the Inspector: what the importer gave a material is written down in
+// its .meta file, and only what is still the same is replaced. Run Tools > Fill Build Menu afterwards.
+// A machine that went through "make.py bake" also has a picture with its corners, dirt and worn edges. Then it gets a
+// variant of every material it uses, which only adds that picture and follows the shared material in everything else.
 public static class MachineImporter
 {
     private const string ModelFolder = "Assets/Prefabs/Models/Machines";
@@ -18,17 +21,20 @@ public static class MachineImporter
     private const string PrefabFolder = "Assets/Prefabs/Build Prefabs";
     private const string IconFolder = "Assets/Textures/Build Icons";
     private static readonly string[] LoopingClips = { "_Run", "_Idle", "_CycleAlarm" };
+    private const string FlameShader = "Machines/Flame";
+    private const string BakedShader = "Machines/Machine Lit";
     private const string Mark = "imported by MachineImporter";
 
 #pragma warning disable CS0649 // JsonUtility fills these in
     [Serializable] private class MaterialList { public SharedMaterial[] materials; }
     [Serializable] private class SharedMaterial
     {
-        public string name, tile;
+        public string name, tile, from;   // from: the model file it comes from, empty for the ones that everybody shares
         public float size, r, g, b, a, smooth, bump, er, eg, eb;
         public bool clip;
+        public float[] fire;   // three colours: edge, body, core
     }
-    [Serializable] private class Machine { public string name; public int width, depth; public float height; public Port[] ports; public string[] materials; }
+    [Serializable] private class Machine { public string name; public int width, depth; public float height; public Port[] ports; public string[] materials, clean; public bool baked; public SharedMaterial[] own; }
     [Serializable] private class Port { public string node, kind, direction; public int x, y; }
 #pragma warning restore CS0649
 
@@ -69,11 +75,25 @@ public static class MachineImporter
             return false;
         }
 
-        Dictionary<string, Material> materials = CreateMaterials(tiles);
+        SharedMaterial[] shared = ReadMaterials($"{tiles}/materials.json");
+        foreach (Machine machine in machines) machine.own = FindOwnMaterials(machine, $"{folder}/{machine.name}/materials_extra.json");
+        List<string> missing = machines.SelectMany(machine => FindMissing(machine, shared, tiles)).ToList();
+        if (missing.Count > 0)
+        {
+            Debug.LogError("Nothing was imported, because materials are missing. Run \"make.py materials\" first, which adds " +
+                "them to the .json of every machine.\n" + string.Join("\n", missing));
+            return false;
+        }
+
+        ImportTextures(tiles);
+        Dictionary<string, Material> materials = shared.ToDictionary(one => one.name, one => CreateOrUpdate(one, $"{MaterialFolder}/{one.name}.mat"));
         foreach (Machine machine in machines)
         {
             string files = $"{folder}/{machine.name}/{machine.name}";
-            GameObject model = ImportModel(machine, files + ".fbx", materials);
+            Dictionary<string, Material> used = new(materials);
+            foreach (SharedMaterial own in machine.own) used[own.name] = CreateOrUpdate(own, GetOwnPath(own));
+            if (machine.baked) used = CreateVariants(machine, files + "_Baked.png", used);
+            GameObject model = ImportModel(machine, files + ".fbx", used);
             CreatePrefab(machine, model);
             if (File.Exists(files + ".png")) ImportIcon(machine, files + ".png");
             UpdateDefinition(machine);
@@ -91,11 +111,10 @@ public static class MachineImporter
         private void OnPostprocessAnimation(GameObject root, AnimationClip clip)
         {
             if (assetImporter.userData != Mark) return;
-            foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(clip))
-            {
-                Transform part = root.transform.Find(binding.path);
-                if (part != null && binding.path != "" && IsStill(part)) AnimationUtility.SetEditorCurve(clip, binding, null);
-            }
+            // All in one go: every separate change makes Unity build the whole clip again, which takes minutes
+            EditorCurveBinding[] still = AnimationUtility.GetCurveBindings(clip).Where(binding =>
+                binding.path != "" && root.transform.Find(binding.path) is var part && part != null && IsStill(part)).ToArray();
+            AnimationUtility.SetEditorCurves(clip, still, new AnimationCurve[still.Length]);
         }
 
         private static bool IsStill(Transform part) =>
@@ -105,7 +124,122 @@ public static class MachineImporter
 
     // ---- Materials ----
 
-    private static Dictionary<string, Material> CreateMaterials(string tiles)
+    private static SharedMaterial[] ReadMaterials(string file) => JsonUtility.FromJson<MaterialList>(File.ReadAllText(file)).materials;
+
+    // A model file can add materials of its own. They are in the .json of the machine, or in a file beside it.
+    private static SharedMaterial[] FindOwnMaterials(Machine machine, string extraFile)
+    {
+        List<SharedMaterial> own = new(machine.own ?? Array.Empty<SharedMaterial>());
+        if (File.Exists(extraFile)) own.AddRange(ReadMaterials(extraFile).Where(extra => own.All(other => other.name != extra.name)));
+        foreach (SharedMaterial material in own)
+            if (string.IsNullOrEmpty(material.from)) material.from = machine.name;
+        return own.ToArray();
+    }
+
+    private static IEnumerable<string> FindMissing(Machine machine, SharedMaterial[] shared, string tiles)
+    {
+        foreach (string name in machine.materials)
+        {
+            SharedMaterial material = machine.own.Concat(shared).FirstOrDefault(other => other.name == name);
+            if (material == null) yield return $"{machine.name}: the material {name}";
+            else if (material.tile != "" && !File.Exists($"{tiles}/{material.tile}_Color.png"))
+                yield return $"{machine.name}: the texture {material.tile}_Color.png of the material {name}";
+        }
+    }
+
+    // Two model files can use one name for different things. Then the second gets the name of its file behind it.
+    private static string GetOwnPath(SharedMaterial own)
+    {
+        string path = $"{MaterialFolder}/{own.name}.mat";
+        if (!File.Exists(path)) return path;
+        SharedMaterial before = ReadRecord(path);
+        if (before == null || before.from == own.from) return path;
+        before.from = own.from;
+        return JsonUtility.ToJson(before) == JsonUtility.ToJson(own) ? path : $"{MaterialFolder}/{own.name}_{own.from}.mat";
+    }
+
+    // What the importer gave this material the last time, or null if that was before it wrote it down
+    private static SharedMaterial ReadRecord(string path)
+    {
+        string record = AssetImporter.GetAtPath(path).userData;
+        return record == "" ? null : JsonUtility.FromJson<SharedMaterial>(record);
+    }
+
+    private static Material CreateOrUpdate(SharedMaterial shared, string path)
+    {
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null) AssetDatabase.CreateAsset(material = CreateMaterial(shared), path);
+        else
+        {
+            SharedMaterial before = ReadRecord(path);
+            if (before != null)
+            {
+                // Another model file with the same values uses it too: it stays with the first
+                string from = shared.from;
+                shared.from = before.from;
+                bool isSame = JsonUtility.ToJson(before) == JsonUtility.ToJson(shared);
+                shared.from = from;
+                if (isSame) return material;
+            }
+            Material fresh = CreateMaterial(shared), old = before == null ? null : CreateMaterial(before);
+            if (old == null || (material.shader == old.shader && fresh.shader != old.shader))
+            {
+                fresh.name = material.name;
+                EditorUtility.CopySerialized(fresh, material);
+            }
+            else ReplaceUntouched(material, old, fresh);
+            EditorUtility.SetDirty(material);
+            UnityEngine.Object.DestroyImmediate(fresh);
+            if (old != null) UnityEngine.Object.DestroyImmediate(old);
+        }
+        AssetImporter importer = AssetImporter.GetAtPath(path);
+        importer.userData = JsonUtility.ToJson(shared);
+        EditorUtility.SetDirty(importer);
+        AssetDatabase.WriteImportSettingsIfDirty(path);
+        return material;
+    }
+
+    // Gives a material its new values, but not where somebody changed it in the Inspector
+    private static void ReplaceUntouched(Material material, Material old, Material fresh)
+    {
+        const float SmallestChange = 0.0005f;
+        bool IsSame(Vector4 a, Vector4 b) => (a - b).sqrMagnitude < SmallestChange * SmallestChange;
+
+        Shader shader = fresh.shader;
+        for (int i = 0; i < shader.GetPropertyCount(); i++)
+        {
+            string name = shader.GetPropertyName(i);
+            if (!material.HasProperty(name) || !old.HasProperty(name)) continue;
+            switch (shader.GetPropertyType(i))
+            {
+                case ShaderPropertyType.Color:
+                case ShaderPropertyType.Vector:
+                    if (IsSame(material.GetVector(name), old.GetVector(name))) material.SetVector(name, fresh.GetVector(name));
+                    break;
+                case ShaderPropertyType.Float:
+                case ShaderPropertyType.Range:
+                    if (Mathf.Abs(material.GetFloat(name) - old.GetFloat(name)) < SmallestChange) material.SetFloat(name, fresh.GetFloat(name));
+                    break;
+                case ShaderPropertyType.Texture:
+                    if (material.GetTexture(name) == old.GetTexture(name)) material.SetTexture(name, fresh.GetTexture(name));
+                    if (IsSame(material.GetTextureScale(name), old.GetTextureScale(name))) material.SetTextureScale(name, fresh.GetTextureScale(name));
+                    break;
+            }
+        }
+        foreach (string keyword in old.shaderKeywords.Union(fresh.shaderKeywords))
+        {
+            if (material.IsKeywordEnabled(keyword) != old.IsKeywordEnabled(keyword)) continue;
+            if (fresh.IsKeywordEnabled(keyword)) material.EnableKeyword(keyword);
+            else material.DisableKeyword(keyword);
+        }
+        if (material.globalIlluminationFlags == old.globalIlluminationFlags) material.globalIlluminationFlags = fresh.globalIlluminationFlags;
+        if (material.renderQueue != old.renderQueue || fresh.renderQueue == old.renderQueue) return;
+        material.renderQueue = fresh.renderQueue;   // it became transparent, or it isn't anymore
+        material.SetOverrideTag("RenderType", fresh.GetTag("RenderType", false));
+        foreach (string pass in new[] { "DepthOnly", "ShadowCaster" }) material.SetShaderPassEnabled(pass, fresh.GetShaderPassEnabled(pass));
+    }
+
+    private static void ImportTextures(string tiles)
     {
         Directory.CreateDirectory(TextureFolder);
         List<string> added = new();
@@ -118,16 +252,6 @@ public static class MachineImporter
         }
         AssetDatabase.Refresh();
         foreach (string path in added) SetTexture(path);
-
-        Dictionary<string, Material> materials = new();
-        foreach (SharedMaterial shared in JsonUtility.FromJson<MaterialList>(File.ReadAllText($"{tiles}/materials.json")).materials)
-        {
-            string path = $"{MaterialFolder}/{shared.name}.mat";
-            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null) AssetDatabase.CreateAsset(material = CreateMaterial(shared), path);
-            materials.Add(shared.name, material);
-        }
-        return materials;
     }
 
     private static void SetTexture(string path)
@@ -140,8 +264,8 @@ public static class MachineImporter
         importer.mipmapEnabled = true;
         importer.streamingMipmaps = true;
         importer.anisoLevel = 8;
-        // The lettering would get thinner and vanish in the distance
-        importer.mipMapsPreserveCoverage = path.Contains("Decals_");
+        // Lettering and the needles of trees would get thinner and vanish in the distance
+        importer.mipMapsPreserveCoverage = path.Contains("Decals_") || path.Contains("Spruce_");
         importer.alphaTestReferenceValue = 0.5f;
         importer.textureCompression = isNormal ? TextureImporterCompression.Compressed : TextureImporterCompression.CompressedHQ;
         importer.SaveAndReimport();
@@ -151,12 +275,15 @@ public static class MachineImporter
     {
         Texture2D Find(string part) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{TextureFolder}/{shared.tile}_{part}.png");
 
+        if (shared.fire is { Length: 9 }) return CreateFire(shared.fire);
+
         Material material = new(Shader.Find("Universal Render Pipeline/Lit"));
         Color color = new Color(shared.r, shared.g, shared.b).gamma;   // the numbers are linear
         color.a = shared.a;
         material.SetColor("_BaseColor", color);
         material.SetFloat("_Smoothness", shared.smooth);
         material.SetFloat("_Metallic", 0f);
+        material.SetShaderPassEnabled("MOTIONVECTORS", false);   // nothing uses them
 
         if (shared.tile != "")
         {
@@ -183,11 +310,23 @@ public static class MachineImporter
         {
             material.SetFloat("_AlphaClip", 1f);
             material.SetFloat("_Cutoff", 0.5f);
+            material.SetFloat("_AlphaToMask", 1f);   // smooth edges with MSAA
             material.EnableKeyword("_ALPHATEST_ON");
             material.SetOverrideTag("RenderType", "TransparentCutout");
             material.renderQueue = (int)RenderQueue.AlphaTest;
         }
         else if (shared.a < 1f) MakeTransparent(material);
+        if (CanBeBaked(shared)) PrepareForBaking(material, shared);
+        return material;
+    }
+
+    private static Material CreateFire(float[] colors)
+    {
+        Material material = new(Shader.Find(FlameShader));
+        string[] names = { "_EdgeColor", "_BodyColor", "_CoreColor" };
+        for (int i = 0; i < names.Length; i++) material.SetColor(names[i], new Color(colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2]));
+        material.SetTexture("_NoiseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{TextureFolder}/Flame_Mask.png"));
+        material.EnableKeyword("_EMISSION");   // BuildGlow puts the fire out with it
         return material;
     }
 
@@ -217,6 +356,81 @@ public static class MachineImporter
         material.renderQueue = (int)RenderQueue.Transparent;
         material.SetShaderPassEnabled("DepthOnly", false);
         material.SetShaderPassEnabled("ShadowCaster", false);
+    }
+
+    // ---- What is baked for one machine ----
+
+    // Glass, water, screens and lamps stay clean
+    private static bool CanBeBaked(SharedMaterial shared) =>
+        shared.tile is not ("" or "Water") && shared.a >= 1f;
+
+    // The shader has everything of URP's Lit, so the look of the material doesn't change until it gets a baked map
+    private static void PrepareForBaking(Material material, SharedMaterial shared)
+    {
+        int queue = material.renderQueue;
+        MaterialGlobalIlluminationFlags glow = material.globalIlluminationFlags;
+        material.shader = Shader.Find(BakedShader);
+        material.renderQueue = queue;
+        material.globalIlluminationFlags = glow;
+        material.SetTexture("_GrungeMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{TextureFolder}/Grunge_Mask.png"));
+
+        (float dirt, float wear, float brightness, float metallic, float smoothness) = shared.tile switch
+        {
+            "Steel" or "Galvanised" or "Tread" or "Grate" or "Mesh" => (0.8f, 0.7f, 0.8f, 1f, 0.62f),
+            "Concrete" or "Brick" or "Rock" => (0.9f, 0.45f, 0.72f, 0f, 0.15f),
+            "Wood" => (0.9f, 0.5f, 0.66f, 0f, 0.2f),
+            "Plain" => (0.8f, 0.35f, 0.42f, 0f, 0.25f),
+            "Lagging" => (0.9f, 0.2f, 0.7f, 0f, 0.2f),
+            "Decals" => (0.2f, 0f, 0.7f, 0f, 0.2f),
+            "Melt" or "HotSteel" => (0f, 0f, 0.7f, 0f, 0.2f),   // only colder at its edges
+            _ => (1f, 1f, 0.6f, 0.8f, 0.5f)   // painted steel
+        };
+        material.SetFloat("_Dirt", dirt);
+        material.SetFloat("_Wear", wear);
+        material.SetColor("_WearColor", shared.tile == "Wood" ? new Color(0.72f, 0.58f, 0.42f) : new Color(brightness, brightness, brightness));
+        material.SetFloat("_WearMetallic", metallic);
+        material.SetFloat("_WearSmoothness", smoothness);
+    }
+
+    // All variants of a machine are in one file. They are kept when it is imported again, so nothing loses its reference.
+    private static Dictionary<string, Material> CreateVariants(Machine machine, string picture, Dictionary<string, Material> materials)
+    {
+        string start = $"{ModelFolder}/{machine.name}/{machine.name}", texturePath = start + "_Baked.png", path = start + "_Materials.asset";
+        Directory.CreateDirectory(Path.GetDirectoryName(texturePath));
+        File.Copy(picture, texturePath, true);
+        AssetDatabase.ImportAsset(texturePath, ImportAssetOptions.ForceUpdate);
+        TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(texturePath);
+        importer.sRGBTexture = false;
+        importer.wrapMode = TextureWrapMode.Clamp;
+        importer.streamingMipmaps = true;
+        importer.anisoLevel = 4;
+        importer.textureCompression = TextureImporterCompression.CompressedHQ;
+        importer.SaveAndReimport();
+        Texture2D baked = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+
+        Dictionary<string, Material> own = new(materials);
+        List<Material> old = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Material>().ToList();
+        foreach (string name in machine.materials)
+        {
+            if (!materials.TryGetValue(name, out Material shared) || shared.shader.name != BakedShader || (machine.clean != null && machine.clean.Contains(name))) continue;
+            Material variant = old.Find(other => other.name == name);
+            if (variant == null)
+            {
+                variant = new Material(shared) { name = name, parent = shared };
+                if (File.Exists(path)) AssetDatabase.AddObjectToAsset(variant, path);
+                else AssetDatabase.CreateAsset(variant, path);
+                variant.name = name;   // the first one is called after the file
+            }
+            old.Remove(variant);
+            if (variant.parent != shared) variant.parent = shared;
+            variant.SetTexture("_BakedMap", baked);
+            EditorUtility.SetDirty(variant);
+            own[name] = variant;
+        }
+        foreach (Material unused in old) AssetDatabase.RemoveObjectFromAsset(unused);
+        AssetDatabase.SaveAssets();
+        AssetDatabase.ImportAsset(path);
+        return own;
     }
 
     // ---- Model, prefab and icon ----
@@ -250,9 +464,7 @@ public static class MachineImporter
         foreach (AssetImporter.SourceAssetIdentifier old in importer.GetExternalObjectMap().Keys) importer.RemoveRemap(old);
         foreach (string name in machine.materials)
         {
-            if (materials.TryGetValue(name, out Material material))
-                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), name), material);
-            else Debug.LogError($"{machine.name} uses the material {name}, which isn't in materials.json.");
+            importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), name), materials[name]);
         }
         importer.userData = Mark;
         importer.SaveAndReimport();

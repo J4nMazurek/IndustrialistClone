@@ -10741,6 +10741,58 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1707549672}
   m_Mesh: {fileID: 0}
+--- !u!1 &1790997075
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1790997077}
+  - component: {fileID: 1790997076}
+  m_Layer: 0
+  m_Name: Machine Look
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1790997076
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1790997075}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78afed3bab0e06a4ca63e1446d265b53, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MachineLook
+  occlusion: 1
+  contact: 0.35
+  dirt: 1
+  grime: {r: 0.2, g: 0.145, b: 0.1, a: 1}
+  dust: {r: 0.52, g: 0.47, b: 0.4, a: 1}
+  wear: 1
+  cooling: 1
+  grungeSize: 1
+--- !u!4 &1790997077
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1790997075}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1801318326
 GameObject:
   m_ObjectHideFlags: 0
@@ -11330,3 +11382,4 @@ SceneRoots:
   - {fileID: 916286366}
   - {fileID: 872713765}
   - {fileID: 469318003}
+  - {fileID: 1790997077}
