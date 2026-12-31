@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// What a machine is doing, or why it isn't
+// What a machine is doing, or why it isn't. Add new ones at the end: logic uses the numbers (BuildSignals).
 public enum BuildStatus { NoRecipe, Working, Ready, MissingInput, TooCold, TooHot, OutputFull, NoPower, Off }
 
 // One placed building: what is inside it, how far its job is and how much power it gets.
@@ -23,13 +23,20 @@ public class Build
     public float ProductionProgress { get; private set; }   // 0 to 1
     public bool TakesFromGround => ActiveRecipe != null && ActiveRecipe.Inputs.Length == 0;   // pumps, drills and so on
 
-    // The switch on the machine. Off, it does nothing and uses no power. Not every model has one: Switch_Power.
+    // Off, it does nothing and uses no power. Set it through the Board, which knows who did it.
     public bool IsOn { get; set; } = true;
+    public bool CanSwitch { get; }      // not for storage, poles, batteries and pipe fixtures
+    public bool IsMachine => Definition.Recipes.Length > 0 || Task != null || NeedsPower;
 
     public bool NeedsPower => Definition.Power.Role == PowerRole.Consumer && Definition.Power.Kilowatts > 0f;
+    public float PowerDemand => Definition.Power.Kilowatts;   // kW of a machine at this moment. Only this says how much.
     public bool HasPower => timeWithoutPower < GameRules.Power.DryTime;
     public bool HasLostPower => hasHadPower && GetStatus(out _) == BuildStatus.NoPower;   // for the alarm
-    public float Speed { get; private set; } = 1f;  // 0 to 1, slower with too little power. Follows it a little later.
+    public bool CanRun => IsOn && (!NeedsPower || HasPower);   // whatever its work is
+
+    // How fast it works in this step, 1 = full speed. Everything that slows a machine down comes together here.
+    public float WorkSpeed => NeedsPower ? powerShare : 1f;
+    public float Speed { get; private set; } = 1f;   // the same a little later, for what the player sees and hears
 
     public PowerNode[] PowerNodes { get; }   // what Electricity moves power between. None for what doesn't use wires.
     public bool IsGenerator => generator != null;
@@ -39,21 +46,23 @@ public class Build
     public Junction Junction => InnerPipes as Junction;
     public Fixture Fixture => InnerPipes as Fixture;
     public BuildTask Task { get; }      // null for most buildings
+    public Alarms Alarms => Task?.Alarms;   // null for what can't have any
+    public Damage Damage => Task?.Damage;   // null for what can't break
+    public World World { get; set; }    // null for a building that was never placed
     public ResourceDefinition Choice { get; set; }   // what the player picked for it, like what a filter lets through
     public List<Wire> Wires { get; } = new();   // of all its power nodes
 
-    // What can be read and set on it. Only made when somebody asks for it.
-    public ControlBoard Board
-    {
-        get
-        {
-            if (board != null) return board;
-            board = new ControlBoard();
-            Task?.AddTo(board);
-            return board;
-        }
-    }
+    // Everything about it that can be read or set, by the hand of the player and by logic. Only made when somebody asks
+    // for it, so it costs nothing for all the other buildings.
+    public ControlBoard Board => board ??= BuildSignals.CreateBoard(this);
     private ControlBoard board;
+
+    // What a copy of it should have: the way it was before logic changed it. A copy has no logic of its own.
+    public float GetWithoutLogic(string key, float now) =>
+        WasSetBy(key) == SetBy.Logic && board.TryGetSignal(key, out Signal signal) ? signal.ValueWithoutLogic : now;
+
+    // Who set one of its signals last, without making a board for it
+    public SetBy WasSetBy(string key) => board != null && board.TryGetSignal(key, out Signal signal) ? signal.LastSetBy : SetBy.Nobody;
 
     private readonly MachineNodes nodes;
     private readonly Generator generator;    // null for everything else
@@ -96,6 +105,7 @@ public class Build
         if (definition.IsJunction) InnerPipes = new Junction(instanceID, definition, position, Rotation);
         else if (definition.IsFixture) InnerPipes = Fixture.Create(this);
         if (definition.Task != null) Task = definition.Task.Create(this);
+        CanSwitch = InnerPipes == null && (Task != null ? Task.CanSwitchOff : NeedsPower || IsGenerator || definition.Recipes.Length > 0);
 
         // Machines with a single recipe don't need the player to choose. A task that does the work itself only
         // needs one to know what its ports are for.
@@ -166,7 +176,7 @@ public class Build
         powerShare = share;
         hasHadPower |= share > 0f;
         timeWithoutPower = share > 0f ? 0f : timeWithoutPower + deltaTime;
-        Speed = hadPower ? Mathf.Lerp(Speed, share, deltaTime * GameRules.Power.SpeedChange) : share;
+        Speed = hadPower ? Mathf.Lerp(Speed, WorkSpeed, deltaTime * GameRules.Power.SpeedChange) : WorkSpeed;
     }
 
     // kJ in a building with one power node
@@ -214,7 +224,7 @@ public class Build
     public BuildStatus GetStatus(out int slot)
     {
         slot = 0;
-        if (!IsOn) return BuildStatus.Off;
+        if (!IsOn) return BuildStatus.Off;   // what stops every kind of building comes first
         if (Task is { RunsRecipe: false }) return Task.GetStatus(out slot);
         if (ActiveRecipe == null) return Task?.Status ?? BuildStatus.NoRecipe;
 
@@ -240,7 +250,7 @@ public class Build
         }
 
         if (status == BuildStatus.Ready) StartJob();
-        ProductionProgress += deltaTime * (NeedsPower ? powerShare : 1f) / ActiveRecipe.Duration;
+        ProductionProgress += deltaTime * WorkSpeed / ActiveRecipe.Duration;
         if (ProductionProgress >= Finished) FinishJob();
         return true;
     }

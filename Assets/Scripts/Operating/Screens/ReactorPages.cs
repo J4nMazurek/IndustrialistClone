@@ -2,46 +2,6 @@ using UnityEngine;
 
 // The smaller screens of the reactor building. What is on a screen belongs to the controls right in front of it.
 
-// A row of tiles that light up when something is wrong
-public class ReactorAlarmPage : ScreenPage
-{
-    private readonly Reactor reactor;
-
-    public override float DotSize => 0.008f;
-
-    public ReactorAlarmPage(Reactor reactor) => this.reactor = reactor;
-
-    protected override void Draw()
-    {
-        const int rows = 2;
-        int columns = (reactor.Alarms.Tiles.Count + rows - 1) / rows;
-        float width = (float)Canvas.Width / columns;
-        int height = Canvas.Height / rows;
-        for (int i = 0; i < reactor.Alarms.Tiles.Count; i++)
-        {
-            ReactorAlarms.Tile tile = reactor.Alarms.Tiles[i];
-            int x = Mathf.RoundToInt(i % columns * width), y = i / columns * height;
-            int right = Mathf.RoundToInt((i % columns + 1) * width);
-            bool isLit = tile.IsOn && (!tile.IsNew || IsBlinkOn);
-            Color32 color = tile.Level == ReactorAlertLevel.Danger ? Look.Danger : Look.Warning;
-            if (isLit) Canvas.Fill(x + 1, y + 1, right - x - 2, height - 2, color);
-            else Canvas.Box(x + 1, y + 1, right - x - 2, height - 2, Look.Lines);
-
-            // Its number is the one in the manual. Two words stand under each other if they don't fit side by side.
-            Color32 textColor = isLit ? Look.Background : Look.Dim;
-            Canvas.Text(x + 4, y + height / 2 - 3, tile.Number, isLit ? Look.Background : Look.Text);
-            int left = x + 4 + Canvas.Measure("A00") + 2, middle = (left + right) / 2;
-            string[] words = tile.Name.Split(' ');
-            if (Canvas.Measure(tile.Name) < right - left - 6) Canvas.Text(middle, y + height / 2 - 3, tile.Name, textColor, 1, TextSide.Middle);
-            else
-            {
-                Canvas.Text(middle, y + height / 2 - 8, words[0], textColor, 1, TextSide.Middle);
-                Canvas.Text(middle, y + height / 2 + 1, words[^1], textColor, 1, TextSide.Middle);
-            }
-        }
-    }
-}
-
 public class ReactorRodPage : ScreenPage
 {
     private static readonly string[] names = { "A", "B", "C", "D" };
@@ -241,8 +201,8 @@ public class ReactorHallPage : ScreenPage
     {
         int y = Header("Reactor core", 0, 0, 0, 2) + 2;
         int width = Canvas.Width - Margin * 2;
-        bool isDamaged = reactor.Damage > 0f;
-        y = Row(Margin, y, width, "Damage", Percent(reactor.Damage), isDamaged ? Look.Danger : Look.Good);
+        bool isDamaged = reactor.Damage.Amount > 0f;
+        y = Row(Margin, y, width, "Damage", Percent(reactor.Damage.Amount), isDamaged ? Look.Danger : Look.Good);
         y = Row(Margin, y, width, "Fuel", $"{Number(reactor.Core.FuelTemperature)}°C");
         y = Row(Margin, y, width, "Pressure", $"{Number(reactor.Water.Pressure, "0.0")} MPa");
         if (!isDamaged)
@@ -250,10 +210,10 @@ public class ReactorHallPage : ScreenPage
             Canvas.Text(Margin, y + 6, reactor.IsStopped ? "Stopped" : "Nothing to repair", Look.Dim);
             return;
         }
-        Bar(Margin, y + 4, width, 13, reactor.Repaired, Look.Good);
-        string text = reactor.Autopilot.IsOn ? (reactor.CanRepair ? "Repairs itself. Hold the button to help" : "Cools down and repairs itself")
-            : reactor.CanRepair ? "Hold the button to repair" : !reactor.IsStopped ? "Stop the reactor first"
+        Bar(Margin, y + 4, width, 13, reactor.Damage.Repaired, Look.Good);
+        string text = reactor.Autopilot.IsOn ? (reactor.Damage.CanRepair ? "Repairs itself. Hold the button to help" : "Cools down and repairs itself")
+            : reactor.Damage.CanRepair ? "Hold the button to repair" : !reactor.IsStopped ? "Stop the reactor first"
             : $"Too hot to repair. Wait for {Number(reactor.Settings.Safety.RepairBelow)}°C";
-        Canvas.Paragraph(Margin, y + 24, width, text, reactor.CanRepair && IsBlinkOn ? Look.Bright : Look.Text);
+        Canvas.Paragraph(Margin, y + 24, width, text, reactor.Damage.CanRepair && IsBlinkOn ? Look.Bright : Look.Text);
     }
 }

@@ -14,7 +14,7 @@ public abstract class BuildAnimator
 
     // For the smoke and sparks. A short pause between two jobs still counts as working.
     public bool IsWorking => idleTime < settings.OffDelay;
-    public virtual float Speed => build.NeedsPower ? build.Speed : 1f;   // with too little power it is slower
+    public virtual float Speed => build.Speed;   // with too little power it is slower
     public virtual float JobPart => 0f;                          // 0 to 1, how far the current job is
 
     protected BuildAnimator(Build build, ClipPlayer player, AnimationSettings settings, BuildGlow glow = null)

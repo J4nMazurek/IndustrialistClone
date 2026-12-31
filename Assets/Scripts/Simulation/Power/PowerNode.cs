@@ -76,7 +76,7 @@ public class PowerNode
             case PowerRole.Pole:
                 return Math.Min(most * 2.0, usualFlow * 3.0 + most * 0.02) - Stored;
             case PowerRole.Consumer:
-                return MachineTarget + most - Stored;
+                return MachineTarget + Build.PowerDemand * seconds - Stored;
             // Less the fuller it is, so batteries that are wired in a loop even out
             case PowerRole.Battery:
                 double empty = power.Stores - Stored;
@@ -115,7 +115,7 @@ public class PowerNode
 
     // kJ with which a machine runs at full speed. With less it runs slower, so it slows down gently.
     // At least enough for two hops, or its speed would go up and down with them.
-    private double MachineTarget => power.Kilowatts * Math.Max(GameRules.Power.MachineHolds,
+    private double MachineTarget => Build.PowerDemand * Math.Max(GameRules.Power.MachineHolds,
         GameRules.Power.StepsPerHop * GameRules.Steps.Seconds * 2f);
 
     // What a machine can run at now, 0 to 1. Uses the power for it if the machine wants to run.
@@ -123,9 +123,10 @@ public class PowerNode
     {
         const float Least = 0.01f;   // with less than this it stands still
 
+        if (Build.PowerDemand <= 0f) return 1f;
         double share = Math.Min(1.0, Stored / MachineTarget);
         if (share < Least) return 0f;
-        if (wantsPower) Stored = Math.Max(0.0, Stored - share * power.Kilowatts * deltaTime);
+        if (wantsPower) Stored = Math.Max(0.0, Stored - share * Build.PowerDemand * deltaTime);
         return share >= AlmostAll ? 1f : (float)share;
     }
 }

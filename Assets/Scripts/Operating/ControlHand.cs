@@ -184,10 +184,10 @@ public class ControlHand : MonoBehaviour
         }
 
         Play(click);
-        if (part.IsSwitch) part.Control.Set(part.Control.Get() > 0.5f ? 0f : 1f);
+        if (part.IsSwitch) part.Control.SetByHand(part.Control.Get() > 0.5f ? 0f : 1f);
         else if (part.IsButton && part.Control.Hold == null)
         {
-            part.Control.Set(1f);
+            part.Control.SetByHand(1f);
             part.ShowPressed();
         }
         else
@@ -239,7 +239,7 @@ public class ControlHand : MonoBehaviour
     private void SetValue(ControlPart part, float value)
     {
         value = Mathf.Clamp01(Mathf.Round(value / DragStep) * DragStep);
-        if (!Mathf.Approximately(value, part.Control.Get())) part.Control.Set(value);
+        if (!Mathf.Approximately(value, part.Control.Get())) part.Control.SetByHand(value);
     }
 
     private void LetGo()

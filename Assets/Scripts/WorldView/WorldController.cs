@@ -213,8 +213,8 @@ public class WorldController : MonoBehaviour
     {
         ResourceDefinition old = build.Choice;
         if (choice == old) return;
-        World.SetChoice(build, choice);
-        Remember(HistoryThing.Choice, 0, 0, () => World.SetChoice(build, old), () => World.SetChoice(build, choice));
+        SetChoiceWithoutUndo(build, choice);
+        Remember(HistoryThing.Choice, 0, 0, () => SetChoiceWithoutUndo(build, old), () => SetChoiceWithoutUndo(build, choice));
     }
 
     // Undo and redo return what happened, for the player. Null if there was nothing to do.
@@ -269,9 +269,16 @@ public class WorldController : MonoBehaviour
         placementEffects.Placed(wire);
     }
 
+    // Through the board, so logic and the signs know that it was done by hand
+    private static void SetChoiceWithoutUndo(Build build, ResourceDefinition choice)
+    {
+        if (build.Board.TryGetSignal(BuildSignals.Choice, out Signal signal)) signal.Set(choice, SetBy.Hand);
+    }
+
     private void SetFixtureWithoutUndo(Build build, int setting)
     {
-        World.SetFixture(build, setting);
+        if (build.Board.TryGetSignal(BuildSignals.Open, out Signal open)) open.Set(setting == 0 ? 1f : 0f, SetBy.Hand);
+        else if (build.Board.TryGetSignal(BuildSignals.Limit, out Signal limit)) limit.Set(GameRules.Pipes.GateTemperatures[setting], SetBy.Hand);
         placementEffects.Switched();
     }
 

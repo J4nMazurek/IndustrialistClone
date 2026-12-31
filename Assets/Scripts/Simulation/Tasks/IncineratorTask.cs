@@ -33,6 +33,12 @@ public class IncineratorTask : BuildTask
         return accepted;
     }
 
+    public override void AddTo(ControlBoard board)
+    {
+        board.AddPercent("Level", () => "Waiting to burn", () => (float)Waiting.Amount / Capacity);
+        board.AddPercent("Progress", () => "Progress", () => Progress);
+    }
+
     public override void Tick(float deltaTime)
     {
         if (Status is not (BuildStatus.Working or BuildStatus.Ready)) return;
@@ -42,7 +48,7 @@ public class IncineratorTask : BuildTask
             isBurning = true;
         }
 
-        progress += deltaTime * Build.Speed / definition.BurnTime;
+        progress += deltaTime * Build.WorkSpeed / definition.BurnTime;
         if (progress < 1f) return;
         progress = 0f;
         isBurning = false;

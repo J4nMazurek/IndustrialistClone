@@ -11,7 +11,7 @@ public static class InspectTexts
     public static string GetState(Build build, Weather weather, string interactKey)
     {
         if (build.Junction != null) return "Two pipes cross here without joining";
-        if (!build.IsOn) return "Switched off";
+        if (!build.IsOn) return "Switched off" + GetWho(build, BuildSignals.On);
         if (build.Fixture != null) return FixtureTexts.GetState(build, interactKey);
         if (TaskTexts.GetState(build) is string taskState) return taskState;
 
@@ -26,6 +26,14 @@ public static class InspectTexts
             _ => GetBatteryState(build)
         };
     }
+
+    // " by hand", for whoever wonders why it does that
+    public static string GetWho(Build build, string key) => build.WasSetBy(key) switch
+    {
+        SetBy.Hand => " by hand",
+        SetBy.Logic => " by logic",
+        _ => ""
+    };
 
     public static string GetState(PipeNetwork network)
     {
@@ -90,7 +98,7 @@ public static class InspectTexts
             BuildStatus.TooHot => $"{recipe.Inputs[slot].Resource.DisplayName} is too hot, " +
                 $"waiting for {Degrees(recipe.Inputs[slot].NeedsBelow)}",
             BuildStatus.NoPower => GetNoPowerReason(build),
-            BuildStatus.Off => "Switched off",
+            BuildStatus.Off => "Switched off" + GetWho(build, BuildSignals.On),
             BuildStatus.OutputFull => $"No room for more {recipe.Outputs[slot].Name}",
             _ => GetWorkingState(build)
         };
@@ -177,7 +185,7 @@ public static class InspectTexts
 
     public static string GetUse(Build machine)
     {
-        float needed = machine.Definition.Power.Kilowatts;
+        float needed = machine.PowerDemand;
         return IsSlow(machine) ? $"{Power(needed * machine.Speed)} of {Power(needed)}" : Power(needed);
     }
 

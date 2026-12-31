@@ -30,7 +30,7 @@ public class ReactorOverviewPage : ScreenPage
     {
         int y = Header("Events", 0, 0, SideWidth) + 1;
         bool isFirst = true;
-        foreach (ReactorEvents.Entry entry in reactor.Events.Entries)
+        foreach (MachineEvents.Entry entry in reactor.Events.Entries)
         {
             if (y > Canvas.Height - LineHeight * 2) break;
             Color32 color = isFirst ? Look.Get(entry.Level) : Dimmed(Look.Get(entry.Level));
@@ -109,7 +109,7 @@ public class ReactorOverviewPage : ScreenPage
     private string GetState(out Color32 color)
     {
         color = Look.Danger;
-        if (reactor.IsBroken) return "Core damaged";
+        if (reactor.Damage.IsBroken) return "Core damaged";
         if (!task.HasPower) return "No electricity";
         if (reactor.IsStopped) return IsBlinkOn ? "Scram" : "";
         color = Look.Good;
@@ -158,7 +158,7 @@ public class ReactorOverviewPage : ScreenPage
             Canvas.Text(x, y, "No problems", Look.Good);
             return;
         }
-        foreach (ReactorAlarms.Tile tile in reactor.Alarms.Tiles)
+        foreach (Alarm tile in reactor.Alarms.All)
         {
             if (!tile.IsOn || y > Canvas.Height - LineHeight) continue;
             y = Canvas.Paragraph(x, y, width, tile.Text, Look.Get(tile.Level), 1, TextSide.Left, 3) + 1;

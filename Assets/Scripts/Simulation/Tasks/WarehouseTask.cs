@@ -52,6 +52,8 @@ public class WarehouseTask : BuildTask, IHasWays
         return Stock.Contents[turn].Resource;
     }
 
+    public override void AddTo(ControlBoard board) => board.AddPercent("Level", () => "How full", () => Level);
+
     public int GetAmount(ResourceDefinition resource) =>
         Stock.GetAmount(resource) + (Exit.Resource == resource ? Exit.Amount : 0);
 }

@@ -21,10 +21,10 @@ public class ScreenLook
     public Color32 Warning = new(255, 150, 30, 255);
     public Color32 Danger = new(255, 50, 40, 255);
 
-    public Color32 Get(ReactorAlertLevel level) => level switch
+    public Color32 Get(AlertLevel level) => level switch
     {
-        ReactorAlertLevel.Danger => Danger,
-        ReactorAlertLevel.Warning => Warning,
+        AlertLevel.Danger => Danger,
+        AlertLevel.Warning => Warning,
         _ => Text
     };
 }

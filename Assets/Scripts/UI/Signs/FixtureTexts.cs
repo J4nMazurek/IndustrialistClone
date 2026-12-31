@@ -34,10 +34,11 @@ public static class FixtureTexts
     public static string GetState(Build build, string interactKey)
     {
         string click = CameraController.IsTopDown ? "Click" : $"Press {interactKey}";
+        string who = InspectTexts.GetWho(build, BuildSignals.Open);
         return build.Fixture switch
         {
-            Valve valve => valve.IsClosed ? $"Closed. {click} to open it" : $"Open. {click} to close it",
-            Drain drain => drain.IsClosed ? $"Closed. {click} to open it" : $"Empties the pipe. {click} to close it",
+            Valve valve => valve.IsClosed ? $"Closed{who}. {click} to open it" : $"Open{who}. {click} to close it",
+            Drain drain => drain.IsClosed ? $"Closed{who}. {click} to open it" : $"Empties the pipe. {click} to close it",
             Filter when IsMissingChoice(build) => "Lets nothing through until you choose something",
             Filter => $"Only lets {build.Choice.DisplayName} through",
             HeatGate gate => $"Straight on from {Degrees(gate.Limit)}. {click} to change that",

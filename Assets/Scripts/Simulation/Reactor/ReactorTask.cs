@@ -25,7 +25,7 @@ public class ReactorTask : BuildTask
 
     public override void AddTo(ControlBoard board) => ReactorBoard.AddTo(board, this);
 
-    public bool HasPower => Build.IsOn && (!Build.NeedsPower || Build.HasPower);
+    public bool HasPower => Build.CanRun;
     public float NeedsKilowatts => Build.Definition.Power.Kilowatts;
     public int RodsWaiting => Build.GetInput(FuelRod).Amount;
     public int SpentWaiting => Build.GetOutput(SpentFuel).Amount;
@@ -116,21 +116,23 @@ public class ReactorTask : BuildTask
         return Reactor.IsHeatStuck ? BuildStatus.MissingInput : BuildStatus.Working;
     }
 
-    public override bool IsBroken => Reactor.IsBroken;   // for the Alarm Siren
+    public override Alarms Alarms => Reactor.Alarms;
+    public override Damage Damage => Reactor.Damage;
 
     // A copy starts cold and on automatic, whoever was in control here
-    public override object CopySettings() => (Reactor.Autopilot.Knob, HasRoomLights);
+    public override object CopySettings() =>
+        (Build.GetWithoutLogic("Power", Reactor.Autopilot.Knob * 100f) / 100f, HasRoomLights);
 
     public override void PasteSettings(object settings) =>
         (Reactor.Autopilot.Knob, HasRoomLights) = ((float, bool))settings;
 
-    public override bool HasProblem => Reactor.IsBroken || (Reactor.IsStopped && !Reactor.Autopilot.IsOn) || Reactor.Alarms.IsLoud;
+    public override bool HasProblem => Reactor.Damage.IsBroken || (Reactor.IsStopped && !Reactor.Autopilot.IsOn) || Reactor.Alarms.IsLoud;
 
     public override string StateText
     {
         get
         {
-            if (Reactor.IsBroken)
+            if (Reactor.Damage.IsBroken)
                 return Reactor.Autopilot.IsOn ? "The core is damaged. It cools down and repairs itself" : "The core is damaged. Repair it at the pool inside";
             if (Reactor.IsStopped && HasPower && !Reactor.Autopilot.IsOn)
                 return $"Scram (emergency stop): {Reactor.StopReason}. Reset it in the control room";

@@ -56,6 +56,13 @@ public class DepotTask : BuildTask
         return accepted;
     }
 
+    public override void AddTo(ControlBoard board)
+    {
+        board.AddPercent("Platform", () => "Platform, how full", () => (float)Platform.Amount / Build.GetInputCapacity(0));
+        board.AddPercent("Load", () => "Load of the vehicle", () => Level);
+        board.AddOnOff("IsHere", "Vehicle is here", () => Phase == DepotPhase.Loading);
+    }
+
     public override void Tick(float deltaTime)
     {
         refusedTime -= deltaTime;
@@ -66,6 +73,7 @@ public class DepotTask : BuildTask
 
     private void LoadVehicle(float deltaTime)
     {
+        if (!Build.IsOn) return;   // it waits
         allowance = Mathf.Min(allowance, 1f) + Definition.Carries / Definition.LoadTime * deltaTime;
         int before = Load.Amount;
         Platform.MoveTo(Load, Mathf.Min((int)allowance, Definition.Carries - before));

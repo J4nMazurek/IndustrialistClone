@@ -1,19 +1,17 @@
 using System.Collections.Generic;
 
-public enum ReactorAlertLevel { Note, Warning, Danger }
-
-// The list of what happened, newest first. The control room shows it.
-public class ReactorEvents
+// The list of what happened to a machine, newest first. A screen of its control room can show it.
+public class MachineEvents
 {
     private const int MostEvents = 40;
 
     public readonly struct Entry
     {
-        public readonly float Time;   // seconds since the reactor was built
+        public readonly float Time;   // seconds since the machine was built
         public readonly string Text;
-        public readonly ReactorAlertLevel Level;
+        public readonly AlertLevel Level;
 
-        public Entry(float time, string text, ReactorAlertLevel level)
+        public Entry(float time, string text, AlertLevel level)
         {
             Time = time;
             Text = text;
@@ -25,7 +23,7 @@ public class ReactorEvents
 
     public IReadOnlyList<Entry> Entries => entries;
 
-    public void Add(float time, string text, ReactorAlertLevel level = ReactorAlertLevel.Note)
+    public void Add(float time, string text, AlertLevel level = AlertLevel.Note)
     {
         entries.Insert(0, new Entry(time, text, level));
         if (entries.Count > MostEvents) entries.RemoveAt(entries.Count - 1);

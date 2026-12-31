@@ -104,7 +104,7 @@ public class MachineShake : MonoBehaviour
             float nearness = 1f - GetDistance(build) / reach;
             if (nearness <= 0f || build.GetStatus(out _) != BuildStatus.Working) continue;
 
-            float machineSpeed = build.NeedsPower ? build.Speed : 1f;
+            float machineSpeed = build.Speed;
             float felt = machineStrength * Mathf.SmoothStep(0f, 1f, nearness) * machineSpeed;
             sum += felt * felt;
             speeds += felt * felt * machineSpeed;

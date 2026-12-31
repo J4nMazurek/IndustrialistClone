@@ -16,6 +16,7 @@ public static class ReactorBoard
         AddWater(board, reactor);
         AddSafety(board, reactor);
         AddReadings(board, task);
+        ReactorSignals.AddTo(board, task);
         ReactorManual.AddTexts(board, task);
         board.AddSwitch("Lights", "Room lights", () => task.HasRoomLights, isOn => task.HasRoomLights = isOn);
     }
@@ -37,19 +38,22 @@ public static class ReactorBoard
             int group = i;
             board.Add("Rods" + groupNames[i], new Control
             {
+                OnlyByHand = true,
                 Label = $"Rod bank {groupNames[i]}",
                 Get = () => 0f,
                 Set = _ => rods.Choose(group, !rods.IsChosen(group)),
                 GetText = () => rods.IsChosen(group) ? "Follows the slider" : "Stays where it is",
                 GetLock = LockedByAuto(reactor)
             });
+            board.AddOnOff($"Rods{groupNames[i]}_Follow", $"Rod bank {groupNames[i]} follows", () => rods.IsChosen(group),
+                follows => rods.Choose(group, follows), LockedByAuto(reactor));
             board.AddLamp("Rods" + groupNames[i], () => new Lamp(rods.IsChosen(group) ? LampColor.Green : LampColor.Off));
             board.AddReading("Rods" + groupNames[i], () => rods.GetPosition(group));
         }
 
         board.Add("Rods", new Control
         {
-            Label = "Rods out", Get = () => rods.Target, Set = rods.SetTarget, Step = step, GetText = RodText, GetLock = GetLock
+            Unit = "steps", Most = reactor.Settings.Rods.Steps, Label = "Rods out", Get = () => rods.Target, Set = rods.SetTarget, Step = step, GetText = RodText, GetLock = GetLock
         });
         board.AddButton("RodsDown", "Rods 2 steps in", () => rods.SetTarget(rods.Target - step), RodText, GetLock);
         board.AddButton("RodsUp", "Rods 2 steps out", () => rods.SetTarget(rods.Target + step), RodText, GetLock);
@@ -86,7 +90,7 @@ public static class ReactorBoard
         board.AddLamp("Spray", () => new Lamp(water.HasSpray ? LampColor.Blue : LampColor.Off));
         board.Add("Relief", new Control
         {
-            Label = "Relief valve", Get = () => water.IsReliefOpen ? 1f : 0f, Set = value => water.WantsRelief = value > 0.5f,
+            Kind = SignalKind.Switch, Label = "Relief valve", Get = () => water.IsReliefOpen ? 1f : 0f, Set = value => water.WantsRelief = value > 0.5f,
             Hold = _ => water.WantsRelief = true, GetText = () => water.IsReliefOpen ? "Open" : "Hold to open", GetLock = isLocked
         });
 
@@ -117,27 +121,13 @@ public static class ReactorBoard
         board.AddButton("Reset", "Reset after a scram", () => reactor.TryReset(),
             () => reactor.IsStopped ? "Ready" : "Nothing to reset",
             () => !reactor.IsStopped || reactor.CanReset ? null : GetResetProblem(reactor));
-        board.AddButton("Silence", "Silence alarms", reactor.Alarms.Silence);
-
-        board.Add("Repair", new Control
-        {
-            Label = "Repair the core", Get = () => reactor.Repaired, Set = _ => { }, Hold = reactor.Repair,
-            GetText = () => $"{reactor.Repaired:0%} done", GetLock = () => GetRepairProblem(reactor)
-        });
     }
 
     private static string GetResetProblem(Reactor reactor)
     {
-        if (reactor.IsBroken) return "The core has to be repaired first";
+        if (reactor.Damage.IsBroken) return "The core has to be repaired first";
         if (!reactor.HasPower) return "There is no electricity";
         return reactor.Rods.AreIn ? reactor.Alarms.FindStopReason() : "Wait until the rods are in";
-    }
-
-    private static string GetRepairProblem(Reactor reactor)
-    {
-        if (reactor.Damage <= 0f) return "The core is fine";
-        if (!reactor.IsStopped) return "Stop the reactor first";
-        return reactor.CanRepair ? null : $"Too hot, {reactor.Core.FuelTemperature:0} °C. Wait";
     }
 
     private static void AddReadings(ControlBoard board, ReactorTask task)
