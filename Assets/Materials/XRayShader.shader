@@ -7,6 +7,7 @@ Shader "Custom/XRay"
     {
         [HideInInspector] _SceneTint ("Scene tint", Color) = (0.36, 0.43, 0.56, 1)
         [HideInInspector] _GridColor ("Grid", Color) = (0.55, 0.75, 1, 0.1)
+        [HideInInspector] _FullColor ("Full node", Color) = (1, 0.16, 0.08, 1)
         [HideInInspector] _MainTex ("Icon to copy", 2D) = "black" {}   // Graphics.Blit only fills it if it's listed
     }
 
@@ -21,7 +22,7 @@ Shader "Custom/XRay"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
-            half4 _SceneTint, _GridColor;
+            half4 _SceneTint, _GridColor, _FullColor;
         CBUFFER_END
 
         float _BackgroundFade;   // for the tint and the grid, 0 = first person, 1 = construction mode
@@ -143,6 +144,10 @@ Shader "Custom/XRay"
             #define SOUTH 4
             #define WEST 8
 
+            // NodeLight + 1, 0 = not lit up
+            #define SELECTED 2
+            #define REFUSED 3
+
             #define PLACES 16   // the same as ItemPlaces.Count, a power of two
             #define REACH 1.6   // how far a quad goes past its shape, for the glow
 
@@ -156,7 +161,7 @@ Shader "Custom/XRay"
             float _PictureSize;    // pixels
 
             // Pipe networks: phase in cells, strength, where their contents start.
-            // Wires: phase in metres and strength.
+            // Wires: phase in metres and strength. Nodes of poles and batteries: 1 if they are full.
             StructuredBuffer<float4> _XRayStates;
             StructuredBuffer<float4> _XRayContents;   // see PipeContents.Pack
             TEXTURE2D_ARRAY(_Pictures);
@@ -179,6 +184,10 @@ Shader "Custom/XRay"
                 nointerpolation float4 entering : TEXCOORD4;   // and what is on its way in
                 half4 color : COLOR;
             };
+
+            // The number of a power node: its color, and how it is lit up. See XRayMarkers.AddPowerNode.
+            int GetNodeColor (float number) { return (int)(number + 0.5) & 3; }
+            int GetLight (float number) { return (int)(number + 0.5) >> 2; }
 
             // For pipes, see XRayWorld.PackPipe for the number
             void ReadContents (inout Varyings o, float4 state)
@@ -210,7 +219,7 @@ Shader "Custom/XRay"
                 float depth = abs(TransformWorldToHClip(v.positionWS).w);
                 float pixels = _ScreenParams.y * 0.5 * abs(UNITY_MATRIX_P._m11) / depth;   // per metre
                 float size = max(v.shape.z, SMALLEST[kind] * _ScreenParams.y / 1080 / pixels);
-                if (kind == LIT_POWER && v.more.z > 0.5) size *= 1.08 + 0.08 * sin(_Time.y * 5);   // the selected one
+                if (kind == LIT_POWER && GetLight(v.more.z) == SELECTED) size *= 1.08 + 0.08 * sin(_Time.y * 5);   // the selected one
 
                 Varyings o;
                 float2 offset;
@@ -474,20 +483,38 @@ Shader "Custom/XRay"
                 return result;
             }
 
-            // A diamond with a bolt. If a tool lights it up it has a ring, and a cross instead if it's refused.
-            half4 PowerNode (float2 p, half3 color, float pixels, bool isLit, float number)
+            // Every color has its own shape too, for players who can't tell the colors apart: a circle for red, a square
+            // for blue, a triangle for white, and a diamond for what fits all of them
+            float NodeShape (float2 p, int color)
             {
-                float d = (abs(p.x) + abs(p.y) - 0.95) * 0.7071;
-                half4 result = Badge(p, d, color, pixels, isLit ? 0.9 : 0.25);
-                bool isRefused = isLit && number < -0.5;
+                float2 q = abs(p);
+                if (color == 1) return length(p) - 0.76;
+                if (color == 2) return max(q.x, q.y) - 0.68;
+                if (color == 3) return max(-p.y - 0.62, dot(float2(q.x, p.y), float2(0.8575, 0.5145)) - 0.5);
+                return (q.x + q.y - 0.95) * 0.7071;
+            }
+
+            // A badge with a bolt. If a tool lights it up it has a ring, and a cross instead if it's refused.
+            // A thick ring means that no more power fits through it.
+            half4 PowerNode (float2 p, half3 color, float pixels, float number, bool isFull)
+            {
+                int nodeColor = GetNodeColor(number), light = GetLight(number);
+                float d = NodeShape(p, nodeColor);
+                half4 result = Badge(p, d, color, pixels, light > 0 ? 0.9 : 0.25);
                 float2 q = abs(p);
                 float cross = max(abs(q.x - q.y) * 0.7071 - 0.1, q.x + q.y - 0.72);
-                float mark = Cover(isRefused ? cross : Bolt(p), pixels);
+                float2 middle = nodeColor == 3 ? p * 1.3 + float2(0, 0.2) : p;   // a triangle has less room
+                float mark = Cover(light == REFUSED ? cross : Bolt(middle), pixels) * Cover(d, pixels);
                 result.rgb = lerp(result.rgb, half3(0.01, 0.01, 0.02), mark * 0.9);
-                if (isLit)
+                if (light > 0)
                 {
-                    float ring = Cover(abs(length(p) - 1.25) - max(0.07, 1 / pixels), pixels);
+                    float ring = Cover(abs(length(p) - 1.25) - max(light == SELECTED ? 0.13 : 0.06, 1 / pixels), pixels);
                     result = lerp(result, half4(color, 1), ring);
+                }
+                if (isFull)
+                {
+                    float ring = Cover(abs(length(p) - 1.2) - max(0.2, 1.5 / pixels), pixels);
+                    result = lerp(result, half4(_FullColor.rgb * (0.75 + 0.25 * sin(_Time.y * 5)), 1), ring);
                 }
                 return result;
             }
@@ -518,7 +545,7 @@ Shader "Custom/XRay"
                 else if (kind == ITEM_PORT || kind == FLUID_PORT)
                     result = Port(p, kind == ITEM_PORT ? ItemShape(p) : FluidShape(p), color, pixels, number);
                 else if (kind == POWER || kind == LIT_POWER)
-                    result = PowerNode(p, color, pixels, kind == LIT_POWER, number);
+                    result = PowerNode(p, color, pixels, number, kind == POWER && i.state.x > 0.5);
                 else if (kind == TILE) result = Tile(p, color, pixels, number);
                 return result * i.color.a;
             }

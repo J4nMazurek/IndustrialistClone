@@ -1,46 +1,59 @@
-using System.Collections.Generic;
 using UnityEngine;
 
-// A connection between two buildings. Power only goes one way through it.
-// It can look like several wires side by side, its strands.
+// One wire between two power nodes. Power only goes one way through it.
 public class Wire
 {
     // A wire never hangs lower than this part of the height of its lowest end
     private const float LowestPart = 0.5f;
 
     public int InstanceID { get; }
-    public Build From { get; private set; }
-    public Build To { get; private set; }
-    public Voltage VoltageFrom { get; private set; }   // which of its wire points it hangs on
-    public Voltage VoltageTo { get; private set; }
-    public Voltage Voltage => (Voltage)Mathf.Max((int)VoltageFrom, (int)VoltageTo);   // for how thick it looks
-    public float Flow { get; set; }    // kW, set by Electricity every step
-    public float Length { get; }       // metres
-    public IReadOnlyList<(Vector3 from, Vector3 to)> Strands { get; }
+    public WireEnd Start { get; private set; }   // power goes from here
+    public WireEnd End { get; private set; }     // to here
+    public Build From => Start.Build;
+    public Build To => End.Build;
+    public PowerNode FromNode { get; private set; }
+    public PowerNode ToNode { get; private set; }
+    public Voltage Voltage => Start.Voltage;     // the same at both ends
+    public NodeColor Color => GetColor(FromNode, ToNode);
 
-    public Wire(int instanceID, Build from, Build to, Voltage voltageFrom, Voltage voltageTo)
+    public float Flow { get; set; }    // kW, set by Electricity every hop
+    public float Length { get; }       // metres
+
+    // Only for Electricity, for the hop that is going on
+    public double Moved;    // kJ
+    public double Share;    // of this round
+    public bool IsOpen;
+
+    public Wire(int instanceID, WireEnd start, WireEnd end)
     {
         InstanceID = instanceID;
-        From = from;
-        To = to;
-        VoltageFrom = voltageFrom;
-        VoltageTo = voltageTo;
-        Length = GetDistance(from.GetWireCenter(voltageFrom), to.GetWireCenter(voltageTo));
-        Strands = GetStrands(from.GetWirePoints(voltageFrom), to.GetWirePoints(voltageTo));
+        Hang(start, end);
+        Length = GetDistance(start.Position, end.Position);
     }
 
-    // From the middle of the wire points at one end to that at the other
-    public (Vector3 from, Vector3 to) Line => (From.GetWireCenter(VoltageFrom), To.GetWireCenter(VoltageTo));
+    private void Hang(WireEnd start, WireEnd end)
+    {
+        Start = start;
+        End = end;
+        FromNode = start.Node;
+        ToNode = end.Node;
+    }
+
+    public (Vector3 from, Vector3 to) Line => (Start.Position, End.Position);
+    public (Vector3 from, Vector3 to) XRayLine => (Start.Marker, End.Marker);
 
     public Build GetOther(Build build) => build == From ? To : From;
+    public PowerNode GetOther(PowerNode node) => node == FromNode ? ToNode : FromNode;
 
-    // Only for World, which has to tell the rest about it. The strands stay, they look the same both ways.
+    // Only for World, which has to tell the rest about it
     public void TurnAround()
     {
-        (From, To) = (To, From);
-        (VoltageFrom, VoltageTo) = (VoltageTo, VoltageFrom);
+        Hang(End, Start);
         Flow = 0f;
     }
+
+    // A wire has the color of the pole it hangs on, and none between two buildings with a single node
+    public static NodeColor GetColor(PowerNode a, PowerNode b) => a.Color != NodeColor.None ? a.Color : b.Color;
 
     // Height doesn't count, so a pole reaches equally far in every direction
     public static float GetDistance(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
@@ -51,59 +64,4 @@ public class Wire
         float sag = Mathf.Min(Vector3.Distance(from, to) * GameRules.Power.WireSag, Mathf.Min(from.y, to.y) * LowestPart);
         return Vector3.Lerp(from, to, t) + Vector3.down * (sag * 4f * t * (1f - t));
     }
-
-    public static Vector3 GetCenter(IReadOnlyList<Vector3> points)
-    {
-        if (points.Count == 0) return Vector3.zero;
-
-        Vector3 sum = Vector3.zero;
-        foreach (Vector3 point in points) sum += point;
-        return sum / points.Count;
-    }
-
-    // The two ends of every strand between two buildings, one for each pair of wire points
-    public static List<(Vector3 from, Vector3 to)> GetStrands(IReadOnlyList<Vector3> a, IReadOnlyList<Vector3> b)
-    {
-        Vector3 direction = GetCenter(b) - GetCenter(a);
-        List<Vector3> from = SortSideways(a, direction);
-        List<Vector3> to = SortSideways(b, direction);
-
-        int count = Mathf.Min(from.Count, to.Count);
-        if (count == 1) return new() { GetClosest(from, to) };
-
-        List<(Vector3 from, Vector3 to)> strands = new(count);
-        for (int i = 0; i < count; i++) strands.Add((Pick(from, i, count), Pick(to, i, count)));
-        return strands;
-    }
-
-    // From left to right seen along the line, so the strands don't cross
-    private static List<Vector3> SortSideways(IReadOnlyList<Vector3> points, Vector3 direction)
-    {
-        const float SameSide = 0.05f;   // metres, points this close are above each other
-
-        Vector3 right = Vector3.Cross(Vector3.up, direction).normalized;
-        List<Vector3> sorted = new(points);
-        sorted.Sort((a, b) =>
-        {
-            float side = Vector3.Dot(a - b, right);
-            return Mathf.Abs(side) > SameSide ? side.CompareTo(0f) : a.y.CompareTo(b.y);
-        });
-        return sorted;
-    }
-
-    // A single strand goes to the nearest point, so it doesn't run across the others
-    private static (Vector3 from, Vector3 to) GetClosest(List<Vector3> from, List<Vector3> to)
-    {
-        const float Closer = 0.01f;   // so rounding errors don't decide between two points that are equally far
-
-        (Vector3 from, Vector3 to) best = (from[0], to[0]);
-        foreach (Vector3 a in from)
-            foreach (Vector3 b in to)
-                if ((a - b).sqrMagnitude < (best.from - best.to).sqrMagnitude - Closer) best = (a, b);
-        return best;
-    }
-
-    // Spreads a few strands over more points: two over three use the outer ones
-    private static Vector3 Pick(List<Vector3> points, int index, int count) =>
-        points[Mathf.RoundToInt(index * (points.Count - 1f) / (count - 1f))];
 }

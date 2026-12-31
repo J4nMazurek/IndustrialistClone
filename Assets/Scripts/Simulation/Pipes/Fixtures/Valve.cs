@@ -22,6 +22,8 @@ public class Valve : Fixture
         }
     }
 
+    public override Pipe GetEnd(int nodeIndex) => pipes[isClosed ? nodeIndex : 0];
+
     // Always with new pipes, because the x-ray view expects that the ends of a pipe in a building never change
     private void Join()
     {

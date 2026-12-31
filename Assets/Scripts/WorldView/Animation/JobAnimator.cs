@@ -14,14 +14,15 @@ public class JobAnimator : BuildAnimator
 
     // Something that comes back with undo carries on where it was
     public JobAnimator(Build build, ClipPlayer player, AnimationSettings settings, BuildGlow glow)
-        : base(build, player, settings, glow) => part = build.ProductionProgress;
+        : base(build, player, settings, glow) => part = GetProgress();
 
     // The machine only moves on ten times a second, so this follows one step behind and smooths it out
     protected override void Move(float deltaTime, Weather weather)
     {
         if (build.ActiveRecipe != null) jobTime = build.ActiveRecipe.Duration;
+        else if (build.Task != null) jobTime = build.Task.JobTime;
 
-        float goal = build.ProductionProgress;
+        float goal = GetProgress();
         bool isNextJob = goal < part;
         if (isNextJob) goal = 1f;   // finish this cycle first
 
@@ -31,4 +32,7 @@ public class JobAnimator : BuildAnimator
         if (part >= 1f) part = 0f;
         ShowPart(clips.Cycle, part);
     }
+
+    private float GetProgress() =>
+        build.ActiveRecipe == null && build.Task != null ? build.Task.Progress : build.ProductionProgress;
 }

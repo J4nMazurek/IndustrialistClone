@@ -15,6 +15,8 @@ public class ResourceDefinition : ScriptableObject
     public Sprite Icon;
     [Tooltip("Different items can share a pipe, fluids can't.")]
     public ResourceKind Kind;
+    [Tooltip("What a depot pays for one. 0 = nobody buys it, like waste.")]
+    [Min(0f)] public float Price;
 
     [Header("Recipe book")]
     public ResourceGroup Group;
@@ -35,6 +37,8 @@ public class ResourceDefinition : ScriptableObject
     [Tooltip("Empty = the same picture.")]
     public Sprite HotIcon;
     public Color HotPipeColor = Color.white;
+
+    public bool CanBeSold => Price > 0f;
 
     public bool IsHot(float temperature) =>
         Kind == ResourceKind.Fluid && !string.IsNullOrEmpty(HotName) && temperature >= GameRules.Heat.HotFrom;

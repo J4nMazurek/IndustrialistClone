@@ -1,76 +1,131 @@
-// One building with wires, and what Electricity has to remember about it.
-// All amounts are in kJ and only count for the step that is going on.
+using System;
+using System.Collections.Generic;
+
+// One power node of a placed building: what it holds, and the wires on it. Most buildings have one. A pole can have
+// several, and those never mix.
 public class PowerNode
 {
-    // Less than this counts as nothing, because sums never come out at exactly 0
-    public const double Tiny = 0.0001;
+    private const float AlmostAll = 0.999f;   // of its kW, because sums never come out exactly
 
-    public readonly Build Build;
-    public readonly PowerDefinition Power;
-    public readonly PowerLink[] In;    // wires that bring power here
-    public readonly PowerLink[] Out;   // wires that take it away
+    public Build Build { get; }
+    public int Index { get; }
+    public NodeColor Color { get; }
+    public List<Wire> Wires { get; } = new();   // both the ones that bring power and the ones that take it away
 
-    public double Supply;     // what it can still give itself
-    public double Need;       // what it still wants for itself
-    public double Taken;      // what it got for itself
-    public readonly bool KeepsLeftovers;   // a battery passes power on first, so the last one of a line fills first
-    public bool IsInCircle;   // or between two. Power that leaves it can come back.
-    public double Given;      // what a battery gave
-    public double MostPass;   // from others that may go through it
-    public double PassLeft;   // how much of that is left
+    public double Stored { get; set; }         // kJ. As a float, small amounts would get lost in a full battery.
+    public float Arrives { get; private set; }   // kW, in the last hop
+    public float Leaves { get; private set; }
+    public bool IsFull => fullTime > 0f;       // it carries all it can, so what comes after it may get too little
 
-    public float FullTime;    // seconds it still counts as full, kept between steps
+    // Only for Electricity, for the hop that is going on. In kJ.
+    public double Left;       // what it can still send
+    public double Room;       // what it can still take
+    public int WiresOut;      // that can still take something from it
+    public int WiresIn;       // that can still bring something
 
-    // For the round of PowerSpreader that is going on
-    public int Round;         // the last one that got here
-    public int Place;         // in the order that power goes round
-    public int NextOut;       // the next wire to follow while that order is worked out
-    public double OfferedDirect;   // see PowerLink
-    public double OfferedPassing;
-    public double Asked;      // by everything it sends power to
-    public double Arrived;
+    private readonly PowerDefinition power;
+    private double sent, taken;
+    private double usualFlow;   // kJ that a hop took away lately
+    private float fullTime;   // seconds it still counts as full
 
-    // For PowerBlockers
-    public PowerNode Blocker;
-    public int BlockerRound;
-
-    private int incoming;     // how many are filled in
-    private int outgoing;
-
-    public PowerNode(Build build, int wiresIn, int wiresOut)
+    public PowerNode(Build build, int index)
     {
         Build = build;
-        Power = build.Definition.Power;
-        KeepsLeftovers = Power.Role == PowerRole.Battery;
-        In = new PowerLink[wiresIn];
-        Out = new PowerLink[wiresOut];
+        Index = index;
+        power = build.Definition.Power;
+        Color = power.GetColor(index);
     }
 
-    public void AddIn(PowerLink link) => In[incoming++] = link;
-    public void AddOut(PowerLink link) => Out[outgoing++] = link;
-
-    public bool HasSupply => Supply > Tiny;
-    public bool LetsThrough => PassLeft > Tiny;
-}
-
-// One wire. Power only goes from From to To.
-public class PowerLink
-{
-    public readonly Wire Wire;
-    public readonly PowerNode From;
-    public readonly PowerNode To;
-    public double Moved;   // kJ in this step
-
-    // For the round of PowerSpreader that is going on
-    public double Direct;    // what From can give itself
-    public double Passing;   // at most what others can send through it
-    public double Ask;
-    public bool IsServed;
-
-    public PowerLink(Wire wire, PowerNode from, PowerNode to)
+    public bool HasWireIn
     {
-        Wire = wire;
-        From = from;
-        To = to;
+        get
+        {
+            foreach (Wire wire in Wires)
+                if (wire.ToNode == this) return true;
+            return false;
+        }
+    }
+
+    public bool HasWireOut
+    {
+        get
+        {
+            foreach (Wire wire in Wires)
+                if (wire.FromNode == this) return true;
+            return false;
+        }
+    }
+
+    // ---- For Electricity ----
+
+    // seconds is how long a hop takes
+    public void StartHop(float seconds)
+    {
+        sent = taken = 0.0;
+        Left = power.CanGive ? Math.Min(Stored, power.Kilowatts * seconds) : 0.0;
+        Room = Math.Max(0.0, GetRoom(seconds));
+    }
+
+    private double GetRoom(float seconds)
+    {
+        double most = power.Kilowatts * seconds;   // kJ in one hop
+        switch (power.Role)
+        {
+            // Twice what goes through it, or a long line would only carry half, and a bit more so that can grow.
+            // Not simply twice what it can carry, because then a big pole would quietly store as much as a battery.
+            case PowerRole.Pole:
+                return Math.Min(most * 2.0, usualFlow * 3.0 + most * 0.02) - Stored;
+            case PowerRole.Consumer:
+                return MachineTarget + most - Stored;
+            // Less the fuller it is, so batteries that are wired in a loop even out
+            case PowerRole.Battery:
+                double empty = power.Stores - Stored;
+                return Math.Min(empty, most * Math.Max(empty / power.Stores, GameRules.Power.SlowestCharge));
+            default:
+                return 0.0;
+        }
+    }
+
+    public void Send(double amount)
+    {
+        Left -= amount;
+        sent += amount;
+    }
+
+    public void Take(double amount)
+    {
+        Room -= amount;
+        taken += amount;
+    }
+
+    public void EndHop(float seconds)
+    {
+        Stored += taken - sent;
+        usualFlow = Math.Max(sent, usualFlow * 0.9);
+        Arrives = (float)taken / seconds;
+        Leaves = (float)sent / seconds;
+        bool carriesAll = power.CanPassOn && Leaves >= power.Kilowatts * AlmostAll;
+        fullTime = carriesAll ? Math.Max(GameRules.Power.FullTime, seconds) : fullTime - seconds;
+    }
+
+    // For a node without wires
+    public void StandStill() => Arrives = Leaves = fullTime = 0f;
+
+    // ---- For machines ----
+
+    // kJ with which a machine runs at full speed. With less it runs slower, so it slows down gently.
+    // At least enough for two hops, or its speed would go up and down with them.
+    private double MachineTarget => power.Kilowatts * Math.Max(GameRules.Power.MachineHolds,
+        GameRules.Power.StepsPerHop * GameRules.Steps.Seconds * 2f);
+
+    // What a machine can run at now, 0 to 1. Uses the power for it if the machine wants to run.
+    public float RunMachine(bool wantsPower, float deltaTime)
+    {
+        const float Least = 0.01f;   // with less than this it stands still
+
+        double share = Math.Min(1.0, Stored / MachineTarget);
+        if (share < Least) return 0f;
+        if (wantsPower) Stored = Math.Max(0.0, Stored - share * power.Kilowatts * deltaTime);
+        return share >= AlmostAll ? 1f : (float)share;
     }
 }

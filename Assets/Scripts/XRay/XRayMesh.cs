@@ -18,7 +18,7 @@ public struct XRayShape
     public int State;         // index in the moving values of XRayWorld, 0 = it doesn't move
 
     // Pipe: see XRayWorld.PackPipe. Arrow: its step along the way. Ports: how strongly they glow.
-    // LitPower: 1 = selected, -1 = refused. Tile: 1 = filled, 0 = only the corners.
+    // Power and LitPower: see XRayMarkers.AddPowerNode. Tile: 1 = filled, 0 = only the corners.
     public float Number;
 }
 

@@ -171,7 +171,8 @@ public class BuildMenuView
         detailHint.text = book.GetRecipes(building).Count switch
         {
             0 when !string.IsNullOrEmpty(building.Description) => building.Description,
-            0 => building.IsJunction ? "Lets two pipes cross without joining them" : "No recipe",
+            0 when building.IsJunction => "Lets two pipes cross without joining them",
+            0 => TaskTexts.Describe(building) ?? "No recipe",
             1 => "Right click for its recipe",
             int count => $"Right click for its {count} recipes"
         };

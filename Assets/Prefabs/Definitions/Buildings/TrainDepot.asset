@@ -23,7 +23,7 @@ MonoBehaviour:
   Nodes:
   - Direction: 0
     Kind: 0
-    Capacity: 5000
+    Capacity: 8000
     PipeCell: {x: 30, y: 4}
   Recipes: []
   <Power>k__BackingField:
@@ -33,6 +33,11 @@ MonoBehaviour:
     Stores: 0
     OwnReach: 0
     Points: []
+  <Task>k__BackingField: {fileID: 11400000, guid: 414e920d7b5422d498588f549e57d639, type: 2}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
   <Clips>k__BackingField:
     Cycle: {fileID: 0}
     Start: {fileID: 0}
@@ -40,6 +45,16 @@ MonoBehaviour:
     Stop: {fileID: 0}
     Level: {fileID: 0}
     Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: -3534995964852892268, guid: de70a257fd7ce864db69750835ef737c, type: 3}
+    Leave: {fileID: 5514894192031262786, guid: de70a257fd7ce864db69750835ef737c, type: 3}
+    Return: {fileID: -6723148281496420222, guid: de70a257fd7ce864db69750835ef737c, type: 3}
   <Effects>k__BackingField:
   - Kind: 5
     Point: FX_Light_Lamp_01
@@ -64,4 +79,10 @@ MonoBehaviour:
     Size: 8
     Color: {r: 1, g: 0.82, b: 0.6, a: 1}
     From: 0
+    To: 1
+  - Kind: 0
+    Point: FX_Exhaust_01
+    Size: 0.22
+    Color: {r: 0.42, g: 0.41, b: 0.4, a: 1}
+    From: 0.5
     To: 1

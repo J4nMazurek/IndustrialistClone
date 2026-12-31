@@ -61,7 +61,7 @@ public abstract class Fixture : InnerPipes
         return pipe;
     }
 
-    public Pipe GetEnd(int nodeIndex) => ends[nodeIndex];
+    public virtual Pipe GetEnd(int nodeIndex) => ends[nodeIndex];
 
     // Every step of the world, before the pipes
     public virtual void Tick(float deltaTime)

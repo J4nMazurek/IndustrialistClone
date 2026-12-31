@@ -23,22 +23,28 @@ MonoBehaviour:
   Nodes:
   - Direction: 0
     Kind: 0
-    Capacity: 2000
+    Capacity: 20000
     PipeCell: {x: 14, y: 8}
   - Direction: 1
     Kind: 0
-    Capacity: 2000
+    Capacity: 100
     PipeCell: {x: -1, y: 8}
   Recipes: []
   <Power>k__BackingField:
-    Role: 0
-    Kilowatts: 0
+    Role: 1
+    Kilowatts: 40
     Source: 0
     Stores: 0
     OwnReach: 0
     Points:
     - Position: {x: -2.3, y: 2.7099993, z: 4.3499994}
       Voltage: 0
+      Node: 0
+  <Task>k__BackingField: {fileID: 11400000, guid: 3815f805384e2e44ea15ab1045724245, type: 2}
+  <HasChoice>k__BackingField: 1
+  <ChoiceHint>k__BackingField: Only what you pick comes out. With nothing picked, everything comes out in turns.
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
   <Clips>k__BackingField:
     Cycle: {fileID: 0}
     Start: {fileID: 0}
@@ -46,6 +52,16 @@ MonoBehaviour:
     Stop: {fileID: 0}
     Level: {fileID: 0}
     Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: -5135942083348321422, guid: b476cc75a8259234a8fb7728b8292fed, type: 3}
+    CycleFetch: {fileID: 8413532537375233374, guid: b476cc75a8259234a8fb7728b8292fed, type: 3}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
   <Effects>k__BackingField:
   - Kind: 5
     Point: FX_Light_Lamp_01

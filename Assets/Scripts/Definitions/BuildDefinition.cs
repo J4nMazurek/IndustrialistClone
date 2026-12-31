@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 // Where a building is listed in the build menu. The numbers are saved in the definitions,
@@ -49,8 +48,12 @@ public class BuildDefinition : ScriptableObject
     [field: Tooltip("For what isn't a recipe, like storing things. Empty for most buildings.")]
     [field: SerializeField] public BuildTaskDefinition Task { get; private set; }
 
-    [field: Tooltip("The player picks a resource for it, like what a filter lets through. It is in Build.Choice.")]
+    [field: Tooltip("The player can pick a resource for it, by clicking it or with the interact key. The game remembers it " +
+        "in Build.Choice, and its Task does something with it.")]
     [field: SerializeField] public bool HasChoice { get; private set; }
+
+    [field: Tooltip("What picking something does, for the panel to pick it in.")]
+    [field: SerializeField] public string ChoiceHint { get; private set; }
 
     [field: Header("Junction, empty for everything else")]
     [field: Tooltip("The pipe that goes through from left to right.")]
@@ -73,19 +76,10 @@ public class BuildDefinition : ScriptableObject
     public bool IsFixture => Fixture.Kind != FixtureKind.None;
     public bool HasInnerPipes => IsJunction || IsFixture;   // so it can be placed on top of a pipe
 
+    // Whether something of this kind can go in or out. For the things to choose from.
+    public bool Handles(ResourceKind kind) => Array.Exists(Nodes, node => node.Kind == kind);
+
     public string Title => string.IsNullOrWhiteSpace(DisplayName) ? name : DisplayName;
 
     public Vector2Int GetSize(int rotation) => rotation % 2 == 0 ? Size : new Vector2Int(Size.y, Size.x);
-
-    // World positions of the wire points with this voltage. Also for a building that isn't placed yet.
-    public List<Vector3> GetWirePoints(Voltage voltage, int rotation, Vector2Int position)
-    {
-        Vector3 middle = GridMath.GetCenter(position, GetSize(rotation));
-        Quaternion turn = GridMath.GetTurn(rotation);
-
-        List<Vector3> points = new();
-        foreach (WirePoint point in Power.Points)
-            if (point.Voltage == voltage) points.Add(middle + turn * point.Position);
-        return points;
-    }
 }

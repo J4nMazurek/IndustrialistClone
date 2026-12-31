@@ -10,12 +10,14 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 
 | I want to change... | Object |
 |---|---|
-| Temperature, power, weather and day length: the numbers the rules use | **World > Game rules** |
+| Temperature, power, weather, day length and the money you start with: the numbers the rules use | **World > Game rules** (*Power > Steps Per Hop* is how fast power moves) |
 | How many steps undo remembers | **World** |
 | How thick wires are, and their material | **World > Models** |
 | How quickly machines start, stop and glow | **World > Machine animations** |
 | Smoke, steam, dust and sparks of working machines | **World > Machine effects** (the look of the particles is on *Clouds* and *Sparks*) |
 | The light of fires and lamps | **World > Machine effects > Lights** |
+| The beam of the floodlights: angle, tilt, brightness, how many shine at once | **World > Machine effects > Floodlights** (reach and colour are on the building, under *Effects*) |
+| The sound of the siren (still empty) | **World > Alarm sounds** |
 | The drop of a building when you place it | **World > Placement effects** |
 | Sounds of building, and how loud they are | **World > Placement effects > Sounds** |
 | Dust when you place or delete something | **World > Placement effects > Dust** |
@@ -23,7 +25,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | How building, wiring, piping, deleting and copying feel | **Construction tools** (one component per tool, clicks and drags are on *Tool Pointer*) |
 | Colours of the ghosts, the box, the ring and the preview wire | **Construction tools** (*Placement Preview*) and its children |
 | The x-ray view: darkness, colours, sizes, pulses, items in the pipes | **Construction tools > X-ray view**. The legend has its own copy of the colours in `GameHUD.uss`. |
-| How long notices stay, how many recipes can be pinned, the steps of the clock | **UI** |
+| How long notices and the money of a delivery stay, how many recipes can be pinned, the steps of the clock | **UI** |
 | The FPS limits in the pause menu, and which settings a new player starts with | **UI** (*Settings*) |
 | Colours of the sky, shade and fog, and what clouds do to them | **Sky and weather > Daylight** (the noon sky is `SkyMat`) |
 | The sun and the moon | **Sky and weather > Directional Light** |
@@ -40,27 +42,32 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | I want to change... | Where |
 |---|---|
 | A building: size, ports, recipes, power, place in the menu, effects | `Assets/Prefabs/Definitions/Buildings`, one asset per building |
+| What a silo, depot, sorter, incinerator, floodlight or siren does: times, loads, speed, reach | `Tasks`, next to `Buildings`. How much they hold is the *Capacity* of their ports, on the building. |
+| What something sells for | *Price* on the resource. 0 = nobody buys it. |
 | A recipe, a resource or a pipe | `Recipes`, `Resources` and `Pipes`, next to `Buildings` |
 | Which key does what | `Assets/InputSystem/InputSystem_Actions.inputactions`. Ctrl+C, X, T, F and so on are in `HUDShortcuts.cs`. The keys written on the buttons are plain text in `GameHUD.uxml`, and hints that name a key are in the scripts of the tools, so change those too. |
 | How the HUD looks | `Assets/UI/Styles/GameHUD.uss`. What is on it is in `Assets/UI/Documents/GameHUD.uxml`. |
-| The texts of the HUD | `HUDTexts.cs`, `InspectTexts.cs`, `FixtureTexts.cs` and `StatusSign.cs`. What a tool says is in the folder of that tool. |
+| The texts of the HUD | `HUDTexts.cs`, `InspectTexts.cs`, `FixtureTexts.cs`, `TaskTexts.cs` and `StatusSign.cs`. What a tool says is in the folder of that tool. |
 
 ## Adding things
 
 **A building**
 
-1. Put the prefab in `Assets/Prefabs/Build Prefabs`, with an empty object named `Node_Power_01`, `Node_Power_02`... at every place a wire can go.
+1. Put the prefab in `Assets/Prefabs/Build Prefabs`, with an empty object named `Node_Power_01`, `Node_Power_02`... at every place a wire can go. One is enough, unless it is a pole with several colours.
 2. Put its icon in `Assets/Textures/Build Icons`, with the same name as the definition you are going to make.
 3. In `Assets/Prefabs/Definitions/Buildings`, choose **Create > Definitions > Build**. Fill in a unique key, the prefab, the size in cells, the ports (*Nodes*), the recipes, the power and the place in the menu. Copying a building that looks like it (Ctrl+D) is quicker, but change the key.
 4. Run **Tools > Fill Build Menu**. It adds the building to the menu and links its icon, wire points and animations.
+5. Set *Voltage* on the wire points of a building for high voltage. *Node* says which power node a point belongs to: 0 is red, 1 blue, 2 white, and then it starts again. Points with the same number are joined inside the building, like in the Substation. A building where all points have node 0 fits every colour.
 
 **A junction:** a building with a *Lower Pipe* and an *Upper Pipe*. It has to be square with a cell in the middle, and its four ports are *Through*. The rest works by itself.
 
 **A pipe fixture**, like a valve or an overflow: a building of one cell with a *Fixture*: its kind and the pipe it is part of. The ports go in this order: the way in at the left, straight on at the right, then the sides. Write in *Description* what it does. There is one asset for every pipe it fits. Put the others in *Versions* of the first one, and only that one shows in the menu: the game takes the version for the pipe under the cursor. Parts of the model named `Handle`, `Needle`, `Flap` or `Spinner` move by themselves. For a new kind, add it to `FixtureKind` and `Fixture.Create`, and write what it does in `Simulation/Pipes/Fixtures`.
 
+**A building that does something else than a recipe:** make a script that derives from `BuildTask` and one from `BuildTaskDefinition` in `Simulation/Tasks` (`FloodlightTask` is the shortest example), create its asset in `Tasks` and drag it to *Task* on the building. Its sentences go in `TaskTexts.cs`. If the player has to pick a resource for it, tick *Has Choice* and write a *Choice Hint*: the panel, copying and undo work by themselves, and the task reads `Build.Choice`.
+
 **A recipe:** choose **Create > Definitions > Recipe** in `Recipes`, and add it to *Recipes* on the building. Inputs and outputs go to the ports of the building in the same order.
 
-**A resource:** choose **Create > Definitions > Resource** in `Resources`. Give it a *Pipe Color* that is clearly different from the others.
+**A resource:** choose **Create > Definitions > Resource** in `Resources`. Give it a *Pipe Color* that is clearly different from the others, and a *Price* a bit above that of what it's made from.
 
 **A kind of weather:** add its name to `WeatherKind` in `Weather.cs`, and its numbers to the *Kinds* on **World > Game rules**.
 
@@ -76,13 +83,17 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | Word | Meaning |
 |---|---|
 | build | A building or machine that is placed (`Build`). What it is made from is its `BuildDefinition`. |
+| task | What a building does that isn't a recipe, like storing or selling (`BuildTask`) |
+| choice | The resource the player picked for a building, like what a sorter sends straight on |
 | node | A place on a building where a pipe or a wire connects |
 | port | A node for pipes |
-| wire point | A place for the end of a wire |
+| wire point | A place for the end of a wire. It belongs to a power node. |
+| power node | Holds a bit of power and passes it on (`PowerNode`). A pole can have several, each with its own colour. They never mix. |
+| hop | All power moves on by one building, ten times a second |
 | cell | One square metre of the grid |
 | junction | A building where two lines of pipe cross without joining |
 | fixture | A piece of pipe that does something with what comes by, like a valve, a filter or a splitter. The line stops in it and goes on behind it, except in an open valve. |
-| network | Pipes that are joined, also through junctions. Wires have no network, power just follows their arrows. |
+| network | Pipes that are joined, also through junctions. Wires have no network. |
 
 ## The scripts
 
@@ -91,13 +102,13 @@ Every script starts with what it does and, if it's in the scene, on which object
 | Folder in `Assets/Scripts` | What is in it |
 |---|---|
 | `Definitions` | What a building, recipe, resource or pipe is. The assets are made from these. |
-| `Simulation` | The rules, without anything to look at: machines, pipes, power, weather. Start with `World.cs`. |
+| `Simulation` | The rules, without anything to look at: machines, tasks, pipes, power, weather, money. Start with `World.cs`. |
 | `WorldView` | Shows the factory: models, animations, wires, undo. Start with `WorldController.cs`. |
 | `Tools` | Building, wiring, piping, deleting and copying. Start with `ConstructionTools.cs`. |
 | `XRay` | The see-through view of construction mode. Start with `XRayView.cs`. |
 | `Effects` | Smoke, sparks, lights, sounds, dust and camera shake |
 | `SkyAndWeather` | Sun, sky, rain and lightning |
-| `UI` | The HUD, the build menu and the recipe book. Start with `GameHUD.cs`. |
+| `UI` | The HUD, the build menu, the recipe book and the panel to pick something. Start with `GameHUD.cs`. |
 | `Player` | Walking around and both cameras |
 
 `Assets/Editor` only has the **Fill Build Menu** tool.

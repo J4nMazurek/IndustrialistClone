@@ -46,6 +46,7 @@ public class BuildTool : ConstructionTool
     private readonly FixtureFitter fitter = new();
     private RowState? shownRow;   // null = nothing is showing
     private Vector2Int? turnedCell;   // where the player turned a fixture, so it stays that way there
+    private bool isTurnedByHand;  // since the press, so a row of poles leaves it alone
 
     public override void StartTool()
     {
@@ -75,6 +76,7 @@ public class BuildTool : ConstructionTool
         bool isDragging = press is PressState.Held or PressState.Released;
         if (Pointer.IsRotatePressed) Turn(isDragging);
 
+        if (press == PressState.Started) isTurnedByHand = false;
         row.Pull = Vector2Int.zero;
         row.Target = null;
         if (isDragging) DragRow();
@@ -97,6 +99,7 @@ public class BuildTool : ConstructionTool
             turnedCell = row.Start;
             return;
         }
+        isTurnedByHand = true;
         Vector2Int oldSize = row.Size;
         row.Rotation = (row.Rotation + 1) % 4;
         if (isDragging) row.Start += (oldSize - row.Size) / 2;   // turns around its middle
@@ -171,6 +174,7 @@ public class BuildTool : ConstructionTool
         if (!Pointer.HasDragged() || !Pointer.TryGetGroundPoint(out Vector3 point)) return;
         row.Pull = GetPull(point - Pointer.PressPoint);
         if (row.Pull == Vector2Int.zero) return;
+        if (row.IsPole && !isTurnedByHand) row.TurnAcross();
 
         Vector2Int endCell = row.Start + row.Pull + row.Size / 2;
         if (TryGetWired(endCell, out Build end) && end != row.Source) row.Target = end;
@@ -187,7 +191,7 @@ public class BuildTool : ConstructionTool
         build = null;
         if (!row.IsPole || !World.TryGetBuild(cell, out build)) return false;
         Build pole = Build.NotInWorld(Building, cell, row.Rotation);
-        return WireRules.Check(build, pole, out _, out _) is WireProblem.None or WireProblem.TooFar;
+        return WireRules.Check(WirePick.AllOf(build), WirePick.AllOf(pole)) is WireProblem.None or WireProblem.TooFar;
     }
 
     private void ShowRow()
@@ -230,7 +234,7 @@ public class BuildTool : ConstructionTool
     // Two that follow each other in the row
     private void Connect(Build first, Build next)
     {
-        if (WireDirection.IsBackwards(first, next, row.IsBackwards)) TryConnect(next, first);
-        else TryConnect(first, next);
+        if (WireRules.IsBackwards(first, next, row.IsBackwards)) WorldController.TryConnect(next, first);
+        else WorldController.TryConnect(first, next);
     }
 }
