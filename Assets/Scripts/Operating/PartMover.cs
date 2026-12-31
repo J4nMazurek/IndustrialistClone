@@ -4,7 +4,7 @@ using UnityEngine;
 // or a glowing bar that gets longer.
 public class PartMover
 {
-    private const float RoundTurn = 270f;   // degrees of a knob or a needle from 0 to 1
+    private const float UsualRound = 270f;   // degrees of a knob or a needle from 0 to 1
 
     private readonly PartKind kind;
     private readonly Transform part;
@@ -15,6 +15,7 @@ public class PartMover
     private readonly Vector3 axis;
     private readonly Vector3 hanging;             // from its origin to where a chain is fixed
     private readonly float turns;                 // of a hand wheel
+    private readonly float round;                 // degrees of a knob or a needle
     private readonly Vector3 restScale;
     private readonly int length;                  // the side of a bar that grows: 0 = x, 1 = y, 2 = z
 
@@ -25,6 +26,7 @@ public class PartMover
     {
         this.turns = turns;
         kind = info.Kind;
+        round = info.Round > 0f ? info.Round : UsualRound;
         part = info.Part;
         restPosition = part.localPosition;
         restRotation = part.localRotation;
@@ -74,7 +76,7 @@ public class PartMover
                 break;
             case PartKind.Knob:
             case PartKind.Needle:
-                part.localRotation = Quaternion.AngleAxis(value * RoundTurn, axis) * restRotation;
+                part.localRotation = Quaternion.AngleAxis(value * round, axis) * restRotation;
                 break;
             case PartKind.Wheel:
             case PartKind.Key:

@@ -7657,6 +7657,7 @@ MonoBehaviour:
       serializedVersion: 2
       rgba: 4278849174
   distance: 22
+  leastPartOfView: 0.025
   refreshTime: 0.25
   mostPerFrame: 3
 --- !u!1 &832575517
@@ -8515,6 +8516,7 @@ GameObject:
   - component: {fileID: 1046141160}
   - component: {fileID: 1046141159}
   - component: {fileID: 1046141158}
+  - component: {fileID: 1046141190}
   - component: {fileID: 1046141157}
   m_Layer: 0
   m_Name: Construction tools
@@ -8545,6 +8547,7 @@ MonoBehaviour:
   pipeTool: {fileID: 1046141159}
   deleteTool: {fileID: 1046141158}
   copyTool: {fileID: 1046141157}
+  dataTool: {fileID: 1046141190}
   inspectDistance: 12
 --- !u!4 &1046141155
 Transform:
@@ -8614,6 +8617,19 @@ MonoBehaviour:
     distance: 9
     endPart: 0.08
   wireCheckDistance: 0.5
+--- !u!114 &1046141190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046141153}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 479bfee49ae1ee35f3c289e676d1384f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DataTool
+  tools: {fileID: 1046141154}
 --- !u!114 &1046141159
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9212,6 +9228,7 @@ MonoBehaviour:
     Amber: {r: 2.6, g: 1.1, b: 0.05, a: 1}
     Red: {r: 3, g: 0.12, b: 0.08, a: 1}
     Blue: {r: 0.1, g: 0.8, b: 2.6, a: 1}
+    MixedGlow: 3
     BlinksPerSecond: 1.6
   screens: {fileID: 820202504}
   roomLights: {fileID: 135529457}
@@ -15672,7 +15689,16 @@ MonoBehaviour:
     FullSun: 1.6
     DuskPart: 0.2
   money:
-    Start: 1000
+    Start: 2000
+    Refund: 0.75
+    WirePrice: 0.5
+    HighWirePrice: 5
+    DataWirePrice: 0.2
+  air:
+    PriceDrop: 0.4
+    Minutes: 8
+    Cleanest: -100
+    Dirtiest: 200
 --- !u!1 &1707549672
 GameObject:
   m_ObjectHideFlags: 0

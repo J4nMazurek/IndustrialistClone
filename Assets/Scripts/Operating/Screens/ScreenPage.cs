@@ -10,6 +10,10 @@ public abstract class ScreenPage
 
     // Metres of one dot. Smaller for screens that are read from close by.
     public virtual float DotSize => 0.004f;
+    public virtual float GetDotSize(Vector2 size) => DotSize;   // for a page that has to fit exactly on a screen of any size
+
+    // False = the last picture is still right, so it doesn't have to be drawn again
+    public virtual bool HasChanged => true;
 
     // Seconds between two pictures, 0 = the same as other screens
     public virtual float RefreshTime => 0f;

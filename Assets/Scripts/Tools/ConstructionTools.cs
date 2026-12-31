@@ -18,6 +18,7 @@ public class ConstructionTools : MonoBehaviour
     [SerializeField] private PipeTool pipeTool;
     [SerializeField] private DeleteTool deleteTool;
     [SerializeField] private CopyTool copyTool;
+    [SerializeField] private DataTool dataTool;
 
     [Header("First person")]
     [Tooltip("How far away you can read what is inside a machine or pipe, and use the interact key on it, in metres.")]
@@ -29,6 +30,7 @@ public class ConstructionTools : MonoBehaviour
     public ConstructionTool ActiveTool { get; private set; }   // null = none
 
     public string Hint => ActiveTool != null ? ActiveTool.Hint : "";
+    public long Cost => ActiveTool != null ? ActiveTool.Cost : 0;
 
     public WorldController WorldController => worldController;
     public World World => worldController.World;
@@ -37,6 +39,8 @@ public class ConstructionTools : MonoBehaviour
     public PlacementPreview Preview => preview;
     public PlacementEffects Effects => effects;
     public XRayView XRay => xray;
+
+    public DataTool DataTool => dataTool;
 
     public bool HasCopy => copyTool.HasCopy;
     public bool CanUndo => worldController.History.CanUndo;
@@ -99,6 +103,8 @@ public class ConstructionTools : MonoBehaviour
                 return pipeTool;
             case ConstructionMode.Delete:
                 return deleteTool;
+            case ConstructionMode.Data:
+                return dataTool;
             case ConstructionMode.Copy:
             case ConstructionMode.Paste:
             case ConstructionMode.Move:
@@ -139,6 +145,20 @@ public class ConstructionTools : MonoBehaviour
     private void RestartActiveTool()
     {
         if (ActiveTool != null) ActiveTool.RestartTool();
+    }
+
+    // The building with a port in the cell under the cursor, which is where a pipe to it goes. Null = none.
+    public Build FindPortAtCursor()
+    {
+        if (pointer.IsOverHUD || !pointer.TryGetGroundPoint(out Vector3 point)) return null;
+        Vector2Int cell = new(Mathf.FloorToInt(point.x), Mathf.FloorToInt(point.z));
+        foreach (PipeSides side in PipeSidesExtensions.Each)
+        {
+            if (!World.TryGetBuild(cell + side.Offset(), out Build build)) continue;
+            for (int i = 0; i < build.Nodes.Length; i++)
+                if (build.GetPipeCell(i) == cell) return build;
+        }
+        return null;
     }
 
     // Under the cursor, or straight ahead in first person

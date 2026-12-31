@@ -16,7 +16,8 @@ public class PauseMenuView
 
     private readonly Slider volume;
     private readonly Label volumeNumber;
-    private readonly VisualElement window, resolution, vSync, frameRate, showsFPS;
+    private readonly VisualElement window, resolution, vSync, frameRate, showsFPS, pays;
+    private readonly Wallet wallet;
     private readonly Button quit, startNew;
     private readonly VisualElement mainPage, savesPage;
     private readonly Label title, factoryName;
@@ -26,10 +27,11 @@ public class PauseMenuView
     private bool hasNewVolume;   // since the last sample
     private bool isQuitAsked, isNewAsked;
 
-    public PauseMenuView(VisualElement root, GameSettings settings, SaveGames saves)
+    public PauseMenuView(VisualElement root, GameSettings settings, SaveGames saves, Wallet wallet)
     {
         this.settings = settings;
         this.saves = saves;
+        this.wallet = wallet;
 
         volume = root.Q<Slider>("volume");
         volumeNumber = root.Q<Label>("volume-number");
@@ -42,6 +44,7 @@ public class PauseMenuView
         vSync = BindChoice("vsync-choice", settings.SetVSync);
         frameRate = BindStepper("fps-limit-choice", settings.StepFrameRate);
         showsFPS = BindChoice("show-fps-choice", settings.SetShowsFPS);
+        pays = BindChoice("cost-choice", isPaying => wallet.IsFree = !isPaying);
 
         title = root.Q<Label>("pause-title");
         factoryName = root.Q<Label>("factory-name");
@@ -192,6 +195,7 @@ public class PauseMenuView
         ShowStepper(frameRate, settings.HasVSync ? "Set by V-sync" : limit,
             !settings.HasVSync, settings.CanStepFrameRate);
         ShowChoice(showsFPS, settings.ShowsFPS);
+        ShowChoice(pays, !wallet.IsFree);
 
         factoryName.text = saves.FactoryName.Length > 0 ? saves.FactoryName : "Not saved yet";
         startNew.text = isNewAsked ? "Leave this one?" : "New";

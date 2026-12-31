@@ -69,11 +69,18 @@ public class XRayToolMarks
     private readonly HashSet<Vector2Int> taken = new();   // the cells of the guides
     private readonly List<LitNode> lights = new();
     private readonly List<WireArrows> directions = new();
+    private DataRoute? cable;
     private bool hasChanged;
     private int shownRevision = -1;
+    private int shownTurn = -1;    // of the pictures at the ports, -1 = they all stay the same
+    private readonly PortPictures pictures;
 
-    public XRayToolMarks(XRayLook look)
+    // The building that is about to be placed, if it is only one
+    public Build Guided { get; private set; }
+
+    public XRayToolMarks(XRayLook look, PortPictures pictures)
     {
+        this.pictures = pictures;
         this.look = look;
         markers = new XRayMarkers(Mesh, look);
     }
@@ -86,6 +93,7 @@ public class XRayToolMarks
         if (AreShown(shown)) return;
         guides.Clear();
         for (int i = 0; i < (shown?.Count ?? 0); i++) guides.Add(shown[i]);
+        Guided = guides.Count == 1 ? Build.NotInWorld(guides[0].Definition, guides[0].Position, guides[0].Rotation) : null;
         hasChanged = true;
     }
 
@@ -102,6 +110,13 @@ public class XRayToolMarks
         if (AreSame(wires, directions)) return;
         directions.Clear();
         for (int i = 0; i < (wires?.Count ?? 0); i++) directions.Add(wires[i]);
+        hasChanged = true;
+    }
+
+    public void ShowCable(DataRoute? route)
+    {
+        if (Nullable.Equals(route, cable)) return;
+        cable = route;
         hasChanged = true;
     }
 
@@ -132,15 +147,29 @@ public class XRayToolMarks
         }
     }
 
+    private void AddPortPictures(Build build, int turn)
+    {
+        if (build.Definition.HasInnerPipes) return;
+        for (int node = 0; node < build.Nodes.Length; node++)
+        {
+            int number = pictures.GetNow(build, node, turn, out bool takesTurns);
+            if (takesTurns) shownTurn = turn;
+            if (number >= 0) markers.AddPortPicture(build, node, number, 0, XRayLayer.Guides);
+        }
+    }
+
     // For when the look changed
     public void Refresh() => hasChanged = true;
 
     // Changes in the world matter too, because pipes can join a port or be in its way
     public void RebuildIfChanged(World world)
     {
-        bool isEmpty = guides.Count == 0 && lights.Count == 0 && directions.Count == 0;
-        if (!hasChanged && (isEmpty || shownRevision == world.Revision)) return;
+        bool isEmpty = guides.Count == 0 && lights.Count == 0 && directions.Count == 0 && cable == null;
+        int turn = look.PictureTurn;
+        bool isNextTurn = shownTurn >= 0 && shownTurn != turn;
+        if (!hasChanged && !isNextTurn && (isEmpty || shownRevision == world.Revision)) return;
         hasChanged = false;
+        shownTurn = -1;
         shownRevision = world.Revision;
 
         Mesh.CutTo(0);
@@ -148,7 +177,9 @@ public class XRayToolMarks
         foreach (BuildGuide guide in guides)
         {
             markers.AddPorts(world, guide.Definition, guide.Rotation, guide.Position, true, taken);
-            markers.AddPowerNodes(guide);
+            Build build = Build.NotInWorld(guide.Definition, guide.Position, guide.Rotation);
+            AddPortPictures(build, turn);
+            markers.AddPowerNodes(build);
         }
         foreach (BuildGuide guide in guides)
             if (guide.Definition.IsFixture) markers.AddFixture(guide);
@@ -165,6 +196,7 @@ public class XRayToolMarks
 
         foreach (WireArrows wire in directions)
             markers.AddWireArrows(wire, look.GuideWireArrowSize, XRayLayer.Guides);
+        if (cable is DataRoute route) markers.AddCable(route, XRayLayer.Guides, 0);
         Mesh.Upload();
     }
 }

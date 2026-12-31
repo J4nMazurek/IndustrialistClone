@@ -5,16 +5,14 @@ using UnityEngine.UIElements;
 using static HUDParts;
 using static HUDTexts;
 
-// The build menu: the list of buildings, by category and section or as search results. There are so many factories that
-// every section of those is a page of its own, ordered by tier.
+// The build menu: the list of buildings, by category or as search results. A category is one long list with a heading
+// for every section.
 // Which category, section, tier and order a building has is on its definition.
 public class BuildMenuView
 {
     // In the order of BuildCategory. In lower case they are also the names of the tabs in GameHUD.uxml
     // ("power-tab") and of the colours in GameHUD.uss ("category-power").
-    private static readonly string[] CategoryNames = { "Power", "Factory", "Extractor", "Logistics", "Pipes" };
-
-    private const BuildCategory PagedCategory = BuildCategory.Factory;
+    private static readonly string[] CategoryNames = { "Power", "Factory", "Extractor", "Logistics", "Pipes", "Logic" };
 
     public event Action<BuildDefinition> BuildWanted;
     public event Action<BuildDefinition> RecipesWanted;
@@ -25,23 +23,22 @@ public class BuildMenuView
     private readonly ScrollView list;
     private readonly Label detailName, detailSize, detailHint;
     private readonly Button[] tabs = new Button[CategoryNames.Length];
-    private readonly VisualElement pageRow;
-    private readonly Dictionary<BuildSection, Button> pages = new();
 
     private readonly RecipeBook book;
     private readonly List<BuildDefinition> buildings = new();   // sorted
 
     private BuildCategory category = BuildCategory.Factory;
-    private BuildSection page;         // of the paged category
     private BuildDefinition first;     // what enter picks
     private VisualElement marked;      // the last tile pointed at
+
+    private readonly List<(Label label, int price)> prices = new();
+    private (long money, bool isFree)? shownWallet;   // that the prices were coloured for, null = none of them yet
 
     public BuildMenuView(VisualElement root, IReadOnlyList<BuildDefinition> definitions, RecipeBook book)
     {
         this.root = root;
         this.book = book;
         list = root.Q<ScrollView>("build-list");
-        pageRow = root.Q("build-pages");
         detailName = root.Q<Label>("detail-name");
         detailSize = root.Q<Label>("detail-size");
         detailHint = root.Q<Label>("detail-hint");
@@ -58,9 +55,8 @@ public class BuildMenuView
         foreach (BuildDefinition definition in definitions)
             if (definition != null) versions.UnionWith(definition.Fixture.Versions);
         foreach (BuildDefinition definition in definitions)
-            if (definition != null && !versions.Contains(definition)) buildings.Add(definition);
+            if (definition != null && !definition.IsOld && !versions.Contains(definition)) buildings.Add(definition);
         buildings.Sort(CompareOrder);
-        CreatePages();
 
         Search = new HUDSearch(root.Q<TextField>("build-search"));
         Search.Changed += Refresh;
@@ -72,29 +68,9 @@ public class BuildMenuView
     {
         if (a.Category != b.Category) return a.Category.CompareTo(b.Category);
         if (a.Section != b.Section) return MenuSections.GetOrder(a.Section).CompareTo(MenuSections.GetOrder(b.Section));
-        if (a.Category == PagedCategory && a.Tier != b.Tier) return a.Tier.CompareTo(b.Tier);
+        if (a.Tier != b.Tier) return a.Tier.CompareTo(b.Tier);
         if (a.MenuOrder != b.MenuOrder) return a.MenuOrder.CompareTo(b.MenuOrder);
         return string.CompareOrdinal(a.Title, b.Title);
-    }
-
-    // One button for every section of the paged category
-    private void CreatePages()
-    {
-        foreach (BuildDefinition building in buildings)
-        {
-            BuildSection section = building.Section;
-            if (building.Category != PagedCategory || pages.ContainsKey(section)) continue;
-            if (pages.Count == 0) page = section;
-            Button button = CreateButton("chip", () => ShowPage(section), Text(MenuSections.GetName(section)));
-            pages.Add(section, button);
-            pageRow.Add(button);
-        }
-    }
-
-    private void ShowPage(BuildSection section)
-    {
-        page = section;
-        Refresh();
     }
 
     private void ShowCategory(BuildCategory newCategory)
@@ -115,17 +91,14 @@ public class BuildMenuView
             tabs[i].EnableInClassList("selected", !Search.HasQuery && i == (int)category);
 
         list.Clear();
+        prices.Clear();
+        shownWallet = null;
         list.scrollOffset = Vector2.zero;
         first = null;
         marked = null;
 
-        bool showsPages = !Search.HasQuery && category == PagedCategory;
-        pageRow.EnableInClassList("shown", showsPages);
-        foreach ((BuildSection section, Button button) in pages) button.EnableInClassList("selected", section == page);
-
         if (Search.HasQuery) ShowFound();
-        else ShowBuildings(buildings.FindAll(building =>
-            building.Category == category && (!showsPages || building.Section == page)), GetHeading);
+        else ShowBuildings(buildings.FindAll(building => building.Category == category), building => MenuSections.GetName(building.Section));
 
         if (first != null) return;
         detailName.text = detailSize.text = detailHint.text = "";
@@ -150,9 +123,6 @@ public class BuildMenuView
                 if (Matches(output.Name, Search.Query)) return true;
         return false;
     }
-
-    private static string GetHeading(BuildDefinition building) =>
-        building.Category == PagedCategory ? $"Tier {building.Tier}" : MenuSections.GetName(building.Section);
 
     // With a new heading wherever that changes
     private void ShowBuildings(List<BuildDefinition> shown, Func<BuildDefinition, string> getHeading)
@@ -180,15 +150,30 @@ public class BuildMenuView
 
     private Button CreateTile(BuildDefinition building)
     {
+        Label price = Text(Money(building.Price), "tile-price");
+        prices.Add((price, building.Price));
         Button tile = CreateButton("tile", () => BuildWanted?.Invoke(building),
             Picture(building.Icon, "tile-icon"),
-            Name(building.Title, "tile-name"));
+            Name(building.Title, "tile-name"),
+            price);
         tile.RegisterCallback<PointerEnterEvent>(_ => Mark(building, tile));
         tile.RegisterCallback<PointerDownEvent>(evt =>
         {
             if (evt.button == (int)MouseButton.RightMouse) RecipesWanted?.Invoke(building);
         });
         return tile;
+    }
+
+    // Every frame while it is open. What the player can't pay is red.
+    public void ShowPrices(Wallet wallet)
+    {
+        if (shownWallet == (wallet.Money, wallet.IsFree)) return;
+        shownWallet = (wallet.Money, wallet.IsFree);
+        foreach ((Label label, int price) in prices)
+        {
+            label.EnableInClassList("free", wallet.IsFree);
+            label.EnableInClassList("too-much", !wallet.CanPay(price));
+        }
     }
 
     private void Mark(BuildDefinition building, VisualElement tile)
@@ -204,7 +189,8 @@ public class BuildMenuView
         string size = $"{building.Size.x} × {building.Size.y} m";
         string power = DescribePower(building.Power);
         detailName.text = building.Title;
-        detailSize.text = power == null ? size : size + ", " + power;
+        string pollution = DescribePollution(building);
+        detailSize.text = size + (power == null ? "" : ", " + power) + (pollution == null ? "" : ", " + pollution);
         detailHint.text = GetHint(building);
     }
 

@@ -49,7 +49,8 @@ public class MoneySign
         hideTime = Time.time + seconds;
         total += wallet.Earned - seenEarned;
         deliveries += wallet.DeliveryCount - seenDeliveries;
-        string from = deliveries == 1 ? wallet.LastDepot.Definition.Title : deliveries + " deliveries";
+        // Money doesn't always come from a depot, for instance with the key for testing
+        string from = deliveries > 1 ? deliveries + " deliveries" : wallet.LastDepot?.Definition.Title;
         earned.text = $"+{Money(total)}  {from}";
     }
 }

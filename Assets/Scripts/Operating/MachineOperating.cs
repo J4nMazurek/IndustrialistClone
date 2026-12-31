@@ -28,11 +28,19 @@ public class MachineOperating : MonoBehaviour
 
     public void Add(Build build, GameObject model)
     {
+        if (build.Task is PanelTask panel) PanelModel.Fill(panel, model);
         if (!model.TryGetComponent(out ModelParts parts)) return;
         OperatedModel machine = new(build, parts);
         machines.Add(build.InstanceID, machine);
         screens.Add(machine);
         roomLights.Add(machine);
+    }
+
+    // After the player changed a control panel. place is the object that holds its model.
+    public void Refresh(Build build, GameObject place)
+    {
+        Remove(build.InstanceID);
+        Add(build, place.transform.GetChild(0).gameObject);
     }
 
     public void Remove(int instanceID)
@@ -62,6 +70,7 @@ public class MachineOperating : MonoBehaviour
                 near.Add(machine);
                 machine.Update(settings, eye, Time.deltaTime);
             }
+            else if (machine.HasLampsForAll) machine.ShowLamps(settings);
             if (machine.Views != null) ShowViews(machine, eye, isNear);
         }
     }

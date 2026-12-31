@@ -21,8 +21,8 @@ public struct WirePoint
     [Tooltip("Metres from the middle of the unturned building. Tools > Fill Build Menu sets it.")]
     public Vector3 Position;
     public Voltage Voltage;
-    [Tooltip("The power node it belongs to, from 0. Nodes 0, 1 and 2 are red, blue and white, and then it starts again. " +
-        "Two points with the same number are joined inside the building, like in the Substation.")]
+    [Tooltip("The power node it belongs to, from 0. Node 0 is red and node 1 is blue. " +
+        "Points with the same number are joined inside the building, like in the Substation. The old Triple Pole also has a white one.")]
     [Min(0)] public int Node;
     [Tooltip("Both for almost everything. A building with a way in and ways out has no colors, and its task brings power from " +
         "one node to the others.")]
@@ -105,6 +105,8 @@ public class PowerDefinition
         for (int i = 0; i < Points.Length; i++)
         {
             if (Points[i].Voltage != voltage) continue;
+            // A node can have more points to hang a wire on, but it is one node, so it gets one mark
+            if (Array.FindIndex(Points, point => point.Voltage == voltage && point.Node == Points[i].Node) != i) continue;
             row.Add(i);
             middle += Points[i].Position;
         }
@@ -116,5 +118,7 @@ public class PowerDefinition
         float spacing = Mathf.Max(width / (row.Count - 1), GameRules.Power.NodeSpacing);
         for (int i = 0; i < row.Count; i++)
             markers[row[i]] = middle + Vector3.right * (spacing * (i - (row.Count - 1) * 0.5f));
+        for (int i = 0; i < Points.Length; i++)
+            if (Points[i].Voltage == voltage) markers[i] = markers[row.Find(first => Points[first].Node == Points[i].Node)];
     }
 }

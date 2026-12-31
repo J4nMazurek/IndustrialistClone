@@ -35,7 +35,7 @@ public static class MachineImporter
         public float[] fire;   // three colours: edge, body, core
         public int order;      // of flames in the same place, a higher one is drawn on top
     }
-    [Serializable] private class Machine { public string name; public int width, depth; public float height; public Port[] ports; public string[] materials, clean; public bool baked; public SharedMaterial[] own; }
+    [Serializable] private class Machine { public string name; public int width, depth; public float height, unit; public Port[] ports; public string[] materials, clean; public bool baked; public SharedMaterial[] own; }
     [Serializable] private class Port { public string node, kind, direction; public int x, y; }
 #pragma warning restore CS0649
 
@@ -492,9 +492,15 @@ public static class MachineImporter
             ? PrefabUtility.LoadPrefabContents(path)
             : (GameObject)PrefabUtility.InstantiatePrefab(model);
 
-        if (!root.TryGetComponent(out BoxCollider box)) box = root.AddComponent<BoxCollider>();
-        box.center = new Vector3(0f, machine.height / 2f, 0f);
-        box.size = new Vector3(machine.width, machine.height, machine.depth);
+        bool hasBox = root.TryGetComponent(out BoxCollider box);
+        bool isPanelPart = machine.unit > 0f;   // its size isn't in cells, and nobody should bump into a button
+        if (isPanelPart && hasBox) UnityEngine.Object.DestroyImmediate(box);
+        if (!isPanelPart)
+        {
+            if (!hasBox) box = root.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, machine.height / 2f, 0f);
+            box.size = new Vector3(machine.width, machine.height, machine.depth);
+        }
 
         // Also part of Fill Build Menu, but without it the COL_ boxes of a new machine would be drawn as walls
         if (ModelPartsFinder.HasParts(root.transform)) ModelPartsFinder.Fill(root);
@@ -534,8 +540,8 @@ public static class MachineImporter
 
         SerializedObject target = new(definition);
         target.FindProperty($"<{nameof(BuildDefinition.Size)}>k__BackingField").vector2IntValue = new Vector2Int(machine.width, machine.depth);
-        target.FindProperty($"<{nameof(BuildDefinition.Prefab)}>k__BackingField").objectReferenceValue =
-            AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/{machine.name}.prefab");
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/{machine.name}.prefab");
+        target.FindProperty($"<{nameof(BuildDefinition.Prefab)}>k__BackingField").objectReferenceValue = prefab;
 
         List<Port> left = machine.ports.ToList();
         SerializedProperty nodes = target.FindProperty(nameof(BuildDefinition.Nodes));
@@ -553,7 +559,7 @@ public static class MachineImporter
         }
         foreach (BuildEffect effect in definition.Effects)
         {
-            if (definition.Prefab.GetComponentsInChildren<Transform>(true).Any(part => part.name == effect.Point)) continue;
+            if (prefab.GetComponentsInChildren<Transform>(true).Any(part => part.name == effect.Point)) continue;
             Debug.LogError($"{machine.name} has no {effect.Point} in the model for one of its effects.", definition);
         }
         foreach (Port port in left) Debug.LogError($"{machine.name} has {port.node} in the model, but no such node in the definition.", definition);

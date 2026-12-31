@@ -45,6 +45,15 @@ public class Daylight : MonoBehaviour
     [Tooltip("How far you can see in a storm, compared to normal.")]
     [SerializeField, Range(0.1f, 1f)] private float stormSight = 0.5f;
 
+    [Header("Smog, from pollution")]
+    [Tooltip("%. It starts at the first one and is at its worst at the second.")]
+    [SerializeField] private Vector2 smogBetween = new(15f, 120f);
+    [SerializeField] private Color smog = new(0.6f, 0.52f, 0.38f);
+    [Tooltip("How far you can see in the worst smog, compared to normal.")]
+    [SerializeField, Range(0.05f, 1f)] private float smogSight = 0.3f;
+    [Tooltip("How much of the sky takes the colour of the smog at its worst.")]
+    [SerializeField, Range(0f, 1f)] private float smogStrength = 0.75f;
+
     [Header("Time of day")]
     [Tooltip("Below this part of its height at noon, the light of the sun turns warm.")]
     [SerializeField, Range(0.05f, 1f)] private float lowSunFrom = 0.5f;
@@ -96,6 +105,7 @@ public class Daylight : MonoBehaviour
     public Color SideLight { get; private set; }
 
     private Weather Weather => worldController.World.Weather;
+    private float Smog => Mathf.InverseLerp(smogBetween.x, smogBetween.y, worldController.World.Air.Pollution);
 
     private Material sky;              // a copy, so the asset stays as it is
     private float noonReflections;     // how strong reflections are in the scene
@@ -140,7 +150,7 @@ public class Daylight : MonoBehaviour
     {
         SkyMoment moment = new(Weather, lowSunFrom, XRayView.Strength);
         SkyLook noon = GetNoon();
-        SkyLook look = GetLook(noon, moment);
+        SkyLook look = GetLook(noon, moment).InSmog(smog, Smog * smogStrength);
 
         SetSky(look, moment);
         SetShade(noon, look, moment);
@@ -212,6 +222,7 @@ public class Daylight : MonoBehaviour
         Camera view = Camera.main;
         float height = view != null ? Mathf.Max(0f, view.transform.position.y) : 0f;
         float sight = Mathf.Lerp(1f, stormSight, Mathf.InverseLerp(closeFog.x, closeFog.y, Weather.ClearSky));
+        sight *= Mathf.Lerp(1f, smogSight, Smog);
         RenderSettings.fogStartDistance = fogStart * sight + height;
         RenderSettings.fogEndDistance = fogEnd * sight + height;
     }

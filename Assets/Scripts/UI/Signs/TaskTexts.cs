@@ -16,6 +16,7 @@ public static class TaskTexts
         FloodlightTaskDefinition => "Lights up the factory when it's dark",
         DispenserTaskDefinition => "Gives any item or fluid for free, as fast as the pipes can take it",
         AlarmTaskDefinition alarm => $"Warns when a machine within {Number(alarm.Reach)} m loses its power",
+        GateTaskDefinition gate => gate.Type.Description,
         _ => null
     };
 
@@ -52,6 +53,7 @@ public static class TaskTexts
             AlarmTask alarm => GetAlarmState(build, alarm),
             MeterTask meter when build.Wires.Count > 0 => $"{Energy((float)meter.Total)} went through",
             PowerControlTask control => GetControlState(build, control),
+            GateTask gate => GetGateState(gate.Gate),
             _ => null
         };
     }
@@ -68,6 +70,14 @@ public static class TaskTexts
     {
         if (!build.PowerNodes[0].HasWireIn) return "No power comes in";
         return control.IsInOrder ? $"Output {control.First + 1} gets power first, then the others in order" : "Shares the power evenly over its outputs";
+    }
+
+    // "Out: 1", or for a lamp or display what goes in
+    private static string GetGateState(Gate gate)
+    {
+        if (gate.Type.TextName != null && gate.Text.Length > 0) return gate.Text;
+        bool hasOutput = gate.Out.Length > 0;
+        return $"{(hasOutput ? gate.Type.Outputs : gate.Type.Inputs)[0]}: {Number(hasOutput ? gate.Out[0] : gate.In[0])}";
     }
 
     private static string GetStorageState(StorageTask storage)

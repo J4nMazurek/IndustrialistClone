@@ -188,6 +188,9 @@ public class WireTool : ConstructionTool
             case WireProblem.AlreadyConnected:
                 foreach (Wire wire in existing) WorldController.Remove(wire.InstanceID);
                 break;
+            case WireProblem.None when !World.Wallet.CanPay(Costs.OfWires(added)):
+                Effects.Refuse();
+                return;
             case WireProblem.None:
                 foreach ((WireEnd atStart, WireEnd atTarget) in added)
                     if (situation.IsBackwards) WorldController.TryConnect(atTarget, atStart, out _);
@@ -238,8 +241,19 @@ public class WireTool : ConstructionTool
             ShowPointedWires(now);
             ShowArrows(now);
             Hint = now.GetHint();
+            Cost = GetCost(now);
         }
         if (hasChanged || hasMoved) ShowWires(now);
+    }
+
+    private long GetCost(WireSituation now)
+    {
+        if (now.IsJustWired || now.Start.IsNone) return 0;
+        if (now.Problem == WireProblem.None) return Costs.OfWires(added);
+        long refund = 0;
+        if (now.Problem == WireProblem.AlreadyConnected)
+            foreach (Wire wire in existing) refund += Costs.GetRefund(wire);
+        return -refund;
     }
 
     // The start, what the player points at, and everything a wire from the start can go to

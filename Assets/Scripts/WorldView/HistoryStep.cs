@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-public enum HistoryThing { Build, Pipe, Wire, Choice, Setting }
+public enum HistoryThing { Build, Pipe, Wire, Choice, Setting, Cable }
 
 // One step of undo: all changes of one frame, and how to tell the player about them.
 public class HistoryStep
@@ -17,11 +17,13 @@ public class HistoryStep
     private int changedSettings;
 
     public int Frame { get; private set; }
+    public long Cost { get; private set; }   // of everything together, less than 0 = the player got money
 
     public HistoryStep(int frame) => Frame = frame;
 
-    public void Add(HistoryThing thing, int placedCount, int removedCount, Action undo, Action redo)
+    public void Add(HistoryThing thing, int placedCount, int removedCount, long cost, Action undo, Action redo)
     {
+        Cost += cost;
         changes.Add((undo, redo));
         placed[(int)thing] += placedCount;
         removed[(int)thing] += removedCount;
@@ -50,7 +52,7 @@ public class HistoryStep
         if (removedThings != null) return $"Put back {removedThings}";
         if (turnedWires > 0) return $"Turned {Count(turnedWires, "wire")} back";
         if (changedChoices > 0) return "It has its old choice back";
-        if (changedSettings > 0) return "Turned the handle back";
+        if (changedSettings > 0) return "It is set the way it was";
         return "The pipes are back the way they were";
     }
 
@@ -63,7 +65,7 @@ public class HistoryStep
         if (removedThings != null) return $"Deleted {removedThings} again";
         if (turnedWires > 0) return $"Turned {Count(turnedWires, "wire")} around again";
         if (changedChoices > 0) return "It has the new choice again";
-        if (changedSettings > 0) return "Turned the handle again";
+        if (changedSettings > 0) return "It is set the new way again";
         return "Changed the pipes again";
     }
 
@@ -73,7 +75,8 @@ public class HistoryStep
         string builds = Count(counts[(int)HistoryThing.Build], "building");
         string pipes = Count(counts[(int)HistoryThing.Pipe], "pipe");
         if (builds != null && pipes != null) return $"{builds} and {pipes}";
-        return builds ?? pipes ?? Count(counts[(int)HistoryThing.Wire], "wire");
+        return builds ?? pipes ?? Count(counts[(int)HistoryThing.Wire], "wire") ??
+            Count(counts[(int)HistoryThing.Cable], "data cable");
     }
 
     private static string Count(int number, string thing)

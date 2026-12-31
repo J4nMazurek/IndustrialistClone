@@ -4,7 +4,7 @@ using UnityEngine;
 // Puts a copy in the world, as a new piece of the factory or in place of the originals.
 public static class CopyPlacer
 {
-    // Only if the plan fits. Returns the new buildings, in the order of the copy.
+    // Only if the plan fits and can be paid. Returns the new buildings, in the order of the copy.
     public static Build[] Paste(WorldController worldController, BuildCopy copy, PastePlan plan, Vector2Int origin)
     {
         Build[] placed = new Build[copy.Builds.Count];
@@ -19,6 +19,8 @@ public static class CopyPlacer
         foreach (BuildCopy.CopiedWire wire in copy.Wires)
             worldController.TryConnect(new WireEnd(placed[wire.From], wire.FromPoint),
                 new WireEnd(placed[wire.To], wire.ToPoint), out _);
+        foreach (BuildCopy.CopiedDataWire wire in copy.DataWires)
+            worldController.TryConnect(new DataEnd(placed[wire.From], wire.FromKey), new DataEnd(placed[wire.To], wire.ToKey), out _);
         return placed;
     }
 
@@ -27,7 +29,22 @@ public static class CopyPlacer
     public static int Move(WorldController worldController, BuildCopy copy, PastePlan plan, Vector2Int origin,
         WorldSelection originals)
     {
+        worldController.IsMoving = true;
+        try
+        {
+            return MoveForFree(worldController, copy, plan, origin, originals);
+        }
+        finally
+        {
+            worldController.IsMoving = false;
+        }
+    }
+
+    private static int MoveForFree(WorldController worldController, BuildCopy copy, PastePlan plan, Vector2Int origin,
+        WorldSelection originals)
+    {
         List<OutsideWire> outsideWires = FindOutsideWires(originals);
+        List<(DataEnd from, DataEnd to)> dataWires = FindOutsideDataWires(originals);
         foreach (int instanceID in originals.IDs) worldController.Remove(instanceID);
         plan.Fill(worldController.World, copy, origin, null);   // the pipes around it have changed
         Build[] placed = Paste(worldController, copy, plan, origin);
@@ -42,7 +59,25 @@ public static class CopyPlacer
                 : worldController.TryConnect(wire.Other, moved, out _);
             if (!isBack) lostWires++;
         }
+        foreach ((DataEnd from, DataEnd to) in dataWires) worldController.TryConnect(GetMoved(from), GetMoved(to), out _);
         return lostWires;
+
+        DataEnd GetMoved(DataEnd end)
+        {
+            int index = originals.Builds.IndexOf(end.Build);
+            return index < 0 ? end : new DataEnd(placed[index], end.Key);
+        }
+    }
+
+    // Data cables have no longest length, so all of them come along
+    private static List<(DataEnd from, DataEnd to)> FindOutsideDataWires(WorldSelection originals)
+    {
+        List<(DataEnd from, DataEnd to)> found = new();
+        foreach (Build build in originals.Builds)
+            foreach (DataWire wire in build.DataWires)
+                if (!originals.IDs.Contains(wire.From.Build.InstanceID) || !originals.IDs.Contains(wire.To.Build.InstanceID))
+                    found.Add((wire.From, wire.To));
+        return found;
     }
 
     // A wire between something that moves and something that stays where it is

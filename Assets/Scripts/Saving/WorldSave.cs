@@ -30,12 +30,34 @@ public static class WorldSave
         return new Dictionary<string, object>
         {
             { "NextId", world.NextInstanceID }, { "Builds", builds }, { "Pipes", pipes }, { "Networks", ReadNetworks(world) },
-            { "Wires", wires }, { "Weather", state.Read(world.Weather) }, { "Wallet", state.Read(world.Wallet) }
+            { "Wires", wires }, { "Weather", state.Read(world.Weather) }, { "Wallet", state.Read(world.Wallet) },
+            { "Air", state.Read(world.Air) }, { "DataWires", ReadDataWires(world) }
         };
+    }
+
+    private static List<object> ReadDataWires(World world)
+    {
+        List<object> wires = new();
+        foreach (DataWire wire in world.Data.All.Values)
+        {
+            Dictionary<string, object> saved = new()
+            {
+                { "Id", wire.InstanceID }, { "From", wire.From.Build.InstanceID }, { "FromSignal", wire.From.Key },
+                { "To", wire.To.Build.InstanceID }, { "ToSignal", wire.To.Key }
+            };
+            if (wire.Target.LogicState is (float before, float last))
+            {
+                saved.Add("Before", before);
+                saved.Add("Last", last);
+            }
+            wires.Add(saved);
+        }
+        return wires;
     }
 
     private static Dictionary<string, object> Read(Build build, SavedState state)
     {
+        build.Task?.PrepareSaving();
         Dictionary<string, object> data = new()
         {
             { "Id", build.InstanceID }, { "Kind", build.Definition.Key }, { "X", build.Position.x }, { "Y", build.Position.y },
@@ -110,10 +132,24 @@ public static class WorldSave
 
         // Now that they are all there, because one can point at another
         foreach ((Build build, Dictionary<string, object> saved) in builds) Fill(build, saved, state);
+        if (data.TryGetValue("DataWires", out object dataWires)) WriteDataWires((List<object>)dataWires, world);
         state.Write(world.Weather, (Dictionary<string, object>)data["Weather"]);
         state.Write(world.Wallet, (Dictionary<string, object>)data["Wallet"]);
+        if (data.TryGetValue("Air", out object air)) state.Write(world.Air, (Dictionary<string, object>)air);   // older saves don't have it
         world.NextInstanceID = GetWhole(data, "NextId");
         return lost;
+    }
+
+    private static void WriteDataWires(List<object> wires, World world)
+    {
+        foreach (Dictionary<string, object> saved in wires)
+        {
+            if (!world.Builds.TryGetValue(GetWhole(saved, "From"), out Build from) ||
+                !world.Builds.TryGetValue(GetWhole(saved, "To"), out Build to)) continue;
+            DataWire wire = new(GetWhole(saved, "Id"), new DataEnd(from, GetText(saved, "FromSignal")), new DataEnd(to, GetText(saved, "ToSignal")));
+            if (world.Restore(wire) && saved.TryGetValue("Before", out object before))
+                wire.Target.RestoreLogic(((float)before, (float)saved["Last"]));
+        }
     }
 
     private static bool TryAdd(World world, BuildDefinition definition, Dictionary<string, object> saved, out Build build)

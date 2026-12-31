@@ -12,10 +12,16 @@ public class History
     public bool CanUndo => done.Count > 0;
     public bool CanRedo => undone.Count > 0;
 
-    public History(int mostSteps) => this.mostSteps = mostSteps;
+    private readonly Wallet wallet;
 
-    // placed and removed are how many things the player sees come and go
-    public void Add(int frame, HistoryThing thing, int placed, int removed, Action undo, Action redo)
+    public History(int mostSteps, Wallet wallet)
+    {
+        this.mostSteps = mostSteps;
+        this.wallet = wallet;
+    }
+
+    // placed and removed are how many things the player sees come and go. cost was already paid.
+    public void Add(int frame, HistoryThing thing, int placed, int removed, long cost, Action undo, Action redo)
     {
         undone.Clear();
         bool isNewStep = done.Count == 0 || done[done.Count - 1].Frame != frame;
@@ -24,14 +30,17 @@ public class History
             done.Add(new HistoryStep(frame));
             if (done.Count > mostSteps) done.RemoveAt(0);
         }
-        done[done.Count - 1].Add(thing, placed, removed, undo, redo);
+        done[done.Count - 1].Add(thing, placed, removed, cost, undo, redo);
     }
 
     // Both return what happened, for the player. Null if there was nothing to do.
     public string Undo()
     {
         if (!CanUndo) return null;
+        long cost = -done[^1].Cost;
+        if (!wallet.CanPay(cost)) return TooExpensive(cost);
         HistoryStep step = TakeLast(done);
+        wallet.Pay(cost);
         step.Undo();
         undone.Add(step);
         return step.DescribeUndo();
@@ -40,11 +49,17 @@ public class History
     public string Redo()
     {
         if (!CanRedo) return null;
+        long cost = undone[^1].Cost;
+        if (!wallet.CanPay(cost)) return TooExpensive(cost);
         HistoryStep step = TakeLast(undone);
+        wallet.Pay(cost);
         step.Redo();
         done.Add(step);
         return step.DescribeRedo();
     }
+
+    // The money that deleting gave may be spent by now
+    private string TooExpensive(long cost) => $"That costs {HUDTexts.Money(cost)}, and you have {HUDTexts.Money(wallet.Money)}";
 
     private static HistoryStep TakeLast(List<HistoryStep> steps)
     {

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7598bd7152dca54bb1ad6501dbc7364, type: 3}
+  m_Name: AirScrubberTower
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeDefinition
+  Key: airscrubbertower
+  Inputs:
+  - Resource: {fileID: 11400000, guid: 2940870f1e188247a1479cc5bf237d74, type: 2}
+    Amount: 200
+  - Resource: {fileID: 11400000, guid: 1d241ab1f7b059ce42a660a7c6580b9a, type: 2}
+    Amount: 1
+  Outputs:
+  - Resource: {fileID: 11400000, guid: 8d84dbd509f770548b8377c6a60e3134, type: 2}
+    Amount: 200
+  - Resource: {fileID: 11400000, guid: e3057a0e7b7274422e08fe350722dd1d, type: 2}
+    Amount: 1
+  Duration: 10

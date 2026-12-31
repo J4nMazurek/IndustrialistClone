@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: HeatRecoveryBoiler
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: heatrecoveryboiler
+  <DisplayName>k__BackingField: Exhaust Heat Boiler
+  <Prefab>k__BackingField: {fileID: 7962827942767875278, guid: 64eb457eaa2e8274f8f7901ecae82cec, type: 3}
+  <Size>k__BackingField: {x: 20, y: 10}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 0
+  <Section>k__BackingField: 18
+  <Tier>k__BackingField: 3
+  <IsOld>k__BackingField: 0
+  <Manuals>k__BackingField: []
+  <Seat>k__BackingField:
+    Part: 
+    Label: Driver's seat
+    Eyes: {x: 0, y: 0, z: 0}
+    Stand: {x: 0, y: 0, z: 0}
+    MoveStick: 
+    LiftStick: 
+    ClickButton: 
+    Keys: 
+    CanLeave: 
+  <MenuOrder>k__BackingField: 1
+  <Price>k__BackingField: 20000
+  <Icon>k__BackingField: {fileID: 21300000, guid: 0a435266eeab3ee43a78abe11d7a1579, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 1280
+    PipeCell: {x: 20, y: 4}
+  - Direction: 0
+    Kind: 1
+    Capacity: 800
+    PipeCell: {x: 20, y: 8}
+  - Direction: 1
+    Kind: 1
+    Capacity: 800
+    PipeCell: {x: -1, y: 1}
+  - Direction: 1
+    Kind: 1
+    Capacity: 1280
+    PipeCell: {x: -1, y: 4}
+  Recipes:
+  - {fileID: 11400000, guid: b0455336430033f68b1bf051c5741154, type: 2}
+  <Power>k__BackingField:
+    Role: 0
+    Kilowatts: 0
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points: []
+  <Pollution>k__BackingField: 0
+  <Task>k__BackingField: {fileID: 0}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: -2684789405198226245, guid: f18da9b0666b4e04cb6337079a3eae56, type: 3}
+    Run: {fileID: 4374484590382936017, guid: f18da9b0666b4e04cb6337079a3eae56, type: 3}
+    Stop: {fileID: -8171951720594310144, guid: f18da9b0666b4e04cb6337079a3eae56, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField: []

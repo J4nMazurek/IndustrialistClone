@@ -37,6 +37,9 @@ public class MachineNodes
     // -1 if the node isn't an input
     public int GetInputSlot(int nodeIndex) => Array.IndexOf(inputs, nodeIndex);
 
+    // Of an input or an output
+    public int GetSlot(int nodeIndex) => Math.Max(GetInputSlot(nodeIndex), Array.IndexOf(outputs, nodeIndex));
+
     // The output of the recipe where this comes out, -1 if there is none
     public int FindOutputSlot(RecipeDefinition recipe, ResourceDefinition resource)
     {

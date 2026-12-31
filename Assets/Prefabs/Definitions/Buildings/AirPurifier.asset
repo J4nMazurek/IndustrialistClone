@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: AirPurifier
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: airpurifier
+  <DisplayName>k__BackingField: Air Purifier
+  <Prefab>k__BackingField: {fileID: 3921621914472211415, guid: 01956f787a96546438c6a2c502a6fb14, type: 3}
+  <Size>k__BackingField: {x: 5, y: 5}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 16
+  <Tier>k__BackingField: 1
+  <IsOld>k__BackingField: 0
+  <Manuals>k__BackingField: []
+  <Seat>k__BackingField:
+    Part: 
+    Label: Driver's seat
+    Eyes: {x: 0, y: 0, z: 0}
+    Stand: {x: 0, y: 0, z: 0}
+    MoveStick: 
+    LiftStick: 
+    ClickButton: 
+    Keys: 
+    CanLeave: 
+  <MenuOrder>k__BackingField: 1
+  <Price>k__BackingField: 2500
+  <Icon>k__BackingField: {fileID: 21300000, guid: 4fd924d2f3762a045b770554d3ff1841, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 80
+    PipeCell: {x: 5, y: 1}
+  - Direction: 1
+    Kind: 1
+    Capacity: 80
+    PipeCell: {x: -1, y: 1}
+  Recipes:
+  - {fileID: 11400000, guid: 06f33cee66099557818c253c66b2758c, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 250
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: -1.47, y: 4.749999, z: -1.6699994}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Pollution>k__BackingField: -4
+  <Task>k__BackingField: {fileID: 0}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: 7588705161153862733, guid: adb6731340498ba40a49224b3b296f1d, type: 3}
+    Run: {fileID: 8186771422152676525, guid: adb6731340498ba40a49224b3b296f1d, type: 3}
+    Stop: {fileID: -5521087765061080286, guid: adb6731340498ba40a49224b3b296f1d, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 1
+    Point: FX_Steam_01
+    Size: 1
+    Color: {r: 0.85, g: 0.87, b: 0.9, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+    Reading: 

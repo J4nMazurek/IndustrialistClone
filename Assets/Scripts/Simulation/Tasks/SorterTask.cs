@@ -50,6 +50,8 @@ public class SorterTask : BuildTask, IHasWays
         return accepted;
     }
 
+    public override ResourceDefinition GetPortResource(int nodeIndex) => nodeIndex == outputs[0] ? Build.Choice : null;
+
     // Evenly over the outputs from this one on. What doesn't fit in one goes to the others.
     private int Split(ResourceDefinition resource, int amount, float temperature, int first)
     {

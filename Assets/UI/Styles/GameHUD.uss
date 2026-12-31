@@ -8,6 +8,7 @@
     --green: rgb(0, 119, 74);
     --red: rgb(192, 29, 36);
     --purple: rgb(110, 58, 143);
+    --teal: rgb(0, 112, 128);
     --black: rgb(17, 17, 17);
     --white: rgb(255, 255, 255);
     --grey: rgb(226, 229, 230);
@@ -122,6 +123,7 @@
 #hud #piping-button { background-color: var(--green); }
 #hud #delete-button { background-color: var(--red); }
 #hud #copy-button { background-color: var(--orange); }
+#hud #data-button { background-color: var(--teal); }
 
 #hud #wiring-button {
     background-color: var(--yellow);
@@ -151,6 +153,7 @@
 #piping-button > .mode-icon { background-image: url("project://database/Assets/UI/Icons/pipe.svg"); }
 #delete-button > .mode-icon { background-image: url("project://database/Assets/UI/Icons/delete.svg"); }
 #copy-button > .mode-icon { background-image: url("project://database/Assets/UI/Icons/copy.svg"); }
+#data-button > .mode-icon { background-image: url("project://database/Assets/UI/Icons/logic.svg"); }
 #recipes-button > .mode-icon { background-image: url("project://database/Assets/UI/Icons/recipes.svg"); -unity-background-image-tint-color: rgb(17, 17, 17); }
 #recipes-button.selected > .mode-icon { -unity-background-image-tint-color: rgb(255, 255, 255); }
 
@@ -160,6 +163,7 @@
 .first-person #piping-button,
 .first-person #delete-button,
 .first-person #copy-button,
+.first-person #data-button,
 .first-person #xray-sign,
 .first-person #undo-signs,
 .first-person .build {
@@ -218,6 +222,7 @@
 
 #status.piping { margin-bottom: 14px; background-color: var(--green); }
 #status.copying { background-color: var(--orange); }
+#status.logic { background-color: var(--teal); }
 #status.deleting { background-color: var(--red); }
 
 #hud #status-name {
@@ -235,6 +240,20 @@
     white-space: normal;
     color: var(--white);
 }
+
+#hud #status #status-cost {
+    display: none;
+    flex-shrink: 0;
+    margin: -5px -10px 0 14px;
+    padding: 6px 11px 2px 11px;
+    font-size: 19px;
+    background-color: var(--white);
+    color: var(--green);
+    border-radius: 6px;
+}
+
+#hud #status #status-cost.shown { display: flex; }
+#hud #status #status-cost.too-much { color: var(--red); }
 
 #status.wiring { background-color: var(--yellow); border-color: var(--black); }
 #hud #status.wiring > Label { color: var(--black); }
@@ -278,6 +297,25 @@
 
 #hud #weather-name { padding-top: 3px; font-size: 18px; }
 #hud #weather-time { padding-top: 3px; margin-left: 10px; font-size: 18px; color: rgb(68, 68, 68); }
+
+/* ---- How dirty the air is, and what that does to the prices ---- */
+
+#air-sign {
+    display: none;
+    flex-direction: row;
+    align-items: center;
+    margin-left: 10px;
+    padding: 6px 12px 3px 12px;
+    background-color: var(--white);
+    border-width: 4px;
+    border-color: var(--black);
+    border-radius: 10px;
+}
+
+#air-sign.shown { display: flex; }
+#hud #air-pollution { padding-top: 3px; font-size: 18px; }
+#hud #air-prices { padding-top: 3px; margin-left: 10px; font-size: 18px; color: var(--green); }
+#hud .lower > #air-prices { color: var(--red); }
 
 /* ---- The money, and what a delivery just earned ---- */
 
@@ -567,8 +605,8 @@
 }
 
 #hud .category {
-    height: 134px;
-    margin-bottom: 12px;
+    height: 112px;
+    margin-bottom: 8px;
     align-items: center;
     justify-content: center;
     border-width: 6px;
@@ -606,29 +644,25 @@
 #hud #extractor-tab { background-color: var(--orange); }
 #hud #logistics-tab { background-color: var(--green); }
 #hud #pipes-tab { background-color: var(--purple); }
+#hud #logic-tab { background-color: var(--teal); }
 
 #power-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/power.svg"); -unity-background-image-tint-color: rgb(17, 17, 17); }
 #factory-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/factory.svg"); }
 #extractor-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/extractor.svg"); }
 #logistics-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/logistics.svg"); }
 #pipes-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/pipe.svg"); }
+#logic-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/logic.svg"); }
 
 .category-power .board-head { background-color: var(--yellow); }
 .category-factory .board-head { background-color: var(--blue); }
 .category-extractor .board-head { background-color: var(--orange); }
 .category-logistics .board-head { background-color: var(--green); }
 .category-pipes .board-head { background-color: var(--purple); }
+.category-logic .board-head { background-color: var(--teal); }
 
 #hud .category-power .board-title { color: var(--black); }
 #hud .category-power .close { color: var(--black); border-color: var(--black); }
 #hud .category-power .close:hover { background-color: var(--black); color: var(--white); }
-
-#build-pages {
-    display: none;
-    padding: 12px 11px 0 14px;
-}
-
-#build-pages.shown { display: flex; }
 
 #build-list {
     flex-grow: 1;
@@ -652,7 +686,7 @@
 }
 
 #hud .tile {
-    height: 126px;
+    height: 138px;
     padding: 2px 3px 2px 3px;
     align-items: center;
     background-color: var(--grey);
@@ -664,8 +698,8 @@
 #hud .tile:active { scale: 0.94 0.94; }
 
 .tile-icon {
-    width: 84px;
-    height: 80px;
+    width: 76px;
+    height: 72px;
     flex-shrink: 0;
 }
 
@@ -678,11 +712,23 @@
     -unity-text-align: middle-center;
 }
 
+#hud .tile-price { flex-shrink: 0; padding-bottom: 2px; font-size: 13px; color: rgb(68, 68, 68); }
+#hud .tile-price.free { display: none; }
+#hud .tile.marked > .tile-price { color: var(--white); }
+#hud .category-power .tile.marked > .tile-price { color: var(--black); }
+#hud .tile > .tile-price.too-much { color: var(--red); }
+#hud .category-factory .tile.marked > .tile-price.too-much,
+#hud .category-extractor .tile.marked > .tile-price.too-much,
+#hud .category-logistics .tile.marked > .tile-price.too-much,
+#hud .category-pipes .tile.marked > .tile-price.too-much,
+#hud .category-logic .tile.marked > .tile-price.too-much { color: rgb(255, 190, 190); }
+
 #hud .category-power .tile.marked { background-color: var(--yellow); }
 #hud .category-factory .tile.marked { background-color: var(--blue); }
 #hud .category-extractor .tile.marked { background-color: var(--orange); }
 #hud .category-logistics .tile.marked { background-color: var(--green); }
 #hud .category-pipes .tile.marked { background-color: var(--purple); }
+#hud .category-logic .tile.marked { background-color: var(--teal); }
 #hud .tile.marked > .tile-name { color: var(--white); }
 #hud .category-power .tile.marked > .tile-name { color: var(--black); }
 
@@ -1014,6 +1060,120 @@
     background-color: var(--grey);
 }
 
+/* ---- The signals of a building and the settings of a gate ---- */
+
+#signals-panel { right: auto; width: 900px; }
+#signals-panel .board-head { background-color: var(--teal); }
+.spread { flex-grow: 1; }
+
+#signals-settings { flex-shrink: 0; padding: 14px 20px 10px 20px; background-color: var(--grey); }
+#hud .gate-about { margin-bottom: 6px; font-size: 16px; white-space: normal; }
+.gate-setting { flex-direction: row; align-items: center; min-height: 42px; margin-top: 4px; }
+#hud .gate-setting-name { width: 190px; padding-top: 5px; font-size: 18px; }
+#hud .gate-unit { margin-left: 8px; padding-top: 5px; font-size: 18px; }
+
+#hud .gate-number, #hud .gate-text { height: 40px; margin: 0; padding: 0; font-size: 18px; --unity-cursor-color: rgb(17, 17, 17); --unity-selection-color: rgba(247, 198, 0, 0.5); }
+#hud .gate-number { width: 170px; }
+#hud .gate-text { flex-grow: 1; }
+#hud .gate-text.lines { height: 128px; }
+#hud .gate-number > .unity-base-text-field__input,
+#hud .gate-text > .unity-base-text-field__input { margin: 0; padding: 6px 12px 0 12px; background-color: var(--white); color: var(--black); border-width: 3px; border-color: var(--black); border-radius: 8px; -unity-text-align: middle-left; }
+#hud .gate-text.lines > .unity-base-text-field__input { -unity-text-align: upper-left; }
+
+#hud .gate-option { height: 40px; padding: 5px 16px 0 16px; font-size: 18px; background-color: var(--white); border-width: 3px; border-color: var(--black); border-radius: 8px; -unity-text-align: middle-center; }
+#hud .gate-option:hover { background-color: var(--teal); }
+#hud .gate-option:hover > Label { color: var(--white); }
+
+#hud #signals-hint { flex-shrink: 0; padding: 13px 20px 4px 20px; font-size: 18px; white-space: normal; }
+#signals-scroll { flex-grow: 1; padding: 0 12px 10px 20px; }
+#signals-columns { flex-direction: row; }
+.signals-column { flex-grow: 1; flex-basis: 0; margin-right: 14px; }
+.signals-column.faded { opacity: 0.35; }
+.signal-row { margin-bottom: 5px; }
+#hud .signal { flex-direction: row; align-items: center; min-height: 38px; padding: 5px 12px 1px 12px; background-color: var(--grey); border-width: 0; border-radius: 7px; }
+#hud .signal:hover { background-color: var(--teal); }
+#hud .signal:hover > Label { color: var(--white); }
+#hud .signal:disabled { opacity: 1; }
+#hud .signal-name { flex-grow: 1; flex-shrink: 1; flex-basis: 0; font-size: 16px; white-space: normal; -unity-text-align: middle-left; }
+#hud .signal-value { margin-left: 10px; font-size: 16px; color: rgb(68, 68, 68); }
+.signal-cable { flex-direction: row; align-items: center; margin: 3px 0 2px 12px; padding-left: 10px; border-left-width: 4px; border-color: var(--teal); }
+#hud .signal-other { flex-grow: 1; flex-shrink: 1; flex-basis: 0; padding-top: 3px; font-size: 14px; white-space: normal; }
+#hud .signal-remove { height: 28px; padding: 3px 10px 0 10px; font-size: 14px; background-color: var(--white); border-width: 2px; border-color: var(--red); border-radius: 6px; }
+#hud .signal-remove > Label { color: var(--red); }
+#hud .signal-remove:hover { background-color: var(--red); }
+#hud .signal-remove:hover > Label { color: var(--white); }
+
+/* ---- Drawing on a circuit board ---- */
+
+.drawing #bottom { display: none; }
+
+#circuit-panel { left: 20px; right: 20px; top: 20px; bottom: 20px; max-width: none; }
+#circuit-panel .board-head { background-color: var(--teal); }
+#circuit-crumbs { flex-direction: row; align-items: center; flex-shrink: 1; overflow: hidden; }
+#hud .circuit-crumb > Label { padding-top: 7px; font-size: 24px; color: rgba(255, 255, 255, 0.75); }
+#hud .circuit-crumb.last > Label { font-size: 30px; color: var(--white); }
+#hud .circuit-crumb:hover > Label { color: var(--yellow); }
+#hud .circuit-arrow { margin: 0 9px; padding-top: 5px; font-size: 26px; color: var(--white); }
+#hud #circuit-count { flex-shrink: 0; margin-left: 20px; padding-top: 7px; font-size: 17px; color: var(--white); }
+#hud .circuit-head-button { margin-right: 8px; }
+
+#hud #circuit-name { width: 210px; height: 42px; margin: 0 8px 0 0; padding: 0; font-size: 18px; --unity-cursor-color: rgb(17, 17, 17); --unity-selection-color: rgba(247, 198, 0, 0.5); }
+#hud #circuit-name > .unity-base-text-field__input { margin: 0; padding: 6px 12px 0 12px; background-color: var(--white); color: var(--black); border-width: 0; border-radius: 8px; -unity-text-align: middle-left; }
+
+#circuit-body { flex-grow: 1; flex-basis: 0; flex-direction: row; }
+#circuit-left { width: 268px; flex-shrink: 0; background-color: var(--white); }
+#circuit-tabs { height: 46px; flex-shrink: 0; flex-direction: row; background-color: var(--grey); }
+#hud .circuit-tab { flex-grow: 1; flex-basis: 0; padding-top: 5px; font-size: 18px; -unity-text-align: middle-center; }
+#hud .circuit-tab:hover { color: var(--teal); }
+#hud .circuit-tab.open { background-color: var(--white); }
+.circuit-scroll { flex-grow: 1; flex-basis: 0; padding: 4px 4px 8px 10px; }
+#hud .circuit-group { margin: 10px 0 5px 2px; font-size: 16px; }
+.circuit-tiles { flex-direction: row; flex-wrap: wrap; }
+#hud .circuit-tile { width: 76px; height: 84px; margin: 0 4px 4px 0; padding: 5px 2px 0 2px; align-items: center; background-color: var(--grey); border-radius: 7px; }
+#hud .circuit-tile:hover { background-color: var(--teal); }
+#hud .circuit-tile:hover > Label { color: var(--white); }
+.circuit-icon { width: 48px; height: 48px; flex-shrink: 0; }
+#hud .circuit-tile-name { margin-top: 5px; font-size: 12px; white-space: normal; -unity-text-align: upper-center; }
+#hud .circuit-in, #hud .circuit-out { padding-top: 56px; border-top-width: 12px; border-color: rgb(36, 96, 44); }
+#hud .circuit-out { border-color: rgb(140, 48, 36); }
+#hud .circuit-in, #hud .circuit-out { height: 44px; padding-top: 5px; }
+
+.circuit-saved-row { margin: 8px 4px 0 0; padding: 9px 8px 8px 10px; background-color: var(--grey); border-radius: 7px; }
+#hud .circuit-saved-name { font-size: 16px; white-space: normal; }
+.circuit-saved-buttons { flex-direction: row; margin-top: 5px; }
+#hud .circuit-small { height: 30px; margin-right: 5px; padding: 4px 11px 0 11px; font-size: 14px; background-color: var(--white); border-width: 2px; border-color: var(--black); border-radius: 6px; }
+#hud .circuit-small:hover { background-color: var(--teal); }
+#hud .circuit-small:hover > Label { color: var(--white); }
+#hud .circuit-small.asked { background-color: var(--red); }
+#hud .circuit-small.asked > Label { color: var(--white); }
+#hud .circuit-empty { margin: 12px 8px 0 4px; white-space: normal; }
+
+#circuit-middle { flex-grow: 1; flex-basis: 0; overflow: hidden; }
+#circuit-canvas { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; }
+.circuit-layer { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+#hud #circuit-hint { position: absolute; left: 14px; bottom: 12px; max-width: 900px; padding: 8px 14px 4px 14px; font-size: 16px; color: var(--white); background-color: var(--black); border-radius: 7px; white-space: normal; }
+#hud #circuit-hint.problem { background-color: var(--red); }
+#hud #circuit-fit { position: absolute; right: 14px; bottom: 12px; padding: 8px 14px 4px 14px; font-size: 16px; color: var(--white); background-color: var(--black); border-radius: 7px; }
+#hud #circuit-fit:hover { background-color: var(--teal); }
+
+#circuit-side { width: 250px; flex-shrink: 0; padding: 14px 16px; background-color: var(--white); }
+#hud .circuit-side-title { margin-bottom: 6px; font-size: 24px; white-space: normal; }
+#circuit-side .gate-about { margin-bottom: 12px; }
+#circuit-side .gate-setting { flex-direction: column; align-items: stretch; margin-bottom: 8px; }
+#hud #circuit-side .gate-setting-name { width: auto; margin-bottom: 2px; font-size: 16px; }
+#hud #circuit-side .gate-number { width: auto; }
+#hud #circuit-side .gate-text { flex-grow: 0; }
+#hud .circuit-action { height: 42px; margin-top: 8px; padding: 6px 12px 0 12px; font-size: 18px; background-color: var(--teal); border-radius: 8px; -unity-text-align: middle-center; }
+#hud .circuit-action > Label { color: var(--white); }
+#hud .circuit-action:hover { background-color: var(--black); }
+#hud .circuit-action.danger { background-color: var(--red); }
+#hud .circuit-action.danger:hover { background-color: var(--black); }
+.circuit-legend { flex-direction: row; align-items: center; margin-bottom: 7px; }
+.circuit-line { width: 34px; height: 6px; margin: 0 10px 3px 0; }
+.circuit-line.off { background-color: rgb(104, 134, 138); }
+.circuit-line.on { background-color: rgb(126, 211, 33); }
+.circuit-line.number { background-color: rgb(255, 168, 44); }
+
 /* ---- What is inside the machine or pipe you point at ---- */
 
 #inspect {
@@ -1062,6 +1222,17 @@
     -unity-background-image-tint-color: rgb(17, 17, 17);
 }
 
+.inspect-icon.pollutes,
+.inspect-icon.cleans {
+    width: 22px;
+    height: 22px;
+    margin: 0 14px 0 6px;
+    background-color: rgb(68, 68, 68);
+    border-radius: 11px;
+}
+
+.inspect-icon.cleans { background-color: var(--green); }
+
 .inspect-icon.nothing-picked {
     border-width: 3px;
     border-color: rgb(140, 146, 149);
@@ -1074,6 +1245,33 @@
 #hud .inspect-amount { font-size: 13px; color: rgb(68, 68, 68); }
 #hud .inspect-heat { padding-top: 4px; font-size: 19px; }
 #hud .inspect-heat.hot { color: var(--red); }
+
+/* ---- Names at the ports of a building, from above ---- */
+
+#port-signs {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.port-sign {
+    position: absolute;
+    flex-direction: row;
+    align-items: center;
+    height: 28px;
+    padding: 0 7px 0 4px;
+    background-color: var(--white);
+    border-width: 3px;
+    border-radius: 8px;
+}
+
+.port-sign.input { border-color: rgb(60, 145, 255); }
+.port-sign.output { border-color: rgb(255, 140, 30); }
+.port-icon { width: 21px; height: 21px; margin-right: 4px; flex-shrink: 0; }
+#hud .port-name { padding: 3px 0 0 2px; font-size: 14px; }
+#hud .port-rate { padding: 3px 0 0 7px; font-size: 13px; color: rgb(68, 68, 68); }
 
 /* ---- Pinned recipes ---- */
 

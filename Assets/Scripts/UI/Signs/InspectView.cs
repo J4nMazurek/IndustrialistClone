@@ -51,6 +51,16 @@ public class InspectView
         if (build.Junction != null) AddJunction(build.Junction);
         if (build.Fixture != null) AddFixture(build);
         if (build.ActiveRecipe != null) AddRecipe(build, build.ActiveRecipe);
+        if (build.Definition.Pollution != 0f) AddPollution(build);
+    }
+
+    private void AddPollution(Build build)
+    {
+        float now = build.Pollution, full = build.Definition.Pollution;
+        string detail = Mathf.Approximately(now, full) ? "Pollution" : $"Pollution, {Change(full)} at full speed";
+        root.Add(CreateBox("inspect-line",
+            CreateBox("inspect-icon " + (full > 0f ? "pollutes" : "cleans")),
+            CreateBox("inspect-texts", Text(Change(now), "inspect-item"), Text(detail, "inspect-amount"))));
     }
 
     private void AddChoice(ResourceDefinition choice, float temperature)

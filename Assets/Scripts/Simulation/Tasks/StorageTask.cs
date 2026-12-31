@@ -28,6 +28,9 @@ public class StorageTask : BuildTask
         return accepted;
     }
 
+    public override ResourceDefinition GetPortResource(int nodeIndex) => Content.Resource;
+    public override float GetPortTemperature(ResourceDefinition resource) => Content.Temperature;
+
     public override void AddTo(ControlBoard board)
     {
         board.AddPercent("Level", () => Content.Resource != null ? Content.Resource.DisplayName + ", how full" : "How full", () => Level);

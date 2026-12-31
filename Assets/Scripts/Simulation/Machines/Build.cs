@@ -57,6 +57,8 @@ public class Build
 
     // Everything about it that can be read or set, by the hand of the player and by logic. Only made when somebody asks
     // for it, so it costs nothing for all the other buildings.
+    [field: NotSaved] public List<DataWire> DataWires { get; } = new();   // from and to its signals
+
     public ControlBoard Board => board ??= BuildSignals.CreateBoard(this);
     private ControlBoard board;
     public bool HasBoard => board != null;
@@ -150,6 +152,7 @@ public class Build
     // A slot is a place in the recipe: input 0, input 1 and so on
     public NodeState GetInput(int slot) => nodes.GetInput(slot);
     public NodeState GetOutput(int slot) => nodes.GetOutput(slot);
+    public int GetSlot(int nodeIndex) => nodes.GetSlot(nodeIndex);   // -1 for a port of a junction or fixture
     public int GetInputCapacity(int slot) => nodes.GetInputCapacity(slot);
     public int GetOutputCapacity(int slot) => nodes.GetOutputCapacity(slot);
 
@@ -219,10 +222,15 @@ public class Build
         bool hasWorked = Work(deltaTime);
         Task?.Tick(deltaTime);
         Fixture?.Tick(deltaTime);
+        if (Definition.Pollution != 0f) World?.Air.Add(Pollution);
         if (generator == null) return;
         if (IsOn) PowerNodes[0].Stored = generator.Run(PowerNodes[0].Stored, hasWorked, weather, deltaTime);
         else generator.Rest();
     }
+
+    // The percent it adds to the air now. Between two jobs it is Ready for one step.
+    public float Pollution =>
+        GetStatus(out _) is BuildStatus.Working or BuildStatus.Ready ? Definition.Pollution * Mathf.Clamp01(WorkSpeed) : 0f;
 
     // slot is the input or output of the recipe that holds the machine up
     public BuildStatus GetStatus(out int slot)

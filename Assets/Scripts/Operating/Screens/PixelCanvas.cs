@@ -99,6 +99,13 @@ public class PixelCanvas
         return y;
     }
 
+    public int CountLines(string text, int width, int size)
+    {
+        int count = 0;
+        foreach (string _ in Wrap(text, width / size)) count++;
+        return count;
+    }
+
     private IEnumerable<string> Wrap(string text, int width)
     {
         string line = "";

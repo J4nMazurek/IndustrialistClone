@@ -67,6 +67,7 @@ public class CopyTool : ConstructionTool
     private void StartSelecting()
     {
         isHoldingCopy = false;
+        Cost = 0;
         Pointer.DropPress();
         ForgetSelection();
         Preview.Hide();
@@ -163,6 +164,7 @@ public class CopyTool : ConstructionTool
         plan.Fill(World, copy, origin, isMoving ? Selection.IDs : null);
         pastePreview.Show(World, Preview, XRay, copy, plan, origin);
         Hint = DescribePaste(IsOldPlace(origin));
+        Cost = isMoving ? 0 : copy.GetCost() + Costs.OfPipes(World, plan.Cells);
     }
 
     private string DescribePaste(bool isOldPlace)
@@ -178,7 +180,7 @@ public class CopyTool : ConstructionTool
 
     private void Place(Vector2Int origin)
     {
-        if (!plan.Fits) Effects.Refuse();
+        if (!plan.Fits || !World.Wallet.CanPay(Cost)) Effects.Refuse();
         else if (IsOldPlace(origin)) StartSelecting();
         else if (isMoving) Move(origin);
         else Paste(origin);

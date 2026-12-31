@@ -40,6 +40,9 @@ public class ResourceDefinition : ScriptableObject
     public Sprite HotIcon;
     public Color HotPipeColor = Color.white;
 
+    [Tooltip("The percent of pollution that 1000 of it add when they go into a drain or an incinerator.")]
+    [Min(0f)] public float Pollution;
+
     public bool CanBeSold => Price > 0f;
     public bool HasHotVersion => Kind == ResourceKind.Fluid && !string.IsNullOrEmpty(HotName);
 

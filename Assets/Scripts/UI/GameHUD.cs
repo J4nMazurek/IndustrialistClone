@@ -43,7 +43,9 @@ public class GameHUD : MonoBehaviour
     public bool IsBookOpen { get; private set; }
     public bool IsPaused { get; private set; }
     public bool IsChoosing => choosingFor != null;
-    public bool IsPanelOpen => IsMenuOpen || IsBookOpen || IsChoosing || IsPaused;
+    public bool ShowsSignals => signalsOf != null;
+    public bool ShowsCircuit => circuitOf != null;
+    public bool IsPanelOpen => IsMenuOpen || IsBookOpen || IsChoosing || ShowsSignals || ShowsCircuit || IsPaused;
     public int PipeTier { get; private set; } = 1;
     public ResourceKind PipeKind { get; private set; } = ResourceKind.Item;
 
@@ -56,13 +58,17 @@ public class GameHUD : MonoBehaviour
     private HUDSigns signs;
     private StatusSign statusSign;
     private InspectView inspect;
+    private PortSigns portSigns;
     private ControlSign controlSign;
     private ManualView manual;
     private MoneySign moneySign;
-    private HUDPanel menuPanel, bookPanel, choicePanel, pausePanel;
+    private AirSign airSign;
+    private HUDPanel menuPanel, bookPanel, choicePanel, signalsPanel, circuitPanel, pausePanel;
     private BuildMenuView menu;
     private RecipeBookView book;
     private ChoiceView choice;
+    private SignalsView signals;
+    private CircuitEditorView circuit;
     private PauseMenuView pauseMenu;
     private FPSSign fpsSign;
     private RecipeBook recipeBook;
@@ -70,6 +76,8 @@ public class GameHUD : MonoBehaviour
     private (string title, string text)? waitingNotice;
 
     private Build choosingFor;       // the building the player is picking something for, or null
+    private Build signalsOf;         // the building whose signals are on screen, or null
+    private Build circuitOf;         // the circuit board the player draws on, or null
     private InputActionMap playerMap;
     private InputAction interact;
     private HUDShortcuts shortcuts;
@@ -89,6 +97,9 @@ public class GameHUD : MonoBehaviour
         shortcuts = new HUDShortcuts(playerInput.actions);
         constructionTools.Finished += LeaveMode;
         controlHand.ChoiceWanted += ChooseFor;
+        controlHand.SignalsWanted += ShowSignals;
+        controlHand.CircuitWanted += ShowCircuit;
+        constructionTools.DataTool.SignalsWanted += ShowSignals;
         settings.Load();
     }
 
@@ -105,7 +116,8 @@ public class GameHUD : MonoBehaviour
         SelectedBuild = null;
         IsMenuOpen = false;
         IsBookOpen = false;
-        choosingFor = null;
+        choosingFor = signalsOf = null;
+        CloseCircuit();
         IsPaused = false;
         Time.timeScale = 1f;
 
@@ -123,8 +135,15 @@ public class GameHUD : MonoBehaviour
     private void OnDestroy()
     {
         panel.UnregisterUIReloadCallback(BindUI);
-        if (constructionTools != null) constructionTools.Finished -= LeaveMode;
-        if (controlHand != null) controlHand.ChoiceWanted -= ChooseFor;
+        if (constructionTools != null)
+        {
+            constructionTools.Finished -= LeaveMode;
+            constructionTools.DataTool.SignalsWanted -= ShowSignals;
+        }
+        if (controlHand == null) return;
+        controlHand.ChoiceWanted -= ChooseFor;
+        controlHand.SignalsWanted -= ShowSignals;
+        controlHand.CircuitWanted -= ShowCircuit;
     }
 
     private void BindUI(PanelRenderer sender, VisualElement root, int version)
@@ -136,12 +155,14 @@ public class GameHUD : MonoBehaviour
         inspect = new InspectView(root.Q("inspect"),
             interact.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions),   // or it says "Hold E"
             constructionTools.XRay.GetPowerColor);
+        portSigns = new PortSigns(root.Q("port-signs"));
         controlSign = new ControlSign(root);
         manual = new ManualView(root.Q("manual"),
             interact.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions));
         statusSign = new StatusSign(root.Q("status"));
         signs = new HUDSigns(root, playerMap.FindAction("SwitchCamera"));
         moneySign = new MoneySign(root);
+        airSign = new AirSign(root);
         fpsSign = new FPSSign(root.Q<Label>("fps-sign"));
         BindPanels(root);
         BindButtons(root);
@@ -177,9 +198,28 @@ public class GameHUD : MonoBehaviour
         choice = new ChoiceView(choiceRoot, recipeBook.Resources);
         choice.Picked += Pick;
 
+        VisualElement signalsRoot = root.Q("signals-panel");
+        signalsPanel = new HUDPanel(signalsRoot);
+        signals = new SignalsView(signalsRoot);
+        signals.Picked += PickSignal;
+        signals.RemoveWanted += wire =>
+        {
+            constructionTools.WorldController.Remove(wire.InstanceID);
+            signals.Fill();
+        };
+
+        VisualElement circuitRoot = root.Q("circuit-panel");
+        circuitPanel = new HUDPanel(circuitRoot);
+        circuit = new CircuitEditorView(circuitRoot, registry.Definitions, saves);
+        circuit.CloseWanted += () => ShowCircuit(null);
+        circuit.UpgradeWanted += UpgradeBoard;
+        circuit.UndoWanted += () => constructionTools.Undo();
+        circuit.RedoWanted += () => constructionTools.Redo();
+        circuit.DesignChanged += (build, design) => constructionTools.WorldController.SetDesign(build, design);
+
         VisualElement pauseRoot = root.Q("pause-menu");
         pausePanel = new HUDPanel(pauseRoot);
-        pauseMenu = new PauseMenuView(pauseRoot, settings, saves);
+        pauseMenu = new PauseMenuView(pauseRoot, settings, saves, constructionTools.World.Wallet);
         pauseMenu.ResumeWanted += () => SetPaused(false);
         pauseMenu.SampleWanted += constructionTools.Effects.PlaySample;
         if (pinsToRestore != null) SetPins(pinsToRestore);
@@ -193,6 +233,8 @@ public class GameHUD : MonoBehaviour
         BindButton("delete-button", () => ToggleMode(ConstructionMode.Delete));
         BindButton("copy-button",
             () => SetMode(IsCopyMode(CurrentMode) ? ConstructionMode.None : ConstructionMode.Copy));
+        BindButton("data-button", () => ToggleMode(ConstructionMode.Data));
+        BindButton("close-signals-button", () => ShowSignals(null));
         BindButton("recipes-button", ToggleBook);
         BindButton("close-button", LeaveMode);
         BindButton("close-book-button", ToggleBook);
@@ -231,15 +273,28 @@ public class GameHUD : MonoBehaviour
         // In a building its screens tell all of that
         if (build != null && operating.Inside?.Build == build) build = null;
         inspect.Show(build, pipe, weather, inspectRefreshTime);
+        portSigns.Show(FindBuildWithSigns(build), constructionTools.XRay.PortHeight);
         controlSign.Show(controlHand, IsPanelOpen);
         manual.Show(manualReader, IsPanelOpen);
         signs.ShowWeather(weather, clockStep);
+        airSign.Show(constructionTools.World.Air, IsPanelOpen);
         moneySign.Show(constructionTools.World.Wallet, earnedTime);
         fpsSign.Show(settings.ShowsFPS);
 
         // In first person ControlHand does this with the interact key
         if (build != null && WasClickedFromAbove()) controlHand.Interact(build);
         else UseShortcuts();
+    }
+
+    // Whose ports get names: the building that is about to be placed, or the one the player points at, also at the cell
+    // where a pipe to it goes
+    private Build FindBuildWithSigns(Build pointedAt)
+    {
+        if (!CameraController.IsTopDown || IsPanelOpen) return null;
+        if (constructionTools.XRay.Guided != null) return constructionTools.XRay.Guided;
+        if (!constructionTools.XRay.IsEnabled || CurrentMode is not (ConstructionMode.None or ConstructionMode.Piping)) return null;
+        if (pointedAt == null) constructionTools.TryGetPointedAt(out pointedAt, out _);
+        return pointedAt ?? constructionTools.FindPortAtCursor();
     }
 
     private bool WasClickedFromAbove() => CameraController.IsTopDown && !constructionTools.IsPointerOverHUD &&
@@ -267,15 +322,16 @@ public class GameHUD : MonoBehaviour
     private void UseShortcuts()
     {
         if (shortcuts.WasBackPressed) GoBack();
-        else if (IsPaused) return;
+        else if (IsPaused || ShowsCircuit) return;   // the board has its own keys
         else if (shortcuts.WasSavePressed) SaveQuickly();
         else if (shortcuts.WasLoadPressed) OpenLoadPage();
         else if (shortcuts.WasRecipeBookPressed) ToggleBook();
-        else if (manualReader.IsOpen) return;   // the numbers are for the tabs of the manual then
+        else if (ShowsSignals || manualReader.IsOpen) return;   // the numbers are for the settings of a gate or the tabs of the manual then
         else if (shortcuts.WasBuildPressed) ToggleBuildMenu();
         else if (shortcuts.WasWirePressed) ToggleMode(ConstructionMode.Wiring);
         else if (shortcuts.WasPipePressed) ToggleMode(ConstructionMode.Piping);
         else if (shortcuts.WasDeletePressed) ToggleMode(ConstructionMode.Delete);
+        else if (shortcuts.WasDataPressed) ToggleMode(ConstructionMode.Data);
         else if (CameraController.IsTopDown && !IsPanelOpen) UseTopDownShortcuts();
     }
 
@@ -302,11 +358,13 @@ public class GameHUD : MonoBehaviour
         if (hud == null) return;
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) statusSign.EndNotice();
         if (statusSign.IsOutOfDate || signs.IsOutOfDate(constructionTools)) Refresh();
+        if (IsMenuOpen) menu.ShowPrices(constructionTools.World.Wallet);
         if (IsPanelOpen) return;
 
         // A tool that just started may only fill in its hint on its next frame
         bool canUseDefault = Time.frameCount > lastChangeFrame + 1;
         statusSign.ShowHint(constructionTools.Hint, CurrentMode, SelectedBuild, canUseDefault);
+        statusSign.ShowCost(constructionTools.Cost, constructionTools.World.Wallet);
     }
 
     private void ToggleBuildMenu()
@@ -330,6 +388,11 @@ public class GameHUD : MonoBehaviour
         else if (IsBookOpen) SetBook(false);
         else if (IsChoosing && choice.Search.HasQuery) choice.Search.Clear();
         else if (IsChoosing) ChooseFor(null);
+        else if (ShowsSignals) ShowSignals(null);
+        else if (ShowsCircuit)
+        {
+            if (!circuit.TryGoBack()) ShowCircuit(null);
+        }
         else if (IsMenuOpen && menu.Search.HasQuery) menu.Search.Clear();
         else if (manualReader.IsOpen) manualReader.Close();
         else if (CurrentMode != ConstructionMode.None) LeaveMode();
@@ -402,7 +465,7 @@ public class GameHUD : MonoBehaviour
     {
         if (!isActiveAndEnabled) return;
         IsBookOpen = open;
-        choosingFor = null;
+        choosingFor = signalsOf = null;
         ApplyPanels();
     }
 
@@ -420,6 +483,51 @@ public class GameHUD : MonoBehaviour
         if (choosingFor == null) return;
         constructionTools.WorldController.SetChoice(choosingFor, resource, isHot);
         ChooseFor(null);
+    }
+
+    // Null closes it
+    private void ShowSignals(Build build)
+    {
+        if (!isActiveAndEnabled) return;
+        signalsOf = build;
+        DataTool tool = constructionTools.DataTool;
+        if (build != null) signals.Open(build, tool.Start, tool.StartsAtInput, CurrentMode == ConstructionMode.Data);
+        ApplyPanels();
+    }
+
+    // Null closes it
+    private void ShowCircuit(Build build)
+    {
+        if (!isActiveAndEnabled) return;
+        CloseCircuit();
+        circuitOf = build;
+        if (build != null) circuit.Open(build);
+        ApplyPanels();
+    }
+
+    private void UpgradeBoard(Build board)
+    {
+        BoardUpgrade result = constructionTools.WorldController.TryUpgrade(board, out Build bigger);
+        if (result == BoardUpgrade.Done)
+        {
+            ShowCircuit(bigger);
+            circuit.ShowHint($"This is a {bigger.Definition.Title} now. Everything is where it was");
+        }
+        else circuit.ShowHint(result == BoardUpgrade.NoRoom ? "There is no room next to it for a bigger board" : "You don't have enough money for a bigger board", true);
+    }
+
+    private void CloseCircuit()
+    {
+        if (circuitOf != null) circuit.Close();
+        circuitOf = null;
+    }
+
+    private void PickSignal(DataEnd end, bool isListening)
+    {
+        DataTool tool = constructionTools.DataTool;
+        if (tool.Start == null && isListening) tool.StartAtInput(end);
+        else tool.Pick(end);
+        ShowSignals(null);
     }
 
     private void SetPaused(bool isPaused)
@@ -443,7 +551,8 @@ public class GameHUD : MonoBehaviour
         SelectedBuild = building;
         IsMenuOpen = openMenu;
         IsBookOpen = false;
-        choosingFor = null;
+        choosingFor = signalsOf = null;
+        CloseCircuit();
         ApplyPanels();
 
         if (UsesPipeChoice) constructionTools.SetPipe(PipeKind, PipeTier);
@@ -488,6 +597,9 @@ public class GameHUD : MonoBehaviour
         menuPanel.SetOpen(IsMenuOpen && !IsBookOpen);
         bookPanel.SetOpen(IsBookOpen);
         choicePanel.SetOpen(IsChoosing);
+        signalsPanel.SetOpen(ShowsSignals);
+        circuitPanel.SetOpen(ShowsCircuit);
+        hud.EnableInClassList("drawing", ShowsCircuit);   // that needs the whole screen
         pausePanel.SetOpen(IsPaused);
         statusSign.Refresh(CurrentMode, SelectedBuild, IsPanelOpen);
         signs.Refresh(this, constructionTools);

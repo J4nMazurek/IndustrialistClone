@@ -14,6 +14,7 @@ public class GameRules : MonoBehaviour
     [SerializeField] private WeatherRules weather = new();
     [SerializeField] private DayRules day = new();
     [SerializeField] private MoneyRules money = new();
+    [SerializeField] private AirRules air = new();
 
     // Awake sets them, so they don't have to be cleaned up between two play sessions
     [NoAutoStaticsCleanup] public static StepRules Steps { get; private set; } = new();
@@ -23,6 +24,7 @@ public class GameRules : MonoBehaviour
     [NoAutoStaticsCleanup] public static WeatherRules Weather { get; private set; } = new();
     [NoAutoStaticsCleanup] public static DayRules Day { get; private set; } = new();
     [NoAutoStaticsCleanup] public static MoneyRules Money { get; private set; } = new();
+    [NoAutoStaticsCleanup] public static AirRules Air { get; private set; } = new();
 
     private void Awake()
     {
@@ -33,6 +35,7 @@ public class GameRules : MonoBehaviour
         Weather = weather;
         Day = day;
         Money = money;
+        Air = air;
     }
 }
 
@@ -183,5 +186,27 @@ public class DayRules
 public class MoneyRules
 {
     [Tooltip("What a new game starts with. What things sell for is the Price on every resource.")]
-    [Min(0f)] public int Start = 1000;
+    [Min(0f)] public int Start = 2000;
+    [Tooltip("The part of the price that deleting something gives back. Undo gives back everything.")]
+    [Range(0f, 1f)] public float Refund = 0.75f;
+    [Tooltip("Dollars for a metre of wire.")]
+    [Min(0f)] public float WirePrice = 0.5f;
+    [Tooltip("The same for high voltage.")]
+    [Min(0f)] public float HighWirePrice = 5f;
+    [Tooltip("Dollars for a metre of data cable.")]
+    [Min(0f)] public float DataWirePrice = 0.2f;
+}
+
+// How much every machine pollutes is on its definition
+[Serializable]
+public class AirRules
+{
+    [Tooltip("The part of its price that everything loses at 100% pollution. Below 0% it gains as much.")]
+    [Range(0f, 1f)] public float PriceDrop = 0.4f;
+    [Tooltip("Minutes until the air has gone about two thirds of the way to what the machines make of it.")]
+    [Min(0.1f)] public float Minutes = 8f;
+    [Tooltip("%. It never gets cleaner than this, and every percent on the way there is harder.")]
+    [Range(-200f, -1f)] public float Cleanest = -100f;
+    [Tooltip("%")]
+    [Min(1f)] public float Dirtiest = 200f;
 }

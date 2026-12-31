@@ -22,6 +22,8 @@ public class Signal
     public Func<ResourceDefinition> GetResource;
     public Action<ResourceDefinition> ChangeResource;
     public Func<string> GetLock;        // why it can't be set now, null = it can
+    public bool IsInput;                // a pin of a gate or board: only data cables set it, and it has nothing to tell
+    public bool IsWired { get; set; }   // a data cable leads to it. DataWires keeps this up to date
 
     private float beforeLogic;          // what it was when logic took over
     private ResourceDefinition resourceBeforeLogic;
@@ -73,8 +75,22 @@ public class Signal
         return true;
     }
 
+    // The last cable to it is gone: everything is again as it was before
+    public void LoseLogic()
+    {
+        fromLogic = null;
+        if (LastSetBy != SetBy.Logic) return;
+        LastSetBy = SetBy.Nobody;
+        if (Kind != SignalKind.Button) Change?.Invoke(beforeLogic);
+    }
+
     // When a factory is loaded. Its value comes back with the building itself.
     public void Restore(SetBy by) => LastSetBy = by;
+
+    // What it has to remember about logic, for a save or another version of its building
+    public (float before, float last)? LogicState => fromLogic is float last ? (beforeLogic, last) : null;
+
+    public void RestoreLogic((float before, float last) state) => (beforeLogic, fromLogic) = (state.before, state.last);
 
     private float Fit(float value) => Kind switch
     {

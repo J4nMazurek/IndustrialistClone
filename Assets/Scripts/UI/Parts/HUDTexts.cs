@@ -20,15 +20,22 @@ public static class HUDTexts
     public static string Degrees(float temperature) =>
         temperature.ToString("0", CultureInfo.InvariantCulture) + " °C";
 
-    public static string Power(float kilowatts) => Scale(kilowatts, "kW", "MW");
-    public static string Energy(float kilojoules) => Scale(kilojoules, "kJ", "MJ");
+    public static string Power(float kilowatts) => Scale(kilowatts, "kW", "MW", "GW");
+    public static string Energy(float kilojoules) => Scale(kilojoules, "kJ", "MJ", "GJ");
 
-    private static string Scale(float value, string small, string big)
+    private static string Scale(float value, string small, string big, string huge)
     {
+        if (Mathf.Abs(value) >= 999950f) return Number(value / 1000000f) + " " + huge;
         if (Mathf.Abs(value) >= 999.5f)   // less than that isn't rounded to 1000
             return Number(value / 1000f) + " " + big;
         return value.ToString("0", CultureInfo.InvariantCulture) + " " + small;
     }
+
+    // "+4.5%" or "-30%"
+    public static string Change(float percent) => (percent > 0f ? "+" : "") + Number(Mathf.Round(percent * 10f) / 10f) + "%";
+
+    public static string DescribePollution(BuildDefinition building) => building.Pollution == 0f ? null
+        : building.Pollution > 0f ? $"{Change(building.Pollution)} pollution" : $"{Change(building.Pollution)} pollution, cleans the air";
 
     // What a building does with power in one line. Null if it does nothing with it.
     public static string DescribePower(PowerDefinition power) => power.Role switch

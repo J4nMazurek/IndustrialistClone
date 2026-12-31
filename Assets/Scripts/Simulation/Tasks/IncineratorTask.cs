@@ -11,6 +11,7 @@ public class IncineratorTask : BuildTask
     public override float JobTime => definition.BurnTime;
 
     private readonly IncineratorTaskDefinition definition;
+    private readonly Stock fire = new();   // only for a moment, to see what is in it
     private bool isBurning;
     private float progress;   // 0 to 1
 
@@ -44,7 +45,9 @@ public class IncineratorTask : BuildTask
         if (Status is not (BuildStatus.Working or BuildStatus.Ready)) return;
         if (!isBurning)
         {
-            Waiting.Remove(definition.ItemsPerFire);
+            Waiting.MoveTo(fire, definition.ItemsPerFire);
+            foreach (NodeState content in fire.Contents) World?.Air.Dump(content.Resource, content.Amount);
+            fire.Clear();
             isBurning = true;
         }
 

@@ -30,6 +30,7 @@ public class SaveGames : MonoBehaviour
 
     public string FactoryName { get; private set; } = "";   // "" = it was never saved
     public SaveFiles Files { get; private set; }
+    public BlueprintFiles Blueprints { get; set; }   // circuit boards the player keeps for every factory
 
     private World World => worldController.World;
     private bool isAutomatic;
@@ -41,6 +42,8 @@ public class SaveGames : MonoBehaviour
     private void Awake()
     {
         Files = new SaveFiles(Path.Combine(Application.persistentDataPath, "Saves"));
+        Blueprints = new BlueprintFiles(Path.Combine(Application.persistentDataPath, "Blueprints"),
+            new BlueprintFiles(Path.Combine(Application.streamingAssetsPath, "Blueprints")));
         isAutomatic = !Application.isBatchMode;   // tests shouldn't leave anything behind
     }
 

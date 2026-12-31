@@ -73,7 +73,8 @@ public class MachineEffects : MonoBehaviour
         foreach (BuildEffect effect in effects)
         {
             Transform point = System.Array.Find(parts, part => part.name == effect.Point);
-            if (point) found.Add(new EffectSource(animator, effect, point, model.transform.parent.rotation, FindAmount(build, effect)));
+            if (point) found.Add(new EffectSource(animator, effect, point, model.transform.parent.rotation,
+                FindAmount(build, effect), build.Task is GateTask gate ? () => gate.LightColor : null));
             else Debug.LogWarning($"{build.Definition.name} has no point {effect.Point} in its model.", build.Definition);
         }
         sources[build.InstanceID] = found.ToArray();

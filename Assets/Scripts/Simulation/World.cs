@@ -12,6 +12,8 @@ public class World
     public Dictionary<int, Wire> Wires { get; } = new();
     public Weather Weather { get; } = new();                  // and the time of day
     public Wallet Wallet { get; } = new(GameRules.Money.Start);
+    public Air Air { get; } = new();
+    public DataWires Data { get; } = new();                   // the cables of logic
 
     // Goes up whenever something is placed, removed, joined or wired, so others know when to look again
     public int Revision { get; private set; }
@@ -33,7 +35,9 @@ public class World
     {
         Weather.Tick(deltaTime);
         electricity.Tick(deltaTime);
+        Data.Tick();
         foreach (Build build in Builds.Values) build.Tick(deltaTime, Weather);
+        Air.Tick(deltaTime);
         networks.Tick(deltaTime);
     }
 
@@ -70,6 +74,19 @@ public class World
                 if (!innerPipes.CanReplace(this, pipe)) return false;
             }
 
+        return true;
+    }
+
+    // Whether it fits here once this building is gone
+    public bool CanReplace(Build old, BuildDefinition definition, Vector2Int position)
+    {
+        Vector2Int size = definition.GetSize(old.Rotation);
+        for (int x = 0; x < size.x; x++)
+            for (int y = 0; y < size.y; y++)
+            {
+                Vector2Int cell = position + new Vector2Int(x, y);
+                if (!IsFree(cell) && !(TryGetBuild(cell, out Build build) && build == old)) return false;
+            }
         return true;
     }
 
@@ -112,6 +129,7 @@ public class World
         if (build.InnerPipes != null) innerPipesCount--;
 
         while (build.Wires.Count > 0) RemoveWire(build.Wires[0].InstanceID);
+        while (build.DataWires.Count > 0) RemoveDataWire(build.DataWires[0].InstanceID);
         SetCells(build, 0);
         PipesChanged();
         return true;
@@ -321,5 +339,46 @@ public class World
     {
         electricity.MarkOutdated();
         Revision++;
+    }
+
+    // ---- Data cables ----
+
+    public bool TryConnect(DataEnd from, DataEnd to, out DataWire wire)
+    {
+        wire = null;
+        if (DataWires.Check(from, to) != DataProblem.None) return false;
+
+        wire = new DataWire(NextInstanceID++, from, to);
+        return Restore(wire);
+    }
+
+    // Both of its buildings have to be there, with signals that still exist
+    public bool Restore(DataWire wire)
+    {
+        if (!Builds.ContainsKey(wire.From.Build.InstanceID) || !Builds.ContainsKey(wire.To.Build.InstanceID)) return false;
+        if (Data.All.ContainsKey(wire.InstanceID) || DataWires.Check(wire.From, wire.To) != DataProblem.None) return false;
+        Data.Add(wire);
+        Revision++;
+        return true;
+    }
+
+    public bool RemoveDataWire(int instanceID)
+    {
+        if (!Data.All.TryGetValue(instanceID, out DataWire wire)) return false;
+        Data.Remove(wire);
+        Revision++;
+        return true;
+    }
+
+    // From a building to another version of it. The old one is gone from the world by now, the new one is there.
+    public void MoveDataWires(Build old, List<DataWire> wires, Build version)
+    {
+        foreach (DataWire wire in wires)
+        {
+            (float before, float last)? state = wire.To.Build == old ? wire.Target.LogicState : null;
+            wire.Replace(old, version);
+            if (!Restore(wire)) continue;
+            if (state != null && wire.To.Build == version) wire.Target.RestoreLogic(state.Value);
+        }
     }
 }

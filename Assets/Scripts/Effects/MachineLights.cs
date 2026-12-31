@@ -102,6 +102,7 @@ public class MachineLights : MonoBehaviour
             return;
         }
 
+        if (source.HasOwnColor && isOn) lamp.Light.color = source.Color;   // or it would go dark before it is faded out
         float size = source.Effect.Size;
         lamp.Light.transform.position = source.Point.position;
         lamp.Light.intensity = lamp.Strength * GetFlicker(source, number) * dimming * size * size * brightness;
@@ -109,7 +110,7 @@ public class MachineLights : MonoBehaviour
 
     private float GetFlicker(EffectSource source, int number)
     {
-        bool isFire = source.Effect.Color.b < fireBlue;
+        bool isFire = !source.HasOwnColor && source.Effect.Color.b < fireBlue;
         return isFire ? 1f - flicker * Mathf.PerlinNoise(Time.time * flickerSpeed, number * 13.7f) : 1f;
     }
 

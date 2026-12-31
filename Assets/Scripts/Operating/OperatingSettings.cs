@@ -32,6 +32,8 @@ public class OperatingSettings
     [ColorUsage(false, true)] public Color Amber = new(2.6f, 1.1f, 0.05f);
     [ColorUsage(false, true)] public Color Red = new(3f, 0.12f, 0.08f);
     [ColorUsage(false, true)] public Color Blue = new(0.1f, 0.8f, 2.6f);
+    [Tooltip("How bright a lamp of any colour is, where the ones above have it in their colour.")]
+    [Min(0f)] public float MixedGlow = 3f;
     [Min(0.1f)] public float BlinksPerSecond = 1.6f;
 
     private Material[] lampMaterials;   // one per colour, shared by all lamps
@@ -60,6 +62,15 @@ public class OperatingSettings
         material.SetColor("_EmissionColor", glow);
         material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission;
         return material;
+    }
+
+    // For a lamp with a colour of its own
+    public Material CreateLampMaterial() => new(LampMaterial) { name = "Lamp of any colour", globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission };
+
+    public void Paint(Material material, Color color)
+    {
+        material.SetColor("_BaseColor", Color.Lerp(Off, color, 0.7f));
+        material.SetColor("_EmissionColor", color.linear * MixedGlow);
     }
 
     public void Destroy()

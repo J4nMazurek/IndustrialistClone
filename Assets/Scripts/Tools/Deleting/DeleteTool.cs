@@ -130,6 +130,7 @@ public class DeleteTool : ConstructionTool
     {
         doomed.FindModels(WorldController.Models, true);
         Preview.Highlight(doomed.Models, true);
+        Cost = -Costs.GetRefund(doomed);
     }
 
     private void DeleteDoomed()
@@ -140,6 +141,7 @@ public class DeleteTool : ConstructionTool
         foreach (Build build in doomed.Builds) WorldController.Remove(build.InstanceID);
         foreach (Pipe pipe in doomed.Pipes) WorldController.Remove(pipe.InstanceID);
         ForgetDoomed();
+        Cost = 0;
     }
 
     // Leaves the red as it is, because the next thing that gets marked replaces it

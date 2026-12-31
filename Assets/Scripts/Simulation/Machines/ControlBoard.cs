@@ -48,11 +48,20 @@ public class ControlBoard
     {
         public readonly LampColor Color;
         public readonly bool IsBlinking;
+        public readonly Color32? Mixed;   // any other colour, instead of the usual ones
 
         public Lamp(LampColor color, bool isBlinking = false)
         {
             Color = color;
             IsBlinking = isBlinking;
+            Mixed = null;
+        }
+
+        public Lamp(Color32 mixed)
+        {
+            Color = LampColor.Off;
+            IsBlinking = false;
+            Mixed = mixed;
         }
     }
 
@@ -71,6 +80,20 @@ public class ControlBoard
     {
         signals.Add(signal.Key, signal);
         signalList.Add(signal);
+    }
+
+    public void RemoveSignal(string key)
+    {
+        if (signals.Remove(key, out Signal signal)) signalList.Remove(signal);
+    }
+
+    // What is on the model, but not the signals. For a control panel that the player changes.
+    public void ClearParts()
+    {
+        controls.Clear();
+        readings.Clear();
+        lamps.Clear();
+        screens.Clear();
     }
 
     // By its key, always the exact one

@@ -33,6 +33,7 @@ public class ModelPart
     public Vector3 Forward;
     [Tooltip("Metres from its origin to its edge. For a screen half its width and half its height.")]
     public Vector2 Reach;
+    [NonSerialized] public float Round;   // degrees that a needle turns, 0 = the usual
 
     public string FullName => $"{Kind}_{Name}";
     public bool IsControl => Kind is <= PartKind.Knob or (>= PartKind.Wheel and <= PartKind.Plunger);   // something on the ControlBoard

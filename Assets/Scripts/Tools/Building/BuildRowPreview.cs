@@ -13,6 +13,9 @@ public class BuildRowPreview
     private Voltage voltage;
     private WireProblem problem;   // of the last wire that was tried
     private int blocked;
+    private int tooExpensive;
+
+    public long Cost { get; private set; }   // of everything in the row that can be placed
     private bool slowsDown;        // a junction or fixture that is slower than the pipes it joins
 
     public void Show(BuildRow row, World world, PlacementPreview preview, XRayView xray)
@@ -25,6 +28,8 @@ public class BuildRowPreview
         voltage = Voltage.Normal;
         problem = WireProblem.None;
         blocked = 0;
+        tooExpensive = 0;
+        Cost = 0;
         slowsDown = false;
 
         foreach (Vector2Int origin in row.Origins)
@@ -32,12 +37,19 @@ public class BuildRowPreview
             BuildDefinition definition = row.GetDefinition(origin);
             bool fits = world.CanPlace(definition, row.Rotation, origin);
             if (!fits) blocked++;
+            else if (world.Wallet.CanPay(Cost + definition.Price)) Cost += definition.Price;
+            else
+            {
+                fits = false;
+                tooExpensive++;
+            }
             if (definition.HasInnerPipes)
                 slowsDown |= Build.NotInWorld(definition, origin, row.Rotation).InnerPipes.SlowsDown(world);
             ghosts.Add(Ghost.Of(definition, row.Rotation, origin, fits)
                 .WithCaps(world, definition, row.Rotation, origin, row.Fixtures));
             guides.Add(new BuildGuide(definition, row.Rotation, origin));
         }
+        if (tooExpensive > 0 && Cost == 0) Cost = row.Definition.Price;   // so the player sees what is missing
         Build last = row.CanChain ? AddWires(row, world) : null;
 
         preview.ShowGhosts(ghosts);
@@ -79,6 +91,7 @@ public class BuildRowPreview
             wires.Add(WireLine.Between(atA, atB));
             arrows.Add(goesBack ? WireArrows.Between(atB, atA) : WireArrows.Between(atA, atB));
             voltage = atA.Voltage;
+            Cost += Costs.OfWire(atA, atB);
         }
         return found;
     }
@@ -87,6 +100,7 @@ public class BuildRowPreview
     {
         int count = row.Origins.Count;
         if (count == 0) return "Let go to hang a wire between them, no poles needed";
+        if (tooExpensive == count) return "You don't have enough money for this yet";
         bool hasEnds = row.Source != null || row.Target != null;
         if (count > 1 || (row.Pull != Vector2Int.zero && hasEnds)) return DescribeRow(row);
 
@@ -112,10 +126,11 @@ public class BuildRowPreview
 
     private string DescribeRow(BuildRow row)
     {
-        int fitting = row.Origins.Count - blocked;
+        int fitting = row.Origins.Count - blocked - tooExpensive;
         string text = row.IsPole ? ConstructionTool.Count(fitting, "pole") : $"{fitting} in a row";
         if (row.IsLongest) text += ", the most at once";
         if (blocked > 0) text += blocked == 1 ? ", 1 doesn't fit" : $", {blocked} don't fit";
+        if (tooExpensive > 0) text += $", no money for {tooExpensive} more";
         if (row.CanChain && !row.IsWiredTogether) text += ", Shift to wire them together";
         return text + ", right click to cancel";
     }

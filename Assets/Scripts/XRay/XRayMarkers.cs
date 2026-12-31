@@ -66,6 +66,22 @@ public class XRayMarkers
         }
     }
 
+    // What belongs at a port, right behind it in the building. state is for one that can change, 0 = it's always number.
+    public void AddPortPicture(Build build, int node, int number, int state, XRayLayer layer)
+    {
+        Vector2Int nodeCell = build.GetNodeCell(node);
+        Vector2 outward = build.GetPipeCell(node) - nodeCell;
+        float depth = outward.x != 0f ? build.Size.x : build.Size.y;
+        float half = look.PortPictureSize * 0.5f;
+        float inside = Mathf.Min(look.PortSize * 0.5f + half, depth * 0.5f - half);   // a small one has two ports to fit
+        mesh.Add(new XRayShape
+        {
+            Kind = XRayKind.PortPicture, Position = GetPipeCenter(nodeCell) + ToWorld(outward * (0.5f - inside)),
+            Forward = Vector2.up, Size = look.PortPictureSize, Layer = layer, Number = number, State = state,
+            Color = build.Definition.Nodes[node].Direction == NodeDirection.Input ? look.InputColor : look.OutputColor
+        });
+    }
+
     // The symbol of a pipe fixture. Red means that nothing gets through: it's shut, or nothing is picked for a filter.
     // picture is the place of what a filter lets through in ResourcePictures, -1 = the symbol.
     public void AddFixture(Build build, int picture) => AddFixture(build.Definition, build.Rotation, build.Position,
@@ -110,21 +126,47 @@ public class XRayMarkers
     }
 
     // All nodes of a building that isn't placed yet
-    public void AddPowerNodes(BuildGuide guide)
+    public void AddPowerNodes(Build build)
     {
-        if (guide.Definition.Power.Points.Length == 0) return;
-        Build build = Build.NotInWorld(guide.Definition, guide.Position, guide.Rotation);
+        PowerDefinition power = build.Definition.Power;
+        if (power.Points.Length == 0) return;
         XRayShape marker = new()
         {
             Kind = XRayKind.Power, Size = FitSize(build, look.GuidePowerNodeSize), Layer = XRayLayer.Guides
         };
-        for (int point = 0; point < guide.Definition.Power.Points.Length; point++)
+        for (int point = 0; point < power.Points.Length; point++)
             AddPowerNode(new WireEnd(build, point), marker);
     }
 
     // The nodes of a pole are too close together for the big sizes
     public static float FitSize(Build build, float size) =>
         build.PowerNodes.Length > 1 ? Mathf.Min(size, GameRules.Power.NodeSpacing * 0.8f) : size;
+
+    // A data cable. The dashes on it go from its source to its target.
+    public void AddCable(DataRoute route, XRayLayer layer, int state)
+    {
+        XRayShape shape = new() { Kind = XRayKind.Cable, Size = look.DataCable, Color = look.DataColor, Layer = layer, State = state };
+        float half = look.DataCable * 0.5f, start = 0f;
+        AddStraight(route.From, route.Corner);
+        AddStraight(route.Corner, route.To);
+
+        void AddStraight(Vector2 from, Vector2 to)
+        {
+            float length = (to - from).magnitude;
+            if (length < 0.01f) return;
+            shape.Forward = (to - from) / length;
+            Vector2 end = to + shape.Forward * half;   // so the corner is filled
+            mesh.AddWirePiece(shape, ToWorld(from) + Vector3.up * look.PipeHeight, ToWorld(end) + Vector3.up * look.PipeHeight, start, start + length + half);
+            start += length;
+        }
+    }
+
+    // The symbol of a gate, over all of it
+    public void AddSymbol(Build build, int number, XRayLayer layer) => mesh.Add(new XRayShape
+    {
+        Kind = XRayKind.PortPicture, Position = GridMath.GetCenter(build.Position, build.Size) + Vector3.up * look.PipeHeight,
+        Forward = Vector2.up, Size = Mathf.Min(build.Size.x, build.Size.y) * look.PortPictureSize, Layer = layer, Number = number, Color = look.DataColor
+    });
 
     // Which way power goes through a wire. One in the middle, or more if it's long.
     public void AddWireArrows(WireArrows wire, float size, XRayLayer layer)

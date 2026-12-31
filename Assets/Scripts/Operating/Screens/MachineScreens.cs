@@ -26,6 +26,8 @@ public class MachineScreens : MonoBehaviour
     [SerializeField] private ScreenLook look = new();
     [Tooltip("Metres from which a screen is on.")]
     [SerializeField, Min(1f)] private float distance = 22f;
+    [Tooltip("Logic can also be read from further away and from above: when a screen is at least this part of the height of the view.")]
+    [SerializeField, Range(0.005f, 1f)] private float leastPartOfView = 0.025f;
     [Tooltip("Seconds between two pictures.")]
     [SerializeField, Min(0.02f)] private float refreshTime = 0.25f;
     [Tooltip("The most screens that get a new picture in one frame. The others have to wait for the next one.")]
@@ -75,16 +77,19 @@ public class MachineScreens : MonoBehaviour
             Screen oldest = null;
             foreach (Screen screen in screens)
                 if (Time.time - screen.DrawnAt >= (screen.Page.RefreshTime > 0f ? screen.Page.RefreshTime : refreshTime) && (oldest == null || screen.DrawnAt < oldest.DrawnAt) &&
-                    CanRead(screen, view.transform.position)) oldest = screen;
+                    CanRead(screen, view)) oldest = screen;
             if (oldest == null) return;
             Draw(oldest);
         }
     }
 
     // Also puts away the pictures of screens that are too far
-    private bool CanRead(Screen screen, Vector3 eye)
+    private bool CanRead(Screen screen, Camera view)
     {
-        bool isNear = !CameraController.IsTopDown && Vector3.Distance(screen.Part.Part.position, eye) < distance;
+        float away = Vector3.Distance(screen.Part.Part.position, view.transform.position);
+        bool isNear = !CameraController.IsTopDown && away < distance;
+        if (!isNear && screen.Machine.Build.Task is (GateTask or DesignTask))
+            isNear = screen.Part.Reach.y * 2f > leastPartOfView * 2f * away * Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad);
         if (!isNear && screen.Canvas != null) SwitchOff(screen);
         if (!isNear) return false;
         return screen.Canvas == null || GeometryUtility.TestPlanesAABB(viewEdges, screen.Renderer.bounds);
@@ -92,8 +97,10 @@ public class MachineScreens : MonoBehaviour
 
     private void Draw(Screen screen)
     {
-        if (screen.Canvas == null) SwitchOn(screen);
+        bool isNew = screen.Canvas == null;
+        if (isNew) SwitchOn(screen);
         screen.DrawnAt = Time.time;
+        if (!isNew && !screen.Page.HasChanged) return;
         screen.Page.Draw(screen.Canvas, look, Time.time);
         screen.Picture.SetPixels32(screen.Canvas.Dots);
         screen.Picture.Apply(true);
@@ -101,8 +108,9 @@ public class MachineScreens : MonoBehaviour
 
     private void SwitchOn(Screen screen)
     {
-        int width = Mathf.RoundToInt(screen.Part.Reach.x * 2f / screen.Page.DotSize);
-        int height = Mathf.RoundToInt(screen.Part.Reach.y * 2f / screen.Page.DotSize);
+        float dot = screen.Page.GetDotSize(screen.Part.Reach * 2f);
+        int width = Mathf.RoundToInt(screen.Part.Reach.x * 2f / dot);
+        int height = Mathf.RoundToInt(screen.Part.Reach.y * 2f / dot);
         screen.Canvas = new PixelCanvas(width, height, Font);
         screen.Picture = new Texture2D(width, height, TextureFormat.RGBA32, true)
         {

@@ -17,9 +17,11 @@ public static class BuildSignals
         ControlBoard board = new();
         if (build.CanSwitch) board.AddOnOff(On, "On", () => build.IsOn, isOn => build.IsOn = isOn);
         if (build.Definition.HasChoice) AddChoice(board, build);
-        if (build.IsMachine) AddStatus(board, build);
+        if (build.IsMachine && build.Task is not { TellsStatus: false }) AddStatus(board, build);
         if (build.Definition.Recipes.Length > 0) AddRecipe(board, build);
         AddPower(board, build);
+        if (build.Definition.Pollution != 0f)
+            board.AddNumber("Pollution", () => "Pollution it makes", "%", 0f, build.Definition.Pollution, () => build.Pollution);
         if (build.Fixture != null) AddFixture(board, build);
         if (build.Alarms != null) AddAlarms(board, build.Alarms);
         if (build.Damage != null) AddDamage(board, build.Damage);

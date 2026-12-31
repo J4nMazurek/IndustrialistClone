@@ -1,6 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/UI/Styles/GameHUD.uss?fileID=7433441132597879392&amp;guid=e9943b71063d9a14199b638461cb2b98&amp;type=3#GameHUD"/>
     <ui:VisualElement name="hud" picking-mode="Ignore">
+        <ui:VisualElement name="port-signs" picking-mode="Ignore"/>
         <ui:VisualElement name="top-signs" picking-mode="Ignore">
             <ui:VisualElement name="view-sign" picking-mode="Ignore">
                 <ui:Label name="view-key" text="Tab" picking-mode="Ignore"/>
@@ -9,6 +10,10 @@
             <ui:VisualElement name="weather-sign" picking-mode="Ignore">
                 <ui:Label name="weather-name" text="Sunny" picking-mode="Ignore"/>
                 <ui:Label name="weather-time" text="08:00" picking-mode="Ignore"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="air-sign" picking-mode="Ignore">
+                <ui:Label name="air-pollution" picking-mode="Ignore"/>
+                <ui:Label name="air-prices" picking-mode="Ignore"/>
             </ui:VisualElement>
             <ui:VisualElement name="money-sign" picking-mode="Ignore">
                 <ui:Label name="money" text="$1,000" picking-mode="Ignore"/>
@@ -68,6 +73,10 @@
                     <ui:VisualElement class="category-icon" picking-mode="Ignore"/>
                     <ui:Label text="Pipes" picking-mode="Ignore"/>
                 </ui:Button>
+                <ui:Button name="logic-tab" class="category">
+                    <ui:VisualElement class="category-icon" picking-mode="Ignore"/>
+                    <ui:Label text="Logic" picking-mode="Ignore"/>
+                </ui:Button>
             </ui:VisualElement>
             <ui:VisualElement name="build-board" class="board">
                 <ui:VisualElement class="board-head">
@@ -75,8 +84,7 @@
                     <ui:TextField name="build-search" class="search" placeholder-text="Type a machine, or what it makes"/>
                     <ui:Button name="close-button" text="Close" class="close"/>
                 </ui:VisualElement>
-                <ui:VisualElement name="build-pages" class="chips"/>
-                <ui:ScrollView name="build-list" mode="Vertical" horizontal-scroller-visibility="Hidden"/>
+                <ui:ScrollView name="build-list" mode="Vertical" mouse-wheel-scroll-size="45" horizontal-scroller-visibility="Hidden"/>
                 <ui:VisualElement name="detail">
                     <ui:Label name="detail-name"/>
                     <ui:Label name="detail-size"/>
@@ -122,6 +130,65 @@
                 </ui:ScrollView>
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="signals-panel" class="panel">
+            <ui:VisualElement class="board">
+                <ui:VisualElement class="board-head">
+                    <ui:Label name="signals-title" class="board-title"/>
+                    <ui:VisualElement class="spread"/>
+                    <ui:Button name="close-signals-button" text="Close" class="close"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="signals-settings"/>
+                <ui:Label name="signals-hint" picking-mode="Ignore"/>
+                <ui:ScrollView name="signals-scroll" mode="Vertical" mouse-wheel-scroll-size="45" horizontal-scroller-visibility="Hidden">
+                    <ui:VisualElement name="signals-columns">
+                        <ui:VisualElement class="signals-column">
+                            <ui:Label text="Tells" class="section-title"/>
+                            <ui:VisualElement name="signals-tell"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="signals-column">
+                            <ui:Label text="Listens to" class="section-title"/>
+                            <ui:VisualElement name="signals-listen"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:ScrollView>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="circuit-panel" class="panel">
+            <ui:VisualElement class="board">
+                <ui:VisualElement class="board-head">
+                    <ui:VisualElement name="circuit-crumbs"/>
+                    <ui:Label name="circuit-count" picking-mode="Ignore"/>
+                    <ui:VisualElement class="spread"/>
+                    <ui:Button name="circuit-upgrade" class="close circuit-head-button"/>
+                    <ui:TextField name="circuit-name" placeholder-text="Name"/>
+                    <ui:Button name="circuit-save" text="Save" class="close circuit-head-button"/>
+                    <ui:Button name="circuit-copy" text="Copy as text" class="close circuit-head-button"/>
+                    <ui:Button name="circuit-paste" text="Paste" class="close circuit-head-button"/>
+                    <ui:Button name="circuit-undo" text="Undo" class="close circuit-head-button"/>
+                    <ui:Button name="circuit-redo" text="Redo" class="close circuit-head-button"/>
+                    <ui:Button name="circuit-close" text="Close" class="close"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="circuit-body">
+                    <ui:VisualElement name="circuit-left">
+                        <ui:VisualElement name="circuit-tabs">
+                            <ui:Button name="circuit-parts-tab" text="Parts" class="circuit-tab"/>
+                            <ui:Button name="circuit-saved-tab" text="Saved" class="circuit-tab"/>
+                        </ui:VisualElement>
+                        <ui:ScrollView class="circuit-scroll" mode="Vertical" mouse-wheel-scroll-size="45" horizontal-scroller-visibility="Hidden">
+                            <ui:VisualElement name="circuit-parts"/>
+                        </ui:ScrollView>
+                        <ui:ScrollView class="circuit-scroll" mode="Vertical" mouse-wheel-scroll-size="45" horizontal-scroller-visibility="Hidden">
+                            <ui:VisualElement name="circuit-saved"/>
+                        </ui:ScrollView>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="circuit-middle">
+                        <ui:Button name="circuit-fit" text="See everything"/>
+                        <ui:Label name="circuit-hint" picking-mode="Ignore"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="circuit-side"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:VisualElement name="inspect" picking-mode="Ignore"/>
         <ui:VisualElement name="manual" picking-mode="Ignore"/>
         <ui:VisualElement name="aim" picking-mode="Ignore">
@@ -136,6 +203,7 @@
             <ui:VisualElement name="status" picking-mode="Ignore">
                 <ui:Label name="status-name" picking-mode="Ignore"/>
                 <ui:Label name="status-hint" picking-mode="Ignore"/>
+                <ui:Label name="status-cost" picking-mode="Ignore"/>
             </ui:VisualElement>
             <ui:VisualElement name="pipe-bar" picking-mode="Ignore">
                 <ui:Button name="item-pipe-button" text="Item" class="pipe-option"/>
@@ -169,6 +237,11 @@
                     <ui:Label text="Copy" class="mode-name" picking-mode="Ignore"/>
                     <ui:Label text="Ctrl C" class="mode-key" picking-mode="Ignore"/>
                 </ui:Button>
+                <ui:Button name="data-button" class="mode-button">
+                    <ui:VisualElement class="mode-icon" picking-mode="Ignore"/>
+                    <ui:Label text="Logic" class="mode-name" picking-mode="Ignore"/>
+                    <ui:Label text="6" class="mode-key" picking-mode="Ignore"/>
+                </ui:Button>
                 <ui:Button name="recipes-button" class="mode-button">
                     <ui:VisualElement class="mode-icon" picking-mode="Ignore"/>
                     <ui:Label text="Recipes" class="mode-name" picking-mode="Ignore"/>
@@ -190,6 +263,13 @@
                             <ui:Button name="open-save-button" text="Save" class="option yes"/>
                             <ui:Button name="open-load-button" text="Load" class="option yes"/>
                             <ui:Button name="new-button" text="New" class="option no"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="setting">
+                        <ui:Label text="Building" class="setting-name" picking-mode="Ignore"/>
+                        <ui:VisualElement name="cost-choice" class="choice">
+                            <ui:Button text="Costs money" class="option yes"/>
+                            <ui:Button text="Free" class="option no"/>
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:Label text="Sound" class="section-title"/>

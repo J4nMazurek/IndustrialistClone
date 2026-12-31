@@ -7,7 +7,7 @@ using UnityEngine;
 public class XRayWorld
 {
     // The states start with one for everything that stands still, then come the pipe networks, then the wires, then the
-    // nodes of poles and batteries.
+    // nodes of poles and batteries, and then the ports with a picture that can change.
     // Pipes stay in the mesh when only wires change, so theirs can't depend on how many wires there are.
     private const int FirstNetworkState = 1;
 
@@ -22,7 +22,9 @@ public class XRayWorld
     private readonly AllPipeContents networks;
     private readonly WirePulses pulses;
     private readonly List<PowerNode> passingNodes = new();   // the ones that can be full
+    private readonly List<DataWire> cables = new();
     private readonly ResourcePictures pictures;
+    public PortPictures PortPictures { get; }
     private readonly XRayBuffer states;     // how far things moved, for every network and wire, and which nodes are full
     private readonly XRayBuffer contents;   // what is inside, for every network
     private int shownRevision = -1;
@@ -30,6 +32,8 @@ public class XRayWorld
 
     private int FirstWireState => FirstNetworkState + networks.All.Count;
     private int FirstNodeState => FirstWireState + pulses.Count;
+    private int FirstPortState => FirstNodeState + passingNodes.Count;
+    private int FirstCableState => FirstPortState + PortPictures.Count;
 
     public XRayWorld(Material material, XRayLook look, WirePulseSettings pulseSettings, PipeContentsSettings contentsSettings)
     {
@@ -38,6 +42,7 @@ public class XRayWorld
         networks = new AllPipeContents(pipes, contentsSettings);
         pulses = new WirePulses(pulseSettings);
         pictures = new ResourcePictures(material);
+        PortPictures = new PortPictures(pictures);
         states = new XRayBuffer(material, "_XRayStates", 64);
         contents = new XRayBuffer(material, "_XRayContents", 256);
         material.SetTexture("_Pictures", pictures.Texture);
@@ -86,12 +91,40 @@ public class XRayWorld
             if (build.Fixture != null) markers.AddFixture(build, GetPicture(build));
         passingNodes.Clear();
         foreach (Build build in world.Builds.Values) AddPowerNodes(build);
+        PortPictures.Clear();
+        foreach (Build build in world.Builds.Values) AddPortPictures(build);
+        AddLogic(world);
         Mesh.Upload();
+    }
+
+    private void AddLogic(World world)
+    {
+        cables.Clear();
+        foreach (DataWire wire in world.Data.All.Values)
+        {
+            markers.AddCable(DataRoute.Of(wire), XRayLayer.Data, FirstCableState + cables.Count);
+            cables.Add(wire);
+        }
+        foreach (Build build in world.Builds.Values)
+            if (build.Definition.Task is GateTaskDefinition && build.Definition.Icon != null)
+                markers.AddSymbol(build, pictures.GetNumber(build.Definition.Icon), XRayLayer.Data);
     }
 
     // What a filter lets through
     private int GetPicture(Build fixture) =>
         fixture.Definition.HasChoice && fixture.Choice != null ? pictures.GetNumber(fixture.Choice.Icon) : -1;
+
+    private void AddPortPictures(Build build)
+    {
+        if (build.Definition.HasInnerPipes) return;
+        bool canChange = PortPictures.CanChange(build);
+        for (int node = 0; node < build.Nodes.Length; node++)
+        {
+            int number = canChange ? 0 : PortPictures.GetFixed(build, node);
+            int state = canChange ? FirstPortState + PortPictures.Add(build, node) : 0;
+            if (number >= 0) markers.AddPortPicture(build, node, number, state, XRayLayer.Pipes);
+        }
+    }
 
     private void AddPowerNodes(Build build)
     {
@@ -178,7 +211,7 @@ public class XRayWorld
     // Sends what moved to the graphics card
     public void UploadValues()
     {
-        int stateCount = FirstNodeState + passingNodes.Count;
+        int stateCount = FirstCableState + cables.Count;
         int contentsCount = 0;
         foreach (PipeContents inside in networks.All) contentsCount += inside.ValueCount;
         states.MakeRoom(stateCount);
@@ -193,6 +226,10 @@ public class XRayWorld
         }
         for (int i = 0; i < pulses.Count; i++) states.Values[state++] = pulses.GetState(i);
         foreach (PowerNode node in passingNodes) states.Values[state++] = new Vector4(node.IsFull ? 1f : 0f, 0f);
+        int turn = look.PictureTurn;
+        for (int i = 0; i < PortPictures.Count; i++) states.Values[state++] = new Vector4(PortPictures.GetNow(i, turn), 0f);
+
+        foreach (DataWire wire in cables) states.Values[state++] = new Vector4(wire.Value != 0f ? 1f : 0f, 0f);
 
         states.Upload(stateCount);
         contents.Upload(contentsCount);

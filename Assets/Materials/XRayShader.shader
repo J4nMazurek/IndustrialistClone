@@ -134,6 +134,8 @@ Shader "Custom/XRay"
             #define LIT_POWER 6
             #define TILE 7
             #define FIXTURE 8
+            #define PORT_PICTURE 9
+            #define CABLE 10
 
             // The same numbers as FixtureKind
             #define ONE_WAY 1
@@ -164,7 +166,7 @@ Shader "Custom/XRay"
             #define REACH 1.6   // how far a quad goes past its shape, for the glow
 
             // Small things keep a minimum size, so they stay readable from far away. By kind, pixels on a 1080p screen.
-            static const float SMALLEST[9] = { 0, 3.5, 1.6, 10, 10, 8, 13, 0, 9 };
+            static const float SMALLEST[11] = { 0, 3.5, 1.6, 10, 10, 8, 13, 0, 9, 0, 1.3 };
 
             float4 _LayerAlpha;    // the same order as XRayLayer
             float _ArrowSize;      // metres
@@ -173,7 +175,7 @@ Shader "Custom/XRay"
             float _PictureSize;    // pixels
 
             // Pipe networks: phase in cells, strength, where their contents start.
-            // Wires: phase in metres and strength. Nodes of poles and batteries: 1 if they are full.
+            // Wires: phase in metres and strength. Nodes of poles and batteries: 1 if they are full. Ports: which picture.
             StructuredBuffer<float4> _XRayStates;
             StructuredBuffer<float4> _XRayContents;   // see PipeContents.Pack
             TEXTURE2D_ARRAY(_Pictures);
@@ -236,7 +238,7 @@ Shader "Custom/XRay"
 
                 Varyings o;
                 float2 offset;
-                if (kind == WIRE)
+                if (kind == WIRE || kind == CABLE)
                 {
                     offset = right * v.shape.x * size * REACH * 2;
                     o.local = float2(v.shape.x * REACH * 2, v.shape.y);
@@ -254,6 +256,7 @@ Shader "Custom/XRay"
                 o.color.rgb = SRGBToLinear(v.color.rgb);
                 o.color.a = v.color.a * _LayerAlpha[packed % 4];
                 if (kind == PIPE) ReadContents(o, state);
+                if (kind == PORT_PICTURE && packed >= 4) o.info.y = state.x;
                 return o;
             }
 
@@ -488,6 +491,16 @@ Shader "Custom/XRay"
                 return half4(light * body + color * glow * (1 - outer), max(body, outer * 0.6));
             }
 
+            // Dashes that run along it while there is something on it, and a thin dark line while there isn't
+            half4 Cable (float2 p, half3 color, float pixels, float isOn)
+            {
+                float d = abs(p.x) - 1;
+                float body = Cover(d, pixels), outer = Cover(d - max(0.5, 1.2 / pixels), pixels);
+                float dash = smoothstep(0.42, 0.5, abs(frac(p.y * 1.2 - _Time.y * 1.6) - 0.5) + 0.22);
+                half3 light = isOn > 0.5 ? color * lerp(0.75, 1.25, dash) : color * 0.28;
+                return half4(light * body, max(body, outer * 0.7));
+            }
+
             half4 Port (float2 p, float d, half3 color, float pixels, float glow)
             {
                 half4 result = Badge(p, d, color, pixels, glow);
@@ -668,6 +681,25 @@ Shader "Custom/XRay"
                 return result;
             }
 
+            // What belongs at a port, on a dark plate with an edge in the colour of the port
+            half4 PortPicture (float2 p, half3 color, float pixels, float number)
+            {
+                float close = saturate((pixels - 7) / 4);   // from far away it would only be a dot
+                if (number < -0.5 || close <= 0) return 0;
+                float2 q = abs(p) - 0.62;
+                float d = length(max(q, 0)) + min(max(q.x, q.y), 0) - 0.3;
+                half4 result = Badge(p, d, color, pixels, 0);
+                result = lerp(result, half4(0.03, 0.045, 0.08, 1), Cover(d + max(0.12, 1.2 / pixels), pixels));
+                float2 uv = p / 1.6;
+                if (max(abs(uv.x), abs(uv.y)) < 0.5)
+                {
+                    half4 picture = SAMPLE_TEXTURE2D_ARRAY_LOD(_Pictures, sampler_Pictures, uv + 0.5, (int)(number + 0.5), log2(_PictureSize / (1.6 * pixels)));
+                    picture.rgb *= 1.3;
+                    result = Over(picture, result);
+                }
+                return result * close;
+            }
+
             half4 frag (Varyings i) : SV_Target
             {
                 int kind = (int)(i.info.x + 0.5);
@@ -685,6 +717,8 @@ Shader "Custom/XRay"
                     result = PowerNode(p, color, pixels, number, kind == POWER && i.state.x > 0.5);
                 else if (kind == TILE) result = Tile(p, color, pixels, number);
                 else if (kind == FIXTURE) result = Fixture(p, color, pixels, number);
+                else if (kind == CABLE) result = Cable(p, color, pixels, i.state.x);
+                else if (kind == PORT_PICTURE) result = PortPicture(p, color, pixels, number);
                 return result * i.color.a;
             }
             ENDHLSL

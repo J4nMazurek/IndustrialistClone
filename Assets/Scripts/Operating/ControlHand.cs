@@ -61,6 +61,8 @@ public class ControlHand : MonoBehaviour
     private Build pointedBuild;      // with something for the interact key
 
     public event Action<Build> ChoiceWanted;         // the HUD opens the panel to pick something
+    public event Action<Build> SignalsWanted;        // or the one with the settings of a gate
+    public event Action<Build> CircuitWanted;        // or a circuit board to draw on
 
     public ControlPart Target { get; private set; }   // what the player looks at or holds, or null
     public bool IsHolding => Target is { IsHeld: true };
@@ -172,13 +174,22 @@ public class ControlHand : MonoBehaviour
     {
         if (build == null) return null;
         if (build.Definition.HasChoice) return "Pick what it is for";
-        return build.Fixture != null ? FixtureTexts.GetInteractText(build.Fixture) : build.Task?.InteractText;
+        if (build.Fixture != null) return FixtureTexts.GetInteractText(build.Fixture);
+        return build.Task?.InteractText ?? build.Task switch
+        {
+            GateTask => "Set it",
+            BoardTask => "Open the board",
+            PanelTask => "Change the panel",
+            _ => null
+        };
     }
 
     public void Interact(Build build)
     {
         if (build.Definition.HasChoice) ChoiceWanted?.Invoke(build);
         else if (build.Fixture != null) worldController.SwitchFixture(build);   // a valve, drain or heat gate
+        else if (build.Task is GateTask { InteractText: null }) SignalsWanted?.Invoke(build);
+        else if (build.Task is DesignTask) CircuitWanted?.Invoke(build);
         else build.Task?.Interact();
     }
 

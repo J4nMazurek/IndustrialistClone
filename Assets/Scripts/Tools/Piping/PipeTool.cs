@@ -230,6 +230,7 @@ public class PipeTool : ConstructionTool
         // Nothing fits between them, so only show the two ends in red, and what leads up to the last corner
         if (!isValid) draft.PlanOnlyEnds(start, end, !isDrawing);
         linePreview.Show(World, Preview, draft.Plan, start, end, isValid);
+        Cost = isValid ? Costs.OfPipes(World, draft.Plan) : 0;
         return true;
     }
 
@@ -237,18 +238,14 @@ public class PipeTool : ConstructionTool
     {
         if (shownLine == null) return;
         shownLine = null;
+        Cost = 0;
         Preview.Hide();
     }
 
     private void PlaceLine(bool isValid)
     {
-        if (!isValid)
-        {
-            Effects.Refuse();
-            return;   // keeps the start, so another end can be picked
-        }
-        WorldController.PlacePipes(draft.Plan);
-        CancelLine();
+        if (isValid && WorldController.PlacePipes(draft.Plan)) CancelLine();
+        else Effects.Refuse();   // keeps the start, so another end can be picked
     }
 
     private void CancelLine()

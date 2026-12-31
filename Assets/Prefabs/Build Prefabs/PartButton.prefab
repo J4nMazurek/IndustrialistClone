@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &8174539851009498128
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.000000021855694
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+      propertyPath: m_Name
+      value: PartButton
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5848413406733528423}
+  m_SourcePrefab: {fileID: 100100000, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+--- !u!4 &1074444667360279798 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 9194376903453073638, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+  m_PrefabInstance: {fileID: 8174539851009498128}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &5987671587128268511 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -6743657504929428785, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+  m_PrefabInstance: {fileID: 8174539851009498128}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &9056920815282364737 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: d4875bcac422b204c8caae45c939924f, type: 3}
+  m_PrefabInstance: {fileID: 8174539851009498128}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &5848413406733528423
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9056920815282364737}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb4470a96c882cc4fa134fdab7a245b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelParts
+  <Parts>k__BackingField:
+  - Name: Main
+    Kind: 0
+    Part: {fileID: 5987671587128268511}
+    Tip: {x: 0, y: 0.000000014901158, z: -0.000000029802322}
+    End: {x: 0, y: -0.005999997, z: -0.000000028871}
+    Forward: {x: 0, y: 0, z: 0}
+    Reach: {x: 0.05, y: 0.05}
+  - Name: Cap
+    Kind: 9
+    Part: {fileID: 1074444667360279798}
+    Tip: {x: 0, y: 0.016000016, z: -0.000000016763806}
+    End: {x: 0, y: 0.016000016, z: -0.000000016763806}
+    Forward: {x: 0, y: 0, z: 0}
+    Reach: {x: 0.05, y: 0.05}
+  <Rooms>k__BackingField: []
+  <RoomTurn>k__BackingField: 0
+  <Walls>k__BackingField: []

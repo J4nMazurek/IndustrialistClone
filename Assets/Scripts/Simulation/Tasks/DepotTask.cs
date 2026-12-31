@@ -94,11 +94,12 @@ public class DepotTask : BuildTask
         if (next == DepotPhase.Away) Load.Clear();
     }
 
-    // What the load earns. Rounded up, so even a single stone is worth something.
+    // What the load earns in this air. Rounded up, so even a single stone is worth something.
     public long GetWorth()
     {
         double worth = 0.0;
         foreach (NodeState content in Load.Contents) worth += (double)content.Resource.Price * content.Amount;
+        worth *= World?.Air.PriceFactor ?? 1f;
         return (long)System.Math.Ceiling(worth - 0.001);   // rounding errors shouldn't add a whole one
     }
 }

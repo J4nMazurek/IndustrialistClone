@@ -37,6 +37,7 @@ public class HUDShortcuts
     public bool WasSavePressed => WasPressedWithoutCtrl(Key.F5);
     public bool WasLoadPressed => WasPressedWithoutCtrl(Key.F9);
 
+    public bool WasDataPressed => WasPressedWithoutCtrl(Key.Digit6);
     public bool WasXRayPressed => WasPressedWithoutCtrl(Key.X);
     public bool WasPipeTierPressed => WasPressedWithoutCtrl(Key.T);
     public bool WasPipeKindPressed => WasPressedWithoutCtrl(Key.F);

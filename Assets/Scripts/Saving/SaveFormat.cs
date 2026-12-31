@@ -65,13 +65,16 @@ public static class SaveFormat
         }
     }
 
+    private const int Deepest = 200;   // lists in lists, or a file that was made on purpose could stop the game
+
     public static object Read(BinaryReader reader)
     {
         List<string> texts = new();
-        return ReadValue();
+        return ReadValue(0);
 
-        object ReadValue()
+        object ReadValue(int depth)
         {
+            if (depth > Deepest) throw new InvalidDataException("Too many lists in lists");
             Tag tag = (Tag)reader.ReadByte();
             switch (tag)
             {
@@ -85,7 +88,7 @@ public static class SaveFormat
                 case Tag.List:
                     int length = reader.ReadInt32();
                     List<object> list = new();
-                    for (int i = 0; i < length; i++) list.Add(ReadValue());
+                    for (int i = 0; i < length; i++) list.Add(ReadValue(depth + 1));
                     return list;
                 case Tag.Dictionary:
                     int count = reader.ReadInt32();
@@ -93,7 +96,7 @@ public static class SaveFormat
                     for (int i = 0; i < count; i++)
                     {
                         string name = ReadText();
-                        dictionary[name] = ReadValue();
+                        dictionary[name] = ReadValue(depth + 1);
                     }
                     return dictionary;
                 default: throw new InvalidDataException($"Unknown kind of data: {tag}");

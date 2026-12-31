@@ -5,6 +5,9 @@ public static class ScreenPages
     public static ScreenPage Create(Build build, string name)
     {
         if (build.Board.TryGetScreen(name, out ControlScreen screen)) return new BoardPage(screen);
+        if (build.Task is GateTask gate) return CreateGatePage(gate.Gate, name);
+        if (build.Task is BoardTask board && name == "Board") return new CircuitPage(board);
+        if (build.Task is PanelTask panel) return CreatePanelPage(panel, name);
         if (name == "Main") return new MachinePage(build);
         if (build.Task is BoilerTask boiler && name == "Recorder") return CreateRecorder(boiler);
         if (build.Task is CraneTask crane && name == "Radar") return new CraneRadarPage(crane);
@@ -14,6 +17,29 @@ public static class ScreenPages
         if (name == "Alarms" && build.Alarms != null) return new AlarmPage(build.Alarms);
         if (build.Task is LaunchTask launch) return CreateLaunchPage(launch, name);
         return build.Task is ReactorTask reactor ? CreateReactorPage(reactor, name) : null;
+    }
+
+    private static ScreenPage CreateGatePage(Gate gate, string name) => name switch
+    {
+        "Gate" => new GatePage(gate),
+        "Label" => new GateLabelPage(gate),
+        "Display" => new GateNumberPage(gate),
+        "Text" => new GateTextPage(gate),
+        _ => null
+    };
+
+    // "P5" is part 5 of the panel
+    private static ScreenPage CreatePanelPage(PanelTask task, string name)
+    {
+        if (!int.TryParse(name.Substring(1), out int part) || task.FindGate(null, part) is not Gate gate) return null;
+        return gate.Type.Key switch
+        {
+            "PanelDigits" => new GateNumberPage(gate, true),
+            "PanelText" => new GateTextPage(gate, true),
+            PanelTypes.Graph => new PanelGraphPage(task, part, gate.Text),
+            PanelTypes.Label => new PanelLabelPage(gate.Text),
+            _ => null
+        };
     }
 
     private static ScreenPage CreateRecorder(BoilerTask task) => new RecorderPage(BoilerTask.RecorderTime,

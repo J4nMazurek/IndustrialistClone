@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7598bd7152dca54bb1ad6501dbc7364, type: 3}
+  m_Name: CarbonCapturePlant
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeDefinition
+  Key: carboncaptureplant
+  Inputs:
+  - Resource: {fileID: 11400000, guid: 2940870f1e188247a1479cc5bf237d74, type: 2}
+    Amount: 1000
+  - Resource: {fileID: 11400000, guid: 1d241ab1f7b059ce42a660a7c6580b9a, type: 2}
+    Amount: 6
+  - Resource: {fileID: 11400000, guid: cf7e6c54093ed8fa1e296031803877b1, type: 2}
+    Amount: 200
+  Outputs:
+  - Resource: {fileID: 11400000, guid: 8d84dbd509f770548b8377c6a60e3134, type: 2}
+    Amount: 1000
+  - Resource: {fileID: 11400000, guid: e3057a0e7b7274422e08fe350722dd1d, type: 2}
+    Amount: 6
+  - Resource: {fileID: 11400000, guid: ae4906430da3e2475855968584d4fc2b, type: 2}
+    Amount: 20
+  Duration: 10

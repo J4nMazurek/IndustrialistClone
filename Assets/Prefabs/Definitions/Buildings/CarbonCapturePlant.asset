@@ -1,0 +1,112 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: CarbonCapturePlant
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: carboncaptureplant
+  <DisplayName>k__BackingField: Carbon Capture Plant
+  <Prefab>k__BackingField: {fileID: 4707996925308111439, guid: 65a11a4598c6e34489532163c338a9e1, type: 3}
+  <Size>k__BackingField: {x: 24, y: 16}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 16
+  <Tier>k__BackingField: 3
+  <IsOld>k__BackingField: 0
+  <Manuals>k__BackingField: []
+  <Seat>k__BackingField:
+    Part: 
+    Label: Driver's seat
+    Eyes: {x: 0, y: 0, z: 0}
+    Stand: {x: 0, y: 0, z: 0}
+    MoveStick: 
+    LiftStick: 
+    ClickButton: 
+    Keys: 
+    CanLeave: 
+  <MenuOrder>k__BackingField: 1
+  <Price>k__BackingField: 180000
+  <Icon>k__BackingField: {fileID: 21300000, guid: 0cb2f2ec3a2cc424db2f80b055a87147, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 4000
+    PipeCell: {x: 24, y: 2}
+  - Direction: 0
+    Kind: 0
+    Capacity: 48
+    PipeCell: {x: 24, y: 4}
+  - Direction: 0
+    Kind: 1
+    Capacity: 800
+    PipeCell: {x: 24, y: 9}
+  - Direction: 1
+    Kind: 1
+    Capacity: 4000
+    PipeCell: {x: -1, y: 1}
+  - Direction: 1
+    Kind: 0
+    Capacity: 48
+    PipeCell: {x: -1, y: 3}
+  - Direction: 1
+    Kind: 0
+    Capacity: 120
+    PipeCell: {x: -1, y: 6}
+  Recipes:
+  - {fileID: 11400000, guid: 6a7c49e6962999e078e02e96a9d5810c, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 8000
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: -7.7999997, y: 4.9899993, z: 1.2300003}
+      Voltage: 2
+      Node: 0
+      Way: 0
+  <Pollution>k__BackingField: -140
+  <Task>k__BackingField: {fileID: 0}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: -5700515280348855566, guid: d0ae7fee588c8ce43850684cbbc643c0, type: 3}
+    Run: {fileID: -1016149712042533507, guid: d0ae7fee588c8ce43850684cbbc643c0, type: 3}
+    Stop: {fileID: 4848303498312349464, guid: d0ae7fee588c8ce43850684cbbc643c0, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 1
+    Point: FX_Steam_01
+    Size: 2.2
+    Color: {r: 0.85, g: 0.87, b: 0.9, a: 1}
+    Push: {x: 0, y: 0, z: 0}
+    From: 0
+    To: 1
+    Reading: 

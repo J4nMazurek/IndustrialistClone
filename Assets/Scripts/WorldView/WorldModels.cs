@@ -12,6 +12,10 @@ public class WorldModels : MonoBehaviour
     [SerializeField, Min(0.005f)] private float normalRadius = 0.06f;
     [SerializeField, Min(0.005f)] private float highVoltageRadius = 0.09f;
 
+    [Header("Data cables, metres")]
+    [SerializeField, Min(0.01f)] private float cableWidth = 0.07f;
+    [SerializeField, Min(0.005f)] private float cableHeight = 0.035f;
+
     private readonly Dictionary<int, GameObject> models = new();    // by instance ID
     private readonly Dictionary<Transform, int> instanceIDs = new(); 
     private readonly Dictionary<int, PipePiece> pipePieces = new();    // what each pipe shows now
@@ -83,17 +87,27 @@ public class WorldModels : MonoBehaviour
     {
         Mesh mesh = new();
         WireMesh.Fill(mesh, new[] { wire.Line }, GetWireRadius(wire.Voltage));
+        AddMesh(wire.InstanceID, "Wire", mesh);
+    }
 
-        GameObject model = new("Wire");
+    public void Add(DataWire wire) =>
+        AddMesh(wire.InstanceID, "Data cable", CableMesh.Create(DataRoute.Of(wire), cableWidth, cableHeight));
+
+    private void AddMesh(int instanceID, string title, Mesh mesh)
+    {
+        GameObject model = new(title);
         model.transform.SetParent(transform, false);
         model.AddComponent<MeshFilter>().sharedMesh = mesh;
         model.AddComponent<MeshRenderer>().sharedMaterial = wireMaterial;
-        models.Add(wire.InstanceID, model);
+        models.Add(instanceID, model);
     }
 
-    public void Remove(Wire wire)
+    public void Remove(Wire wire) => RemoveMesh(wire.InstanceID);
+    public void Remove(DataWire wire) => RemoveMesh(wire.InstanceID);
+
+    private void RemoveMesh(int instanceID)
     {
-        if (!models.Remove(wire.InstanceID, out GameObject model)) return;
+        if (!models.Remove(instanceID, out GameObject model)) return;
         Destroy(model.GetComponent<MeshFilter>().sharedMesh);   // Unity doesn't free it by itself
         Destroy(model);
     }

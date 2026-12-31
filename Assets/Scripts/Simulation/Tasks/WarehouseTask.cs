@@ -45,6 +45,9 @@ public class WarehouseTask : BuildTask, IHasWays
         passed[Fetch] += Stock.MoveTo(Exit, wanted, Build.GetOutputCapacity(0) - Exit.Amount);
     }
 
+    public override ResourceDefinition GetPortResource(int nodeIndex) =>
+        Build.Definition.Nodes[nodeIndex].Direction == NodeDirection.Output ? Build.Choice : null;
+
     private ResourceDefinition PickNext()
     {
         if (Stock.Contents.Count == 0) return null;

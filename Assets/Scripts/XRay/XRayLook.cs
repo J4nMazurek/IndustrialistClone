@@ -42,6 +42,11 @@ public class XRayLook
     [Tooltip("Metres")]
     [Min(0.01f)] public float FixtureSize = 1.1f;
 
+    [Header("Data cables")]
+    public Color32 DataColor = new(180, 255, 60, 255);
+    [Tooltip("Metres")]
+    [Min(0.01f)] public float DataCable = 0.1f;
+
     [Header("Sizes in metres")]
     [Tooltip("Above the ground, for pipes and ports.")]
     [Min(0f)] public float PipeHeight = 0.5f;
@@ -57,6 +62,12 @@ public class XRayLook
     [Min(0.01f)] public float PowerNodeSize = 0.84f;
     [Min(0.01f)] public float GuidePowerNodeSize = 1.1f;
     [Min(0.01f)] public float LitPowerNodeSize = 1.2f;
+
+    [Header("The icons at the ports of machines")]
+    [Tooltip("Metres")]
+    [Min(0.01f)] public float PortPictureSize = 0.94f;
+    [Tooltip("Seconds for each one, while a machine with several recipes hasn't picked one yet.")]
+    [Min(0.1f)] public float PortPictureTime = 1.2f;
 
     [Header("Thickness in metres")]
     [Min(0.01f)] public float NormalWire = 0.16f;
@@ -80,6 +91,9 @@ public class XRayLook
         NodeColor.White => WhiteColor,
         _ => PowerColor
     };
+
+    // Goes up whenever it is time for the next picture
+    public int PictureTurn => (int)(Time.unscaledTime / PortPictureTime);
 
     public float GetWireThickness(Voltage voltage) => voltage == Voltage.High ? HighVoltageWire : NormalWire;
 }

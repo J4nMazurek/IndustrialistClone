@@ -17,6 +17,8 @@ public class OperatedModel
         public Renderer Renderer;
         public Func<ControlBoard.Lamp> Get;
         public LampColor Shown;
+        public Color32 ShownMix;
+        public Material Own;   // only for a lamp of any colour
     }
 
     private struct GlowPart
@@ -200,13 +202,25 @@ public class OperatedModel
         }
     }
 
-    private void ShowLamps(OperatingSettings settings)
+    // Lamps that belong to the factory, and not to the panel of one machine, also show from above and far away
+    public bool HasLampsForAll => lamps.Count > 0 && Build.Task is GateTask or SwitchTask;
+
+    public void ShowLamps(OperatingSettings settings)
     {
         bool isBlinkOn = Mathf.Repeat(Time.time * settings.BlinksPerSecond, 1f) < 0.5f;
         for (int i = 0; i < lamps.Count; i++)
         {
             LampPart lamp = lamps[i];
             ControlBoard.Lamp wanted = lamp.Get();
+            if (wanted.Mixed is { } mix)
+            {
+                if (lamp.Own != null && (Color)mix == (Color)lamp.ShownMix) continue;
+                if (lamp.Own == null) lamp.Renderer.sharedMaterial = lamp.Own = settings.CreateLampMaterial();
+                settings.Paint(lamp.Own, mix);
+                lamp.ShownMix = mix;
+                lamps[i] = lamp;
+                continue;
+            }
             LampColor color = wanted.IsBlinking && !isBlinkOn ? LampColor.Off : wanted.Color;
             if (color == lamp.Shown) continue;
             lamp.Renderer.sharedMaterial = settings.GetLampMaterial(color);
@@ -218,5 +232,6 @@ public class OperatedModel
     public void Destroy()
     {
         foreach (GlowPart glow in glows) UnityEngine.Object.Destroy(glow.Material);
+        foreach (LampPart lamp in lamps) UnityEngine.Object.Destroy(lamp.Own);
     }
 }

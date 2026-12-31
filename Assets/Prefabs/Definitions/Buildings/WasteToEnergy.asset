@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: WasteToEnergy
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: wastetoenergy
+  <DisplayName>k__BackingField: Waste-to-Energy Plant
+  <Prefab>k__BackingField: {fileID: 7611828387037505264, guid: f2376009b22643844b1726855ca0bce1, type: 3}
+  <Size>k__BackingField: {x: 30, y: 20}
+  <Description>k__BackingField: Burns almost anything and makes power from it
+  <Category>k__BackingField: 0
+  <Section>k__BackingField: 17
+  <Tier>k__BackingField: 3
+  <IsOld>k__BackingField: 0
+  <Manuals>k__BackingField: []
+  <Seat>k__BackingField:
+    Part: 
+    Label: Driver's seat
+    Eyes: {x: 0, y: 0, z: 0}
+    Stand: {x: 0, y: 0, z: 0}
+    MoveStick: 
+    LiftStick: 
+    ClickButton: 
+    Keys: 
+    CanLeave: 
+  <MenuOrder>k__BackingField: 2
+  <Price>k__BackingField: 30000
+  <Icon>k__BackingField: {fileID: 21300000, guid: 973c1bbc36b5ff04283163a24f5e3c41, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 48
+    PipeCell: {x: 30, y: 11}
+  - Direction: 0
+    Kind: 1
+    Capacity: 160
+    PipeCell: {x: 30, y: 2}
+  - Direction: 1
+    Kind: 1
+    Capacity: 640
+    PipeCell: {x: -1, y: 6}
+  - Direction: 1
+    Kind: 0
+    Capacity: 16
+    PipeCell: {x: -1, y: 15}
+  Recipes:
+  - {fileID: 11400000, guid: fc2d5024ff3a18356a6f7f9067b0eb1f, type: 2}
+  - {fileID: 11400000, guid: 07c5cf8b19ff009512ded79e91dc50bd, type: 2}
+  - {fileID: 11400000, guid: 544d0a361f8aef6db3f7801dfaba75db, type: 2}
+  - {fileID: 11400000, guid: 54f1dafa5db145e5180c207ddd68c261, type: 2}
+  - {fileID: 11400000, guid: d5d5391c77942a6b51bcef72454d4992, type: 2}
+  <Power>k__BackingField:
+    Role: 2
+    Kilowatts: 5000
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: -11.7, y: 5.39, z: -7.099999}
+      Voltage: 2
+      Node: 0
+      Way: 0
+  <Pollution>k__BackingField: 1
+  <Task>k__BackingField: {fileID: 0}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: 2361955659910025694, guid: b7d91a963ce032147bfd5997ff7e6dee, type: 3}
+    Run: {fileID: -8825666590409929162, guid: b7d91a963ce032147bfd5997ff7e6dee, type: 3}
+    Stop: {fileID: 5836196624130750644, guid: b7d91a963ce032147bfd5997ff7e6dee, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField: []

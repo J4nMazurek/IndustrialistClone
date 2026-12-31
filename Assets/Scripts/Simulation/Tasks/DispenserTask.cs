@@ -26,6 +26,10 @@ public class DispenserTask : BuildTask
         }
     }
 
+    public override ResourceDefinition GetPortResource(int nodeIndex) =>
+        Build.Choice != null && Build.Definition.Nodes[nodeIndex].Kind == Build.Choice.Kind ? Build.Choice : null;
+    public override float GetPortTemperature(ResourceDefinition resource) => Temperature;
+
     public override object CopySettings() => Build.GetWithoutLogic(HotKey, IsHot ? 1f : 0f) > 0.5f;
     public override void PasteSettings(object settings) => IsHot = (bool)settings;
 

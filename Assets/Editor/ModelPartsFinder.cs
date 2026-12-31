@@ -330,7 +330,7 @@ public static class ModelPartsFinder
         BoxCollider[] boxes = root.GetComponentsInChildren<BoxCollider>(true);
         foreach (BoxCollider flight in boxes)
         {
-            if (flight.name != SlopeName || flight.size.x < narrow) continue;
+            if (flight == null || flight.name != SlopeName || flight.size.x < narrow) continue;
             foreach (BoxCollider box in boxes)
             {
                 if (box == null || box.name == SlopeName || !box.name.StartsWith(ColliderName)) continue;

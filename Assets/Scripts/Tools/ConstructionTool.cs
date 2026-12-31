@@ -8,6 +8,9 @@ public abstract class ConstructionTool : MonoBehaviour
     // What a click does right now, or why it can't
     public string Hint { get; protected set; } = "";
 
+    // What that click costs, or gives back if it is less than 0
+    public long Cost { get; protected set; }
+
     public virtual XRayFocus Focus => XRayFocus.All;
 
     // Something is half done. Undo then only cancels that.
@@ -23,6 +26,7 @@ public abstract class ConstructionTool : MonoBehaviour
     public virtual void StartTool()
     {
         Hint = "";
+        Cost = 0;
         Pointer.IgnoreClicksThisFrame();
     }
 

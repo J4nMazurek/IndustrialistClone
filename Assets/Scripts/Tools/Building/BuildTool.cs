@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 // Placing buildings: click for one, or press and drag for a row.
@@ -20,8 +21,9 @@ public class BuildTool : ConstructionTool
         private readonly Build source;
         private readonly Build target;
         private readonly int revision;
+        private readonly long payable;   // how many of them there is money for
 
-        public RowState(BuildRow row, int revision)
+        public RowState(BuildRow row, World world, int longestRow)
         {
             start = row.Start;
             pull = row.Pull;
@@ -30,12 +32,14 @@ public class BuildTool : ConstructionTool
             isChained = row.IsChained;
             source = row.Source;
             target = row.Target;
-            this.revision = revision;
+            revision = world.Revision;
+            payable = world.Wallet.IsFree ? longestRow : Math.Min(longestRow, world.Wallet.Money / Math.Max(1, row.Definition.Price));
         }
 
         public bool IsSameAs(RowState other) =>
             start == other.start && pull == other.pull && rotation == other.rotation && definition == other.definition &&
-            isChained == other.isChained && source == other.source && target == other.target && revision == other.revision;
+            isChained == other.isChained && source == other.source && target == other.target && revision == other.revision &&
+            payable == other.payable;
     }
 
     // Set it before the tool starts
@@ -196,19 +200,21 @@ public class BuildTool : ConstructionTool
 
     private void ShowRow()
     {
-        RowState state = new(row, World.Revision);
+        RowState state = new(row, World, longestRow);
         if (shownRow is RowState shown && shown.IsSameAs(state)) return;
         shownRow = state;
 
         row.Fill(World, longestRow);
         rowPreview.Show(row, World, Preview, XRay);
         Hint = rowPreview.Describe(row);
+        Cost = rowPreview.Cost;
     }
 
     private void HideRow()
     {
         if (shownRow == null) return;
         shownRow = null;
+        Cost = 0;
         Preview.Hide();
         XRay.ShowGuides(null);
         XRay.ShowDirections(null);

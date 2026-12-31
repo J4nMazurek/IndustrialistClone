@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 public class HUDSigns
 {
     private readonly VisualElement toolbar;
-    private readonly Button build, wire, pipe, delete, copy, recipes;
+    private readonly Button build, wire, pipe, delete, copy, data, recipes;
 
     private readonly VisualElement pipeBar;
     private readonly Button tier1, tier2, itemPipe, fluidPipe;
@@ -39,6 +39,7 @@ public class HUDSigns
         pipe = root.Q<Button>("piping-button");
         delete = root.Q<Button>("delete-button");
         copy = root.Q<Button>("copy-button");
+        data = root.Q<Button>("data-button");
         recipes = root.Q<Button>("recipes-button");
 
         pipeBar = root.Q("pipe-bar");
@@ -75,6 +76,7 @@ public class HUDSigns
         pipe.EnableInClassList("selected", mode == ConstructionMode.Piping);
         delete.EnableInClassList("selected", mode == ConstructionMode.Delete);
         copy.EnableInClassList("selected", GameHUD.IsCopyMode(mode));
+        data.EnableInClassList("selected", mode == ConstructionMode.Data);
         recipes.EnableInClassList("selected", hud.IsBookOpen);
 
         pipeBar.EnableInClassList("shown", hud.UsesPipeChoice && !hud.IsPanelOpen);

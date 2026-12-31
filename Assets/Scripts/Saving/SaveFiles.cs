@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
+using System.Text.RegularExpressions;
 
 // The files with saved factories. The game makes one for every name, and a few automatic ones that take turns.
 public class SaveFiles
@@ -85,7 +86,9 @@ public class SaveFiles
         InvalidDataException or ArgumentException or InvalidCastException or NotSupportedException or FormatException;
 
     // Not every letter can be in the name of a file, but a factory can have any name
-    private string GetPath(string name)
+    private string GetPath(string name) => Path.Combine(folder, ToSafeName(name) + Ending);
+
+    public static string ToSafeName(string name)
     {
         StringBuilder safe = new();
         foreach (char letter in name)
@@ -93,8 +96,11 @@ public class SaveFiles
             bool isBad = letter is '%' or '.' || Array.IndexOf(Path.GetInvalidFileNameChars(), letter) >= 0;
             safe.Append(isBad ? $"%{(int)letter:X2}" : letter.ToString());
         }
-        return Path.Combine(folder, safe + Ending);
+        return safe.ToString();
     }
+
+    public static string FromSafeName(string safe) => Regex.Replace(safe, "%([0-9A-F]{2})",
+        found => ((char)Convert.ToInt32(found.Groups[1].Value, 16)).ToString());
 
     private static void WriteInfo(BinaryWriter writer, SaveInfo info)
     {

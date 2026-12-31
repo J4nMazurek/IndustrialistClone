@@ -1,0 +1,88 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: GreatTurbineHall
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: greatturbinehall
+  <DisplayName>k__BackingField: Great Turbine Hall
+  <Prefab>k__BackingField: {fileID: 7587641491007781987, guid: dd9bd98e44dbac74281ad0b8374474cc, type: 3}
+  <Size>k__BackingField: {x: 48, y: 22}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 0
+  <Section>k__BackingField: 17
+  <Tier>k__BackingField: 3
+  <IsOld>k__BackingField: 0
+  <Manuals>k__BackingField: []
+  <Seat>k__BackingField:
+    Part: 
+    Label: Driver's seat
+    Eyes: {x: 0, y: 0, z: 0}
+    Stand: {x: 0, y: 0, z: 0}
+    MoveStick: 
+    LiftStick: 
+    ClickButton: 
+    Keys: 
+    CanLeave: 
+  <MenuOrder>k__BackingField: 5
+  <Price>k__BackingField: 90000
+  <Icon>k__BackingField: {fileID: 21300000, guid: 85a37c2824cea1044bbd6354cc694465, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 3200
+    PipeCell: {x: 48, y: 11}
+  - Direction: 1
+    Kind: 1
+    Capacity: 3200
+    PipeCell: {x: -1, y: 11}
+  Recipes:
+  - {fileID: 11400000, guid: fa387d27b37449780cae95a21baa2221, type: 2}
+  <Power>k__BackingField:
+    Role: 2
+    Kilowatts: 40000
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: -10.35, y: 19.374702, z: -9.228211}
+      Voltage: 2
+      Node: 0
+      Way: 0
+  <Pollution>k__BackingField: 0
+  <Task>k__BackingField: {fileID: 0}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: 6390931118029709215, guid: ca953c0b824944d4ea1f9132ebba02d5, type: 3}
+    Run: {fileID: -5887102253608365137, guid: ca953c0b824944d4ea1f9132ebba02d5, type: 3}
+    Stop: {fileID: 187294161717933092, guid: ca953c0b824944d4ea1f9132ebba02d5, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField: []

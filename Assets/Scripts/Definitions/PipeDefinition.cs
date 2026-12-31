@@ -24,6 +24,9 @@ public class PipeDefinition : ScriptableObject
     [Tooltip("How much can go through each port of a machine per second. The slowest pipe decides for everything it is joined to.")]
     [Min(0.1f)] public float Speed = 3f;
 
+    [Tooltip("Dollars for one cell.")]
+    [Min(0)] public int Price = 2;
+
     [Header("Models, by the sides that are open before turning")]
     [Tooltip("North and south")] public Shape Straight;
     [Tooltip("North and west")] public Shape Turn;

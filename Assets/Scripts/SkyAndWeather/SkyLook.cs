@@ -30,6 +30,21 @@ public struct SkyLook
         GroundLight = Color.Lerp(a.GroundLight, b.GroundLight, t)
     };
 
+    // Smog hangs low, so it colours the horizon most. It is as bright as the sky is.
+    public SkyLook InSmog(Color smog, float strength)
+    {
+        SkyLook look = this;
+        look.Horizon = Tint(Horizon, strength);
+        look.Zenith = Tint(Zenith, strength * 0.5f);
+        look.Cloud = Tint(Cloud, strength * 0.7f);
+        look.CloudShade = Tint(CloudShade, strength * 0.6f);
+        look.SkyLight = Tint(SkyLight, strength * 0.3f);
+        look.SideLight = Tint(SideLight, strength * 0.4f);
+        return look;
+
+        Color Tint(Color color, float amount) => Color.Lerp(color, smog * (color.grayscale / smog.grayscale), amount);
+    }
+
     // The same moment under clouds: greyer and darker
     public SkyLook Behind(Color clouds, float greyness, float brightness)
     {

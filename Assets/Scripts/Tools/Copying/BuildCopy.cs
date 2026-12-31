@@ -56,6 +56,21 @@ public class BuildCopy
         }
     }
 
+    public readonly struct CopiedDataWire
+    {
+        public readonly int From, To;             // indices in Builds
+        public readonly string FromKey, ToKey;    // of the signals
+
+        public CopiedDataWire(int from, int to, string fromKey, string toKey)
+        {
+            From = from;
+            To = to;
+            FromKey = fromKey;
+            ToKey = toKey;
+        }
+    }
+
+    public IReadOnlyList<CopiedDataWire> DataWires => dataWires;
     public IReadOnlyList<CopiedBuild> Builds => builds;
     public IReadOnlyList<CopiedPipe> Pipes => pipes;
     public IReadOnlyList<CopiedWire> Wires => wires;
@@ -66,6 +81,7 @@ public class BuildCopy
     private readonly List<CopiedBuild> builds = new();
     private readonly List<CopiedPipe> pipes = new();
     private readonly List<CopiedWire> wires = new();
+    private readonly List<CopiedDataWire> dataWires = new();
     private readonly HashSet<Vector2Int> pipeCells = new();
     private readonly List<WireLine> lines = new();   // of its wires
 
@@ -90,6 +106,22 @@ public class BuildCopy
         FindLines();
     }
 
+    // Of the buildings and wires. What the pipes cost depends on what is there already.
+    public long GetCost()
+    {
+        long cost = 0;
+        Build[] placed = new Build[builds.Count];
+        for (int i = 0; i < placed.Length; i++)
+        {
+            placed[i] = Build.NotInWorld(builds[i].Definition, builds[i].Position, builds[i].Rotation);
+            cost += builds[i].Definition.Price;
+        }
+        foreach (CopiedWire wire in wires)
+            cost += Costs.OfWire(new WireEnd(placed[wire.From], wire.FromPoint), new WireEnd(placed[wire.To], wire.ToPoint));
+        foreach (CopiedDataWire wire in dataWires) cost += Costs.OfDataWire(placed[wire.From], placed[wire.To]);
+        return cost;
+    }
+
     // max is just outside the top-right cell
     private static (Vector2Int min, Vector2Int max) GetBounds(IReadOnlyList<Build> builds, IReadOnlyList<Pipe> pipes)
     {
@@ -112,6 +144,9 @@ public class BuildCopy
         foreach (Wire wire in build.Wires)
             if (wire.From == build && indices.TryGetValue(wire.To, out int other))
                 wires.Add(new CopiedWire(indices[build], other, wire.Start.Point, wire.End.Point));
+        foreach (DataWire wire in build.DataWires)
+            if (wire.From.Build == build && indices.TryGetValue(wire.To.Build, out int target))
+                dataWires.Add(new CopiedDataWire(indices[build], target, wire.From.Key, wire.To.Key));
     }
 
     private CopiedPipe Copy(World world, Pipe pipe, Dictionary<Build, int> copiedBuilds)
@@ -159,6 +194,7 @@ public class BuildCopy
                 pipe.Connections.Rotate(1), pipe.Ports.Rotate(1), pipe.Open.Rotate(1)));
         }
         wires.AddRange(unturned.wires);
+        dataWires.AddRange(unturned.dataWires);
         FindLines();
 
         // The bottom-left cell after the turn used to be the bottom-right one

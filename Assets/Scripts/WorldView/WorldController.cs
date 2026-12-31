@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 // The link between the rules (World) and what you see and hear. Sits on "World" in the Hierarchy.
 // Tools change the factory only through TryPlace, Remove, TryConnect, TurnAround, PlacePipes, SetChoice and
@@ -25,17 +26,25 @@ public class WorldController : MonoBehaviour
     public BuildRegistry Registry => registry;
     public WorldModels Models => models;
 
+    // Nothing costs or gives anything, for moving a piece of the factory
+    public bool IsMoving { get; set; }
+
     private float waitingTime;   // seconds the world still has to catch up with
 
     private void Awake()
     {
         registry.Initialize();
         World = new World();
-        History = new History(undoSteps);
+        History = new History(undoSteps, World.Wallet);
     }
 
     private void Update()
     {
+        //Debug SANDBOX MONEY KEYBIND
+        if (Keyboard.current.hKey.wasReleasedThisFrame)
+        {
+            World.Wallet.Earn(10000000,null);
+        }
         float step = GameRules.Steps.Seconds;
         waitingTime = Mathf.Min(waitingTime + Time.deltaTime, step * GameRules.Steps.MostPerFrame);
         while (waitingTime >= step)
@@ -45,10 +54,13 @@ public class WorldController : MonoBehaviour
         }
     }
 
+    private bool CanPay(long cost) => IsMoving || World.Wallet.CanPay(cost);
+
+    // False if it doesn't fit or is too expensive
     public bool TryPlace(BuildDefinition definition, int rotation, Vector2Int position, out Build build)
     {
         build = null;
-        if (!World.CanPlace(definition, rotation, position)) return false;
+        if (!CanPay(definition.Price) || !World.CanPlace(definition, rotation, position)) return false;
 
         List<Pipe> replaced = RemovePipesUnder(definition, rotation, position);
         if (!World.TryPlace(definition, rotation, position, out build)) return false;
@@ -57,7 +69,7 @@ public class WorldController : MonoBehaviour
         Build placed = build;   // lambdas can't capture an out parameter
         Show(placed);
         models.RefreshPipes();
-        Remember(HistoryThing.Build, 1, 0, Undo, Redo);
+        Remember(HistoryThing.Build, 1, 0, Undo, Redo, definition.Price);
         if (definition.HasInnerPipes)
         {
             FitFixturesAround(new[] { position });
@@ -122,45 +134,77 @@ public class WorldController : MonoBehaviour
     public bool Remove(int instanceID)
     {
         if (World.Wires.TryGetValue(instanceID, out Wire wire)) RemoveWire(wire);
+        else if (World.Data.All.TryGetValue(instanceID, out DataWire dataWire)) RemoveWire(dataWire);
         else if (World.Pipes.TryGetValue(instanceID, out Pipe pipe)) RemovePipe(pipe);
         else if (World.Builds.TryGetValue(instanceID, out Build build)) RemoveBuild(build);
         else return false;
 
         models.RefreshPipes();
+        if (!IsMoving && World.Builds.Count + World.Pipes.Count == 0) StartOver();
         return true;
+    }
+
+    // Whoever tears down everything can always begin again, so nobody gets stuck without money
+    private void StartOver()
+    {
+        long missing = GameRules.Money.Start - World.Wallet.Money;
+        if (missing > 0) Remember(HistoryThing.Build, 0, 0, () => { }, () => { }, -missing);
     }
 
     private void RemoveBuild(Build build)
     {
         foreach (Wire wire in build.Wires.ToArray()) RemoveWire(wire);
+        foreach (DataWire wire in build.DataWires.ToArray()) RemoveWire(wire);
         RemoveWithoutUndo(build);
-        Remember(HistoryThing.Build, 0, 1, () => RestoreWithoutUndo(build), () => RemoveWithoutUndo(build));
+        Remember(HistoryThing.Build, 0, 1, () => RestoreWithoutUndo(build), () => RemoveWithoutUndo(build),
+            -Costs.GetRefund(build));
     }
 
     private void RemovePipe(Pipe pipe)
     {
         RemoveWithoutUndo(pipe);
-        Remember(HistoryThing.Pipe, 0, 1, () => RestoreWithoutUndo(pipe), () => RemoveWithoutUndo(pipe));
+        Remember(HistoryThing.Pipe, 0, 1, () => RestoreWithoutUndo(pipe), () => RemoveWithoutUndo(pipe),
+            -Costs.GetRefund(pipe));
     }
 
     private void RemoveWire(Wire wire)
     {
         RemoveWithoutUndo(wire);
-        Remember(HistoryThing.Wire, 0, 1, () => RestoreWithoutUndo(wire), () => RemoveWithoutUndo(wire));
+        Remember(HistoryThing.Wire, 0, 1, () => RestoreWithoutUndo(wire), () => RemoveWithoutUndo(wire),
+            -Costs.GetRefund(wire));
+    }
+
+    private void RemoveWire(DataWire wire)
+    {
+        RemoveWithoutUndo(wire);
+        Remember(HistoryThing.Cable, 0, 1, () => RestoreWithoutUndo(wire), () => RemoveWithoutUndo(wire),
+            -Costs.GetRefund(wire));
+    }
+
+    // A data cable from something that can be read to something that can be set
+    public bool TryConnect(DataEnd from, DataEnd to, out DataWire wire)
+    {
+        wire = null;
+        long cost = Costs.OfDataWire(from.Build, to.Build);
+        if (!CanPay(cost) || !World.TryConnect(from, to, out DataWire added)) return false;
+
+        wire = added;   // lambdas can't capture an out parameter
+        models.Add(added);
+        placementEffects.Switched();
+        Remember(HistoryThing.Cable, 1, 0, () => RemoveWithoutUndo(added), () => RestoreWithoutUndo(added), cost);
+        return true;
     }
 
     // Power goes from the first one to the second
     public bool TryConnect(WireEnd from, WireEnd to, out Wire wire)
     {
-        if (!World.TryConnect(from, to, out Wire added))
-        {
-            wire = null;
-            return false;
-        }
+        wire = null;
+        long cost = Costs.OfWire(from, to);
+        if (!CanPay(cost) || !World.TryConnect(from, to, out Wire added)) return false;
 
         wire = added;   // lambdas can't capture an out parameter
         Show(added);
-        Remember(HistoryThing.Wire, 1, 0, () => RemoveWithoutUndo(added), () => RestoreWithoutUndo(added));
+        Remember(HistoryThing.Wire, 1, 0, () => RemoveWithoutUndo(added), () => RestoreWithoutUndo(added), cost);
         return true;
     }
 
@@ -184,6 +228,72 @@ public class WorldController : MonoBehaviour
         return true;
     }
 
+    // What the player drew on a circuit board. Cables to connections that are gone go too.
+    public void SetDesign(Build build, CircuitDesign design)
+    {
+        DesignTask task = (DesignTask)build.Task;
+        CircuitDesign old = task.Design;
+        HashSet<string> keys = task.GetKeys(design);
+        foreach (DataWire wire in build.DataWires.ToArray())
+            if ((wire.From.Build == build && !keys.Contains(wire.From.Key)) || (wire.To.Build == build && !keys.Contains(wire.To.Key))) RemoveWire(wire);
+        Use(design);
+        Remember(HistoryThing.Setting, 0, 0, () => Use(old), () => Use(design));
+
+        void Use(CircuitDesign next)
+        {
+            task.SetDesign(next);
+            if (task is PanelTask && models.TryGetModel(build.InstanceID, out GameObject place)) operating.Refresh(build, place);
+        }
+    }
+
+    // Makes a circuit board one size bigger, with its drawing, its memory and its cables. Costs the difference in price.
+    // It may grow to either side, as long as it still covers the place where it was.
+    public BoardUpgrade TryUpgrade(Build board, out Build bigger)
+    {
+        bigger = null;
+        BoardTask task = (BoardTask)board.Task;
+        BuildDefinition definition = task.Definition.Bigger;
+        if (!TryFindRoom(board, definition, out Vector2Int position)) return BoardUpgrade.NoRoom;
+        long cost = definition.Price - board.Definition.Price;
+        if (!CanPay(cost)) return BoardUpgrade.TooExpensive;
+
+        List<(DataEnd from, DataEnd to)> cables = new();
+        foreach (DataWire wire in board.DataWires) cables.Add((wire.From, wire.To));
+
+        IsMoving = true;   // the parts of it are free, the price comes at the end
+        try
+        {
+            RemoveBuild(board);
+            TryPlace(definition, board.Rotation, position, out Build placed);
+            BoardTask next = (BoardTask)placed.Task;
+            SetDesign(placed, next.Fit(task.Design));
+            next.GoOnFrom(task);
+            foreach ((DataEnd from, DataEnd to) in cables) TryConnect(Swap(from), Swap(to), out _);
+            bigger = placed;
+
+            DataEnd Swap(DataEnd end) => end.Build == board ? new DataEnd(placed, end.Key) : end;
+        }
+        finally
+        {
+            IsMoving = false;
+        }
+        Remember(HistoryThing.Build, 0, 0, () => { }, () => { }, cost);
+        return BoardUpgrade.Done;
+    }
+
+    private bool TryFindRoom(Build old, BuildDefinition definition, out Vector2Int position)
+    {
+        Vector2Int extra = definition.GetSize(old.Rotation) - old.Size;
+        for (int x = 0; x <= Mathf.Max(0, extra.x); x++)
+            for (int y = 0; y <= Mathf.Max(0, extra.y); y++)
+            {
+                position = old.Position - new Vector2Int(x, y);
+                if (World.CanReplace(old, definition, position)) return true;
+            }
+        position = default;
+        return false;
+    }
+
     // Opens or closes a valve, or whatever the handle of a fixture does
     public bool SwitchFixture(Build build)
     {
@@ -195,17 +305,20 @@ public class WorldController : MonoBehaviour
         return true;
     }
 
-    // Places a line of pipes that PipePlanner worked out
-    public void PlacePipes(Dictionary<Vector2Int, PlannedPipe> plan)
+    // Places a line of pipes that PipePlanner worked out. False if it is too expensive.
+    public bool PlacePipes(Dictionary<Vector2Int, PlannedPipe> plan)
     {
+        long cost = Costs.OfPipes(World, plan);
+        if (!CanPay(cost)) return false;
         PipeChange change = new(this, plan);
         World.PlacePipes(plan);
         change.FindPlacedPipes();
         foreach (Vector2Int cell in plan.Keys) placementEffects.PlacedPipe(cell);
         change.RefreshModels();
-        Remember(HistoryThing.Pipe, change.AddedCount, 0, change.Undo, change.Redo);
+        Remember(HistoryThing.Pipe, change.AddedCount, 0, change.Undo, change.Redo, cost);
         FitFixturesAround(plan.Keys);
         models.RefreshPipes();
+        return true;
     }
 
     // What the player picks for a building, like what a sorter sends straight on. Null = nothing.
@@ -224,6 +337,7 @@ public class WorldController : MonoBehaviour
     {
         foreach (Build build in World.Builds.Values) AddModel(build);
         foreach (Wire wire in World.Wires.Values) models.Add(wire);
+        foreach (DataWire wire in World.Data.All.Values) models.Add(wire);
         foreach (Pipe pipe in World.Pipes.Values) models.MarkChanged(pipe);
         models.RefreshPipes();
     }
@@ -243,8 +357,13 @@ public class WorldController : MonoBehaviour
         return result;
     }
 
-    private void Remember(HistoryThing thing, int placed, int removed, Action undo, Action redo) =>
-        History.Add(Time.frameCount, thing, placed, removed, undo, redo);
+    // It is paid here, so undo knows what it really cost
+    private void Remember(HistoryThing thing, int placed, int removed, Action undo, Action redo, long cost = 0)
+    {
+        if (IsMoving || World.Wallet.IsFree) cost = 0;
+        World.Wallet.Pay(cost);
+        History.Add(Time.frameCount, thing, placed, removed, cost, undo, redo);
+    }
 
     // ---- The same changes without remembering them ----
     // Only for undo and redo. Anything else that uses them can't be undone.
@@ -259,10 +378,12 @@ public class WorldController : MonoBehaviour
     // One version of a fixture for another, without a sound or dust. What is in its pipes stays there.
     private void SwapWithoutUndo(Build old, Build version)
     {
+        List<DataWire> dataWires = new(old.DataWires);
         if (!World.RemoveBuild(old.InstanceID)) return;
         Hide(old);
         version.InnerPipes.TakeOver(old.InnerPipes.Pipes);
         World.Restore(version);
+        World.MoveDataWires(old, dataWires, version);
         AddModel(version);
     }
 
@@ -272,6 +393,20 @@ public class WorldController : MonoBehaviour
 
         models.Remove(wire);
         placementEffects.Removed(wire);
+    }
+
+    private void RemoveWithoutUndo(DataWire wire)
+    {
+        if (!World.RemoveDataWire(wire.InstanceID)) return;
+        models.Remove(wire);
+        placementEffects.Switched();
+    }
+
+    private void RestoreWithoutUndo(DataWire wire)
+    {
+        if (!World.Restore(wire)) return;
+        models.Add(wire);
+        placementEffects.Switched();
     }
 
     private void TurnWithoutUndo(Wire wire)
@@ -349,3 +484,5 @@ public class WorldController : MonoBehaviour
     // For PipeChange, when a pipe stays where it is but changes
     public void ShowPipePlaced(Pipe pipe) => placementEffects.PlacedPipe(pipe.Position);
 }
+
+public enum BoardUpgrade { Done, NoRoom, TooExpensive }

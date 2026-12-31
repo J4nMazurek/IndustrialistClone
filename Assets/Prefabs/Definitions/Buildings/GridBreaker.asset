@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: GridBreaker
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: gridbreaker
+  <DisplayName>k__BackingField: Grid Breaker
+  <Prefab>k__BackingField: {fileID: 947676381163091282, guid: 4f40f5c5c1e5e4a4c8e11ab9edeba3b7, type: 3}
+  <Size>k__BackingField: {x: 12, y: 9}
+  <Description>k__BackingField: Click it to cut the power behind it, and again to let it through
+  <Category>k__BackingField: 0
+  <Section>k__BackingField: 14
+  <Tier>k__BackingField: 1
+  <IsOld>k__BackingField: 0
+  <Manuals>k__BackingField: []
+  <Seat>k__BackingField:
+    Part: 
+    Label: Driver's seat
+    Eyes: {x: 0, y: 0, z: 0}
+    Stand: {x: 0, y: 0, z: 0}
+    MoveStick: 
+    LiftStick: 
+    ClickButton: 
+    Keys: 
+    CanLeave: 
+  <MenuOrder>k__BackingField: 54
+  <Price>k__BackingField: 20000
+  <Icon>k__BackingField: {fileID: 21300000, guid: bbedf9c2ac2661248b641773b67732d5, type: 3}
+  Nodes: []
+  Recipes: []
+  <Power>k__BackingField:
+    Role: 4
+    Kilowatts: 1000000
+    Source: 0
+    Stores: 0
+    OwnReach: 140
+    Points:
+    - Position: {x: -4.15, y: 8.169999, z: -2.3499992}
+      Voltage: 2
+      Node: 0
+      Way: 0
+  <Pollution>k__BackingField: 0
+  <Task>k__BackingField: {fileID: 11400000, guid: 57f94d6fe57231f4d7f9792052d2708b, type: 2}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 0
+    <Pipe>k__BackingField: {fileID: 0}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    CycleOfRecipe: []
+    Start: {fileID: -965307552164827294, guid: ef64a332fb86c7744ad942610a4bf4b6, type: 3}
+    Run: {fileID: 2271925267770418137, guid: ef64a332fb86c7744ad942610a4bf4b6, type: 3}
+    Stop: {fileID: -4151071060888916273, guid: ef64a332fb86c7744ad942610a4bf4b6, type: 3}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField: []

@@ -30,9 +30,14 @@ public abstract class BuildTask
     // ---- Only for buildings without any recipe ----
 
     public virtual BuildStatus Status => BuildStatus.NoRecipe;
+    public virtual bool TellsStatus => true;   // false = it always works, so there is nothing to tell logic
 
     // Something arrives at an input. Returns how much went in. What comes out again, the task puts in the output nodes.
     public virtual int Insert(int nodeIndex, ResourceDefinition resource, int amount, float temperature) => 0;
+
+    // What goes through a port when that isn't up to a recipe, like what a tank holds. Null = anything, or nothing yet.
+    public virtual ResourceDefinition GetPortResource(int nodeIndex) => null;
+    public virtual float GetPortTemperature(ResourceDefinition resource) => resource.Temperature;
 
     // ---- For the animations, the signs and the alarm ----
 
@@ -78,6 +83,9 @@ public abstract class BuildTask
     // What the player set, for a copy of the building. Not what happened to it since then. Null = nothing.
     public virtual object CopySettings() => null;
     public virtual void PasteSettings(object settings) { }   // what CopySettings of the same kind of task gave
+
+    // Before it is saved, for what isn't in fields that can be
+    public virtual void PrepareSaving() { }
 
     // After it was filled with what was saved, for what isn't saved itself
     public virtual void FinishLoading() { }

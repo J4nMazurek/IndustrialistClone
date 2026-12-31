@@ -60,13 +60,20 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | Holding an arm: mouse, keys, how close you look | **World > Operating** (*Arm Grip*) |
 | Sitting down: the keys, how long it takes | **World > Operating** (*Driver Seat*). Where a seat is, is on the building (*Seat*). |
 | What the Sandbox Dispenser gives | Click it, or press E. How hot Hot Water and Hot Coolant come out is *Hot Temperature* on the resource, and how much one port holds is on the building. |
+| What a building or pipe costs | *Price* on its definition. Wires, the part that deleting gives back and the start amount are on **World > Game rules**, under *Money*. |
+| How much a machine pollutes or cleans | *Pollution* on its definition, in percent for as long as it works. On a resource it is what 1000 of it do in a drain or incinerator. |
+| What pollution does to prices, and how fast the air changes | **World > Game rules**, under *Air*. The smog is on **Daylight**. |
+| How big a circuit board is, how many gates fit on it and how fast it is | `Tasks/CircuitBoard1` to `CircuitBoard5`, next to `Buildings` |
+| The plates of a control panel, and the models of the parts on it | `Tasks/PanelDesk` and so on (*Plates*, in units of 5 cm), and `PanelParts` in `Definitions` |
+| What a gate does, its pins, settings and texts | `GateTypes.cs`. What can be on a control panel is in `PanelTypes.cs`. Both are one list. |
+| Thickness of the data cables | **World > Models**, in the first table. Their price is on **World > Game rules > Money**. |
 | What something sells for | *Price* on the resource. 0 = nobody buys it. |
 | A recipe, a resource or a pipe | `Recipes`, `Resources` and `Pipes`, next to `Buildings` |
 | The Nuclear Reactor: heat, rods, pumps, pressure, xenon, limits, the automatic mode, and what it burns | `Tasks > NuclearReactor`, next to `Buildings` |
 | The Launch Complex: what a launch pays, the times of the count, the desks, the tanks, the wind, and how often something goes wrong | `Tasks > LaunchComplex` |
 | The font of the screens on machines | `Assets/UI/Screens/PixelFont.txt`: every sign is drawn with `#` |
 | Which key does what | `Assets/InputSystem/InputSystem_Actions.inputactions`. Ctrl+C, X, T, F and so on are in `HUDShortcuts.cs`. The keys written on the buttons are plain text in `GameHUD.uxml`, and hints that name a key are in the scripts of the tools, so change those too. |
-| The pages of the build menu, their names and their order | `MenuSections.cs`. The groups of the recipe book are in `RecipeItemList.cs`. |
+| The headings in the build menu, their names and their order | `MenuSections.cs`. The groups of the recipe book are in `RecipeItemList.cs`. |
 | How the HUD looks | `Assets/UI/Styles/GameHUD.uss`. What is on it is in `Assets/UI/Documents/GameHUD.uxml`. |
 | The texts of the HUD | `HUDTexts.cs`, `InspectTexts.cs`, `FixtureTexts.cs`, `TaskTexts.cs` and `StatusSign.cs`. What a tool says is in the folder of that tool. |
 
@@ -79,7 +86,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 2. Put its icon in `Assets/Textures/Build Icons`, with the same name as the definition you are going to make.
 3. In `Assets/Prefabs/Definitions/Buildings`, choose **Create > Definitions > Build**. Fill in a unique key, the prefab, the size in cells, the ports (*Nodes*), the recipes, the power and the place in the menu. In the Factory tab every *Section* is a page, and *Tier* says under which heading a building is on it. Copying a building that looks like it (Ctrl+D) is quicker, but change the key.
 4. Run **Tools > Fill Build Menu**. It adds the building to the menu and links its icon, wire points and animations. It also makes sure that small loose parts aren't drawn from far away, which saves a lot in a big factory. How small is *SmallestOnScreen* in `Assets/Editor/SmallParts.cs`. A machine with several recipes can have a clip for each: `HeavyWorks_CycleTruck` goes with the recipe `HeavyWorks_Truck`, and the other recipes show `HeavyWorks_Cycle`.
-5. Set *Voltage* on the wire points of a building for high voltage. *Node* says which power node a point belongs to: 0 is red, 1 blue, 2 white, and then it starts again. Points with the same number are joined inside the building, like in the Substation. A building where all points have node 0 fits every colour. *Way* is *Both* for almost everything. With *In* and *Out* the points have no colours, and the task of the building brings the power from one to the others, like in the Power Control.
+5. Set *Voltage* on the wire points of a building for high voltage. *Node* says which power node a point belongs to: 0 is red, 1 blue, and then it starts again. Points with the same number are joined inside the building, like in the Substation. A building where all points have node 0 fits every colour. *Way* is *Both* for almost everything. With *In* and *Out* the points have no colours, and the task of the building brings the power from one to the others, like in the Power Control.
 
 **A junction:** a building with a *Lower Pipe* and an *Upper Pipe*. It has to be square with a cell in the middle, and its four ports are *Through*. The rest works by itself.
 
@@ -93,6 +100,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | `Stick_` | A joystick that springs back. A `Button_` on top of it moves along (`_Forward` is fully away from the player) |
 | `Hand_` | The grip of a manipulator arm. You take it, and the mouse and the keys to walk move it. |
 | `Screen_` | A flat rectangle with text on it. `Screen_Main` works on every machine. |
+| `Plate_01`, `Plate_02` | On a control panel: an empty object in the middle of a plate that the player puts parts on, the lowest first. Its y points up along the plate and its z out of it. |
 | `Switch_Power` | Turns the machine on and off. Works on every machine. |
 | `Door_` | Opens when you come close |
 | `Manual_` | A manual you can pick up and read, see below |
@@ -129,6 +137,8 @@ What stands before the first `#` is on the front page. A page has no scroll bar,
 
 **A building with several rooms** can get a *Room Views* component next to *Model Parts* on its prefab. Then only what is in sight from where the player stands is drawn, and lamps that reach nothing in sight are off. **Tools > Find Room Views** fills it in and takes about two minutes for the reactor. Run it again after its model, doors or lamps changed, or parts can be missing.
 
+**Icons at the ports** need no work: the x-ray view takes them from the recipes, and from `BuildTask.GetPortResource` for buildings without one. Their size, and how long a machine with several recipes shows each one, are on *X-ray view* under *Look*.
+
 **A recipe:** choose **Create > Definitions > Recipe** in `Recipes`, and add it to *Recipes* on the building. Inputs and outputs go to the ports of the building in the same order.
 
 **A resource:** choose **Create > Definitions > Resource** in `Resources`. Give it a *Pipe Color* that is clearly different from the others, and a *Price* a bit above that of what it's made from.
@@ -154,6 +164,11 @@ What stands before the first `#` is on the front page. A page has no scroll bar,
 | task | What a building does that isn't a recipe (`BuildTask`), like the reactor |
 | control board | Everything of a building that can be read and set, and what the buttons, levers, lamps and screens on it do (`ControlBoard`) |
 | signal | One thing on a control board that can be read, and often also set: on or off, how full it is, its power (`Signal`). The hand of the player and logic both use it, and the last one wins. `BuildSignals` lists what every building has. |
+| gate | A bit of logic (`Gate`): it makes the numbers on its outputs from those on its inputs. Off is 0, on is 1. The same gates stand in the factory and are on circuit boards. |
+| bus | One cable for 8 bits at once: a number from 0 to 255. *Bus to Bits* takes it apart, *Bits to Bus* puts it together. |
+| data cable | Brings a signal from one building to another (`DataWire`). It isn't electricity. |
+| design | What the player drew on a circuit board or put on a control panel (`CircuitDesign`). It is one line of text when it is copied or saved. |
+| chip | A design inside another design |
 | wire point | A place for the end of a wire. It belongs to a power node. |
 | power node | Holds a bit of power and passes it on (`PowerNode`). A pole can have several, each with its own colour. They never mix. |
 | way in, output | The power nodes of a Power Control. Wires to the first only give power, wires from the others only take it. In the x-ray view they are an arrow and the numbers 1 to 4. |
@@ -163,6 +178,18 @@ What stands before the first `#` is on the front page. A page has no scroll bar,
 | fixture | A piece of pipe that does something with what comes by, like a valve, a filter or a splitter. The line stops in it and goes on behind it, except in an open valve. |
 | network | Pipes that are joined, also through junctions. Wires have no network. |
 
+## Logic
+
+Everything a building can tell or be told is a signal, and data cables join them. Press 6 from above, click a building, pick a signal, and do the same at the other end. When more cables end at one signal, the highest number counts. A signal is worked by the last one that changed it: logic or the hand of the player.
+
+- **Gates** are single cabinets in the *Logic* tab: AND, OR, memory, delays, clocks, numbers, a bus of 8 bits, buttons, lamps and displays.
+- **Circuit boards** have room for many small ones. Click one to draw on it. *Input* and *Output* in the drawing are the signals of the board in the factory. Select a few parts and make a chip of them to use them again.
+- **Control panels** are empty desks and walls. Click one to put buttons, levers, lamps, dials and screens on it, and then use them in operate mode.
+
+*Save* keeps a board or panel for every factory, as a text file in `Blueprints` in the save folder. *Copy as text* puts the same text on the clipboard, to send it to somebody. The examples are in `Assets/StreamingAssets/Blueprints`. `IND-BOARD-1:` at the start is the version: a change that older games can't read needs a new number.
+
+A new gate is one entry in `GateTypes.All` and a building with a *Gate* task. Its key can never change, because saved factories use it.
+
 ## The scripts
 
 Every script starts with what it does and, if it's in the scene, on which object.
@@ -170,7 +197,7 @@ Every script starts with what it does and, if it's in the scene, on which object
 | Folder in `Assets/Scripts` | What is in it |
 |---|---|
 | `Definitions` | What a building, recipe, resource or pipe is. The assets are made from these. |
-| `Simulation` | The rules, without anything to look at: machines, tasks, the reactor, pipes, power, weather, money. Start with `World.cs`. |
+| `Simulation` | The rules, without anything to look at: machines, tasks, the reactor, pipes, power, weather, money, logic, circuit boards and control panels. Start with `World.cs`. |
 | `Saving` | Saving and loading. Start with `SaveGames.cs`, and `SavedState.cs` has the rules of what is saved. |
 | `WorldView` | Shows the factory: models, animations, wires, undo. Start with `WorldController.cs`. |
 | `Operating` | Operate mode: buttons, levers, screens, doors and rooms. Start with `MachineOperating.cs`. |
