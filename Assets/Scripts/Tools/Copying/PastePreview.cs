@@ -6,7 +6,7 @@ public class PastePreview
 {
     private readonly List<Ghost> ghosts = new();
     private readonly List<BuildGuide> guides = new();
-    private readonly List<(Vector3 from, Vector3 to)> wires = new();
+    private readonly List<WireLine> wires = new();
 
     public void Show(World world, PlacementPreview preview, XRayView xray, BuildCopy copy, PastePlan plan, Vector2Int origin)
     {

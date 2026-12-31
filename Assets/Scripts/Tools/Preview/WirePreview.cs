@@ -26,7 +26,7 @@ public class WirePreview : MonoBehaviour
     private void OnDestroy() => Destroy(mesh);
 
     // Without any wires it is hidden
-    public void Show(IReadOnlyList<(Vector3 from, Vector3 to)> wires, Voltage voltage, bool canPlace)
+    public void Show(IReadOnlyList<WireLine> wires, Voltage voltage, bool canPlace)
     {
         if (wires.Count == 0)
         {
@@ -34,7 +34,7 @@ public class WirePreview : MonoBehaviour
             return;
         }
         WireMesh.Fill(mesh, wires, worldModels.GetWireRadius(voltage));
-        end = wires[wires.Count - 1].to;
+        end = wires[wires.Count - 1].To;
         meshRenderer.sharedMaterial = canPlace ? materials.Valid : materials.Invalid;
         meshRenderer.enabled = true;
     }

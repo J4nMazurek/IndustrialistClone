@@ -6,7 +6,7 @@ public class BuildRowPreview
 {
     private readonly List<Ghost> ghosts = new();
     private readonly List<BuildGuide> guides = new();
-    private readonly List<(Vector3 from, Vector3 to)> wires = new();
+    private readonly List<WireLine> wires = new();
     private readonly List<WireArrows> arrows = new();
     private readonly List<(WireEnd a, WireEnd b)> pairs = new();
     private bool isBackwards;
@@ -74,7 +74,7 @@ public class BuildRowPreview
         bool goesBack = WireRules.IsBackwards(a, b, isBackwards);
         foreach ((WireEnd atA, WireEnd atB) in pairs)
         {
-            wires.Add((atA.Position, atB.Position));
+            wires.Add(WireLine.Between(atA, atB));
             arrows.Add(goesBack ? WireArrows.Between(atB, atA) : WireArrows.Between(atA, atB));
             voltage = atA.Voltage;
         }

@@ -40,20 +40,20 @@ public readonly struct LitNode : IEquatable<LitNode>
 // The arrows along a wire
 public readonly struct WireArrows : IEquatable<WireArrows>
 {
-    public readonly Vector3 From, To;
+    public readonly WireLine Line;
     public readonly NodeColor Color;
 
-    private WireArrows((Vector3 from, Vector3 to) line, NodeColor color)
+    private WireArrows(WireLine line, NodeColor color)
     {
-        (From, To) = line;
+        Line = line;
         Color = color;
     }
 
     public static WireArrows Of(Wire wire) => new(wire.XRayLine, wire.Color);
     public static WireArrows Between(WireEnd from, WireEnd to) =>
-        new((from.Marker, to.Marker), Wire.GetColor(from.Node, to.Node));
+        new(WireLine.BetweenMarkers(from, to), Wire.GetColor(from.Node, to.Node));
 
-    public bool Equals(WireArrows other) => From == other.From && To == other.To && Color == other.Color;
+    public bool Equals(WireArrows other) => Line.Equals(other.Line) && Color == other.Color;
 }
 
 // What the current tool points out in the x-ray view: the nodes of buildings that are about to be placed, power nodes

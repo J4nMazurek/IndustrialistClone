@@ -67,7 +67,7 @@ public class BuildCopy
     private readonly List<CopiedPipe> pipes = new();
     private readonly List<CopiedWire> wires = new();
     private readonly HashSet<Vector2Int> pipeCells = new();
-    private readonly List<(Vector3 from, Vector3 to)> lines = new();   // the ends of every wire
+    private readonly List<WireLine> lines = new();   // of its wires
 
     // The selection must have something in it
     public BuildCopy(World world, IReadOnlyList<Build> selectedBuilds, IReadOnlyList<Pipe> selectedPipes)
@@ -174,15 +174,15 @@ public class BuildCopy
         if (wires.Count == 0) return;
         Build[] places = builds.ConvertAll(build => Build.NotInWorld(build.Definition, build.Position, build.Rotation)).ToArray();
         foreach (CopiedWire wire in wires)
-            lines.Add((places[wire.From].GetWirePoint(wire.FromPoint), places[wire.To].GetWirePoint(wire.ToPoint)));
+            lines.Add(WireLine.Between(new WireEnd(places[wire.From], wire.FromPoint), new WireEnd(places[wire.To], wire.ToPoint)));
     }
 
-    // The ends of its wires when it is placed with its bottom-left cell here. Clears the list first.
-    public void GetWireLines(Vector2Int origin, List<(Vector3 from, Vector3 to)> result)
+    // Its wires when it is placed with its bottom-left cell here. Clears the list first.
+    public void GetWireLines(Vector2Int origin, List<WireLine> result)
     {
         result.Clear();
         Vector3 offset = new(origin.x, 0f, origin.y);
-        foreach ((Vector3 from, Vector3 to) in lines) result.Add((from + offset, to + offset));
+        foreach (WireLine line in lines) result.Add(line.MovedBy(offset));
     }
 
     public bool HasPipeAt(Vector2Int cell) => pipeCells.Contains(cell);

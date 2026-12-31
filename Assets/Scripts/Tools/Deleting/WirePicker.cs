@@ -12,7 +12,7 @@ public class WirePicker
     [Tooltip("The part at each end of a wire that can't be picked, because there you point at the building.")]
     [SerializeField, Range(0f, 0.4f)] private float endPart = 0.08f;
 
-    private const int Pieces = 12;         // straight ones, enough to follow the sag
+    private const int Pieces = 12;         // straight ones, enough to follow the curve
     private const float SagMargin = 1.7f;  // a wire that is seen at an angle can seem to hang lower than it does
 
     public bool TryFind(World world, out Wire found)
@@ -26,26 +26,27 @@ public class WirePicker
         foreach (Wire wire in world.Wires.Values)
         {
             // The x-ray view may draw it a bit to the side of its model
-            (Vector3 from, Vector3 to) = XRayView.Strength > 0f ? wire.XRayLine : wire.Line;
-            if (IsCloser(view, cursor, from, to, ref closest)) found = wire;
+            WireLine line = XRayView.Strength > 0f ? wire.XRayLine : wire.Line;
+            if (IsCloser(view, cursor, line, ref closest)) found = wire;
         }
         return found != null;
     }
 
     // Lowers closest if this wire is closer to the cursor
-    private bool IsCloser(Camera view, Vector2 cursor, Vector3 from, Vector3 to, ref float closest)
+    private bool IsCloser(Camera view, Vector2 cursor, WireLine line, ref float closest)
     {
         // Most wires are nowhere near, and their two ends are enough to tell
-        Vector2 start = view.WorldToScreenPoint(from);
-        Vector2 end = view.WorldToScreenPoint(to);
-        float mostSag = Vector2.Distance(start, end) * GameRules.Power.WireSag * SagMargin;
+        Vector2 start = view.WorldToScreenPoint(line.From);
+        Vector2 end = view.WorldToScreenPoint(line.To);
+        float bowPart = line.Bow.magnitude / Mathf.Max(0.1f, Wire.GetDistance(line.From, line.To));
+        float mostSag = Vector2.Distance(start, end) * (GameRules.Power.WireSag + bowPart) * SagMargin;
         if (GetDistance(cursor, start, end) > closest + mostSag) return false;
 
         bool isCloser = false;
-        Vector3 last = GetPoint(view, from, to, 0);
+        Vector3 last = GetPoint(view, line, 0);
         for (int piece = 1; piece <= Pieces; piece++)
         {
-            Vector3 next = GetPoint(view, from, to, piece);
+            Vector3 next = GetPoint(view, line, piece);
             bool isInView = last.z > 0f && next.z > 0f;
             float pieceDistance = GetDistance(cursor, last, next);
             if (isInView && pieceDistance < closest)
@@ -59,10 +60,10 @@ public class WirePicker
     }
 
     // On the screen, z is the distance to the camera
-    private Vector3 GetPoint(Camera view, Vector3 from, Vector3 to, int piece)
+    private Vector3 GetPoint(Camera view, WireLine line, int piece)
     {
         float part = Mathf.Lerp(endPart, 1f - endPart, piece / (float)Pieces);
-        return view.WorldToScreenPoint(Wire.GetPoint(from, to, part));
+        return view.WorldToScreenPoint(line.GetPoint(part));
     }
 
     // From a point to a straight line between two others

@@ -81,6 +81,8 @@ public class PowerRules
     [Min(0.1f)] public float SpeedChange = 3f;
     [Tooltip("How far a wire hangs down in the middle, as a part of its length. Counts for wires you place from then on.")]
     [Range(0f, 0.2f)] public float WireSag = 0.06f;
+    [Tooltip("Metres between the wires of a pole in the middle. They bow to the side when its nodes are in line with them, so you can still tell them apart.")]
+    [Min(0f)] public float WireGap = 0.6f;
     [Tooltip("Metres between the nodes of a pole in the x-ray view, so you can point at each of them.")]
     [Min(0.1f)] public float NodeSpacing = 1f;
     [Tooltip("Seconds a hand crank keeps turning after the player lets go.")]

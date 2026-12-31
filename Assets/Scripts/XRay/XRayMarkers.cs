@@ -93,19 +93,21 @@ public class XRayMarkers
     // Which way power goes through a wire. One in the middle, or more if it's long.
     public void AddWireArrows(WireArrows wire, float size, XRayLayer layer)
     {
-        Vector3 from = wire.From, to = wire.To;
-        Vector2 along = new(to.x - from.x, to.z - from.z);
-        float length = along.magnitude;
+        WireLine line = wire.Line;
+        float length = Wire.GetDistance(line.From, line.To);
         if (length < XRayWorld.ShortestWire) return;
 
         XRayShape arrow = new()
         {
-            Kind = XRayKind.Arrow, Forward = along / length, Size = size, Color = look.GetPowerColor(wire.Color), Layer = layer
+            Kind = XRayKind.Arrow, Size = size, Color = look.GetPowerColor(wire.Color), Layer = layer
         };
         int count = Mathf.Max(1, Mathf.RoundToInt(length / look.WireArrowSpacing));
         for (int i = 0; i < count; i++)
         {
-            arrow.Position = Wire.GetPoint(from, to, (i + 0.5f) / count);
+            float place = (i + 0.5f) / count;
+            Vector3 along = line.GetPoint(place + 0.05f) - line.GetPoint(place - 0.05f);
+            arrow.Position = line.GetPoint(place);
+            arrow.Forward = new Vector2(along.x, along.z).normalized;
             arrow.Number = i;   // from far away only every other one shows
             mesh.Add(arrow);
         }

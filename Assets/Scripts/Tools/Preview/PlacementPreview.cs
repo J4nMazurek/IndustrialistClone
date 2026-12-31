@@ -48,7 +48,7 @@ public class PlacementPreview : MonoBehaviour
     public void HideHighlight() => highlights.Hide();
 
     // Without any wires they are hidden
-    public void ShowWire(IReadOnlyList<(Vector3 from, Vector3 to)> wires, Voltage voltage, bool canPlace) =>
+    public void ShowWire(IReadOnlyList<WireLine> wires, Voltage voltage, bool canPlace) =>
         wire.Show(wires, voltage, canPlace);
     public void HideWire() => wire.Hide();
 

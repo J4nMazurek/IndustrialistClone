@@ -145,8 +145,8 @@ public class XRayWorld
 
     private void AddWire(Wire wire, int state)
     {
-        (Vector3 from, Vector3 to) = wire.XRayLine;
-        Vector2 along = new(to.x - from.x, to.z - from.z);
+        WireLine line = wire.XRayLine;
+        Vector2 along = new(line.To.x - line.From.x, line.To.z - line.From.z);
         float length = along.magnitude;
         if (length < ShortestWire) return;
 
@@ -156,10 +156,11 @@ public class XRayWorld
             Color = look.GetPowerColor(wire.Color), Layer = XRayLayer.Power, State = state
         };
         int pieces = Mathf.Clamp(Mathf.CeilToInt(length / WirePiece), 2, 16);
-        Vector3 last = from;
+        Vector3 last = line.From;
         for (int i = 1; i <= pieces; i++)
         {
-            Vector3 next = Wire.GetPoint(from, to, i / (float)pieces);
+            Vector3 next = line.GetPoint(i / (float)pieces);
+            shape.Forward = new Vector2(next.x - last.x, next.z - last.z).normalized;
             Mesh.AddWirePiece(shape, last, next, length * (i - 1) / pieces, length * i / pieces);
             last = next;
         }

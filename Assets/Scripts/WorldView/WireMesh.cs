@@ -10,11 +10,11 @@ public static class WireMesh
     private const int FewestSegments = 6, MostSegments = 32;
 
     // The wires are placed in world space, so the object with this mesh has to be at the origin
-    public static void Fill(Mesh mesh, IReadOnlyList<(Vector3 from, Vector3 to)> wires, float radius)
+    public static void Fill(Mesh mesh, IReadOnlyList<WireLine> wires, float radius)
     {
         List<Vector3> vertices = new(), normals = new();
         List<int> triangles = new();
-        foreach ((Vector3 from, Vector3 to) in wires) AddTube(from, to, radius, vertices, normals, triangles);
+        foreach (WireLine wire in wires) AddTube(wire, radius, vertices, normals, triangles);
 
         mesh.Clear();
         mesh.indexFormat = vertices.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
@@ -23,10 +23,10 @@ public static class WireMesh
         mesh.SetTriangles(triangles, 0);   // works out the bounds too
     }
 
-    private static void AddTube(Vector3 from, Vector3 to, float radius,
+    private static void AddTube(WireLine wire, float radius,
         List<Vector3> vertices, List<Vector3> normals, List<int> triangles)
     {
-        Vector3 along = to - from;
+        Vector3 along = wire.To - wire.From;
         if (along.sqrMagnitude < 0.0001f) return;
 
         int segments = Mathf.Clamp(Mathf.CeilToInt(along.magnitude / SegmentLength), FewestSegments, MostSegments);
@@ -44,7 +44,7 @@ public static class WireMesh
             AddRing(middle, right, up, radius, vertices, normals);
         }
 
-        Vector3 GetPoint(int index) => Wire.GetPoint(from, to, index / (float)segments);
+        Vector3 GetPoint(int index) => wire.GetPoint(index / (float)segments);
     }
 
     private static void AddRing(Vector3 middle, Vector3 right, Vector3 up, float radius,

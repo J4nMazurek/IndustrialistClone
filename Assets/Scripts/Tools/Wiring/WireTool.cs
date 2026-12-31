@@ -25,7 +25,7 @@ public class WireTool : ConstructionTool
     private WireSituation shown;
     private int shownRevision = -1;  // -1 = nothing is showing
     private readonly List<GameObject> markedWires = new();
-    private readonly List<(Vector3 from, Vector3 to)> lines = new();
+    private readonly List<WireLine> lines = new();
     private readonly List<WireArrows> arrows = new();
 
     private readonly List<LitNode> lights = new();
@@ -320,16 +320,16 @@ public class WireTool : ConstructionTool
             for (int point = 0; point < now.Start.Build.Definition.Power.Points.Length; point++)
             {
                 WireEnd end = new(now.Start.Build, point);
-                if (now.Start.Includes(end)) lines.Add((end.Position, now.LooseEnd + Vector3.up * looseEndHeight));
+                if (now.Start.Includes(end)) lines.Add(new WireLine(end.Position, now.LooseEnd + Vector3.up * looseEndHeight));
             }
         else if (added.Count > 0)
         {
             voltage = added[0].atStart.Voltage;
-            foreach ((WireEnd atStart, WireEnd atTarget) in added) lines.Add((atStart.Position, atTarget.Position));
+            foreach ((WireEnd atStart, WireEnd atTarget) in added) lines.Add(WireLine.Between(atStart, atTarget));
         }
         else if (!now.Start.IsNone && !now.Target.IsNone &&
             now.Problem is not (WireProblem.SameBuilding or WireProblem.AlreadyConnected))
-            lines.Add((GetCenter(now.Start.Build), GetCenter(now.Target.Build)));
+            lines.Add(new WireLine(GetCenter(now.Start.Build), GetCenter(now.Target.Build)));
         Preview.ShowWire(lines, voltage, isPossible);
     }
 
