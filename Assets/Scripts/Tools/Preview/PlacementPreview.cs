@@ -47,9 +47,9 @@ public class PlacementPreview : MonoBehaviour
     public void Highlight(IReadOnlyList<GameObject> models, bool isDelete) => highlights.Show(models, isDelete);
     public void HideHighlight() => highlights.Hide();
 
-    // Without any strands the wire is hidden
-    public void ShowWire(IReadOnlyList<(Vector3 from, Vector3 to)> strands, Voltage voltage, bool canPlace) =>
-        wire.Show(strands, voltage, canPlace);
+    // Without any wires they are hidden
+    public void ShowWire(IReadOnlyList<(Vector3 from, Vector3 to)> wires, Voltage voltage, bool canPlace) =>
+        wire.Show(wires, voltage, canPlace);
     public void HideWire() => wire.Hide();
 
     // A ring on the ground that shows how far a wire can go, in metres

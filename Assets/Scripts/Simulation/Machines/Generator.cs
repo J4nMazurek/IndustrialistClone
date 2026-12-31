@@ -16,13 +16,14 @@ public class Generator
     public void Crank() => crankTime = GameRules.Power.CrankTime;
 
     // Makes power for one step. Takes the kJ that are in it, and returns how many there are afterwards.
-    public float Run(float stored, bool hasWorked, Weather weather, float deltaTime)
+    public double Run(double stored, bool hasWorked, Weather weather, float deltaTime)
     {
         float made = power.Kilowatts * GetStrength(hasWorked, weather);
         crankTime -= deltaTime;
 
         // What doesn't fit in it anymore is lost
-        float lost = Mathf.Max(0f, stored + made * deltaTime - power.Capacity);
+        float most = power.Kilowatts * GameRules.Power.GeneratorHolds;
+        float lost = Mathf.Max(0f, (float)(stored + made * deltaTime - most));
 
         madeLately.Add(made);
         lostLately.Add(lost / deltaTime);

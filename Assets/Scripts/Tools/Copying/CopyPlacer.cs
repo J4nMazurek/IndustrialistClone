@@ -16,7 +16,8 @@ public static class CopyPlacer
         }
         if (plan.Cells.Count > 0) worldController.PlacePipes(plan.Cells);
         foreach (BuildCopy.CopiedWire wire in copy.Wires)
-            worldController.TryConnect(placed[wire.From], placed[wire.To], out _);
+            worldController.TryConnect(new WireEnd(placed[wire.From], wire.FromPoint),
+                new WireEnd(placed[wire.To], wire.ToPoint), out _);
         return placed;
     }
 
@@ -30,11 +31,11 @@ public static class CopyPlacer
         plan.Fill(worldController.World, copy, origin, null);   // the pipes around it have changed
         Build[] placed = Paste(worldController, copy, plan, origin);
 
-        for (int i = 0; i < placed.Length; i++) placed[i].Stored = originals.Builds[i].Stored;
+        for (int i = 0; i < placed.Length; i++) placed[i].TakeCharge(originals.Builds[i]);
         int lostWires = 0;
         foreach (OutsideWire wire in outsideWires)
         {
-            Build moved = placed[wire.Index];
+            WireEnd moved = new(placed[wire.Index], wire.Point);
             bool isBack = wire.GoesOut
                 ? worldController.TryConnect(moved, wire.Other, out _)
                 : worldController.TryConnect(wire.Other, moved, out _);
@@ -47,12 +48,14 @@ public static class CopyPlacer
     private readonly struct OutsideWire
     {
         public readonly int Index;     // of the original that moves
-        public readonly Build Other;
+        public readonly int Point;     // where it hangs on that, see WireEnd
+        public readonly WireEnd Other;
         public readonly bool GoesOut;  // power goes from the one that moves to the other
 
-        public OutsideWire(int index, Build other, bool goesOut)
+        public OutsideWire(int index, int point, WireEnd other, bool goesOut)
         {
             Index = index;
+            Point = point;
             Other = other;
             GoesOut = goesOut;
         }
@@ -64,9 +67,10 @@ public static class CopyPlacer
         for (int i = 0; i < originals.Builds.Count; i++)
             foreach (Wire wire in originals.Builds[i].Wires)
             {
-                Build other = wire.GetOther(originals.Builds[i]);
-                if (!originals.IDs.Contains(other.InstanceID))
-                    outsideWires.Add(new OutsideWire(i, other, wire.To == other));
+                bool goesOut = wire.From == originals.Builds[i];
+                WireEnd moving = goesOut ? wire.Start : wire.End, staying = goesOut ? wire.End : wire.Start;
+                if (!originals.IDs.Contains(staying.Build.InstanceID))
+                    outsideWires.Add(new OutsideWire(i, moving.Point, staying, goesOut));
             }
         return outsideWires;
     }

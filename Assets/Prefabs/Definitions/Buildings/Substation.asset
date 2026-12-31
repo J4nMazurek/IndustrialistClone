@@ -24,15 +24,32 @@ MonoBehaviour:
   Recipes: []
   <Power>k__BackingField:
     Role: 4
-    Kilowatts: 50000
+    Kilowatts: 20000
     Source: 0
     Stores: 0
     OwnReach: 100
     Points:
-    - Position: {x: 5, y: 2.6099997, z: -1.7999996}
-      Voltage: 1
-    - Position: {x: -5, y: 2.5599995, z: -1.7999996}
+    - Position: {x: 3.9, y: 7.249998, z: -2.9999998}
+      Voltage: 0
+      Node: 0
+    - Position: {x: -1.5, y: 7.249998, z: -2.9999998}
       Voltage: 2
+      Node: 0
+    - Position: {x: 2.7, y: 7.25, z: -3}
+      Voltage: 0
+      Node: 1
+    - Position: {x: 1.5, y: 7.25, z: -3}
+      Voltage: 0
+      Node: 2
+    - Position: {x: -2.7, y: 7.25, z: -3}
+      Voltage: 2
+      Node: 1
+    - Position: {x: -3.9, y: 7.25, z: -3}
+      Voltage: 2
+      Node: 2
+  <Task>k__BackingField: {fileID: 0}
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
   <Clips>k__BackingField:
     Cycle: {fileID: 0}
     Start: {fileID: 7283372477894357261, guid: 283c67618c0be8c4893095d931c9df0b, type: 3}

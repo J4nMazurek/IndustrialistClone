@@ -51,6 +51,7 @@ public class XRayView : MonoBehaviour
     private static readonly int PulseSpacingId = Shader.PropertyToID("_PulseSpacing");
     private static readonly int PulseBrightnessId = Shader.PropertyToID("_PulseBrightness");
     private static readonly int PictureSizeId = Shader.PropertyToID("_PictureSize");
+    private static readonly int FullColorId = Shader.PropertyToID("_FullColor");
 
     private Material materialCopy;
     private XRayWorld factory;
@@ -118,11 +119,14 @@ public class XRayView : MonoBehaviour
     // The nodes of buildings that are about to be placed. Null or empty hides them.
     public void ShowGuides(IReadOnlyList<BuildGuide> shown) => toolMarks?.ShowGuides(shown);
 
-    // The power nodes of these buildings. Null or empty clears it.
-    public void LightUp(IReadOnlyList<(Build build, NodeLight light)> nodes) => toolMarks?.LightUp(nodes);
+    // These power nodes. Null or empty clears it.
+    public void LightUp(IReadOnlyList<LitNode> nodes) => toolMarks?.LightUp(nodes);
 
-    // The way power will go through these wires, from one end to the other. Null or empty clears it.
-    public void ShowDirections(IReadOnlyList<(Vector3 from, Vector3 to)> wires) => toolMarks?.ShowDirections(wires);
+    // The color of a node and of its wires. Also for the HUD.
+    public Color32 GetPowerColor(NodeColor color) => look.GetPowerColor(color);
+
+    // The way power will go through these wires. Null or empty clears it.
+    public void ShowDirections(IReadOnlyList<WireArrows> wires) => toolMarks?.ShowDirections(wires);
 
     // The meshes are filled here and not in Update, so what the tools changed this frame is in them already
     private void Draw(ScriptableRenderContext context, Camera camera)
@@ -152,6 +156,7 @@ public class XRayView : MonoBehaviour
         materialCopy.SetFloat(PulseSpacingId, wirePulses.Spacing);
         materialCopy.SetFloat(PulseBrightnessId, wirePulses.Brightness);
         materialCopy.SetFloat(PictureSizeId, ResourcePictures.Size);
+        materialCopy.SetColor(FullColorId, look.FullColor);
     }
 
     private static void SetStrength(float strength)

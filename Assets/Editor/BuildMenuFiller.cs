@@ -65,7 +65,8 @@ public static class BuildMenuFiller
         target.ApplyModifiedProperties();
     }
 
-    // Only changes the positions. New points start at the voltage of the first one.
+    // Only changes the positions. New points start at the voltage of the first one, and on a pole each gets a node of
+    // its own. Other buildings have one node, however many points they have.
     private static void FillWirePoints(BuildDefinition definition)
     {
         if (definition.Prefab == null) return;
@@ -84,7 +85,10 @@ public static class BuildMenuFiller
         {
             SerializedProperty point = points.GetArrayElementAtIndex(i);
             point.FindPropertyRelative(nameof(WirePoint.Position)).vector3Value = found[i];
-            if (i >= before && i > 0)
+            if (i < before) continue;
+            bool isPole = definition.Power.Role == PowerRole.Pole;
+            point.FindPropertyRelative(nameof(WirePoint.Node)).intValue = isPole ? i : 0;
+            if (i > 0)
                 point.FindPropertyRelative(nameof(WirePoint.Voltage)).intValue =
                     points.GetArrayElementAtIndex(0).FindPropertyRelative(nameof(WirePoint.Voltage)).intValue;
         }

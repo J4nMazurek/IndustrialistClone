@@ -41,7 +41,7 @@ public abstract class BuildAnimator
     protected virtual bool IsOn()
     {
         if (build.ActiveRecipe != null || build.Task != null) return build.GetStatus(out _) == BuildStatus.Working;
-        return build.IsGenerator ? build.PowerMade > 0f : build.PowerPassed > 0f;
+        return build.IsGenerator ? build.PowerMade > 0f : build.SendsPower;
     }
 
     protected void Show(AnimationClip clip, float seconds) => player.Show(clip, seconds);

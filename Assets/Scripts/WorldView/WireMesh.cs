@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Makes the mesh of a hanging wire: a thin tube for every strand. Placed wires and the preview both use it.
+// Makes the mesh of hanging wires, each a thin tube. Placed wires and the preview both use it.
 public static class WireMesh
 {
     private const int Sides = 6;                 // corners around the tube
@@ -10,11 +10,11 @@ public static class WireMesh
     private const int FewestSegments = 6, MostSegments = 32;
 
     // The wires are placed in world space, so the object with this mesh has to be at the origin
-    public static void Fill(Mesh mesh, IReadOnlyList<(Vector3 from, Vector3 to)> strands, float radius)
+    public static void Fill(Mesh mesh, IReadOnlyList<(Vector3 from, Vector3 to)> wires, float radius)
     {
         List<Vector3> vertices = new(), normals = new();
         List<int> triangles = new();
-        foreach ((Vector3 from, Vector3 to) in strands) AddTube(from, to, radius, vertices, normals, triangles);
+        foreach ((Vector3 from, Vector3 to) in wires) AddTube(from, to, radius, vertices, normals, triangles);
 
         mesh.Clear();
         mesh.indexFormat = vertices.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;

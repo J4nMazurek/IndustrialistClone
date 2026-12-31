@@ -14,5 +14,5 @@ public class LevelAnimator : BuildAnimator
         ShowPart(clips.Level, level);
     }
 
-    private float GetLevel() => build.Task?.Level ?? build.Stored / build.Definition.Power.Capacity;
+    private float GetLevel() => build.Task?.Level ?? build.Stored / build.Definition.Power.Stores;
 }

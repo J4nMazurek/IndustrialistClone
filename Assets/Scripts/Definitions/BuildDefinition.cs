@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 // Where a building is listed in the build menu. The numbers are saved in the definitions,
@@ -75,16 +74,4 @@ public class BuildDefinition : ScriptableObject
     public string Title => string.IsNullOrWhiteSpace(DisplayName) ? name : DisplayName;
 
     public Vector2Int GetSize(int rotation) => rotation % 2 == 0 ? Size : new Vector2Int(Size.y, Size.x);
-
-    // World positions of the wire points with this voltage. Also for a building that isn't placed yet.
-    public List<Vector3> GetWirePoints(Voltage voltage, int rotation, Vector2Int position)
-    {
-        Vector3 middle = GridMath.GetCenter(position, GetSize(rotation));
-        Quaternion turn = GridMath.GetTurn(rotation);
-
-        List<Vector3> points = new();
-        foreach (WirePoint point in Power.Points)
-            if (point.Voltage == voltage) points.Add(middle + turn * point.Position);
-        return points;
-    }
 }

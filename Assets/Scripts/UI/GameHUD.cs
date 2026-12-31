@@ -119,7 +119,8 @@ public class GameHUD : MonoBehaviour
         hud = root.Q("hud");
 
         inspect = new InspectView(root.Q("inspect"),
-            interact.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions));   // or it says "Hold E"
+            interact.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions),   // or it says "Hold E"
+            constructionTools.XRay.GetPowerColor);
         statusSign = new StatusSign(root.Q("status"));
         signs = new HUDSigns(root, playerMap.FindAction("SwitchCamera"));
         moneySign = new MoneySign(root);
