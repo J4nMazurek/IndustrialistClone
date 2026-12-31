@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 // XRayShader has the same numbers for these two
-public enum XRayKind { Pipe, Arrow, Wire, ItemPort, FluidPort, Power, LitPower, Tile }
+public enum XRayKind { Pipe, Arrow, Wire, ItemPort, FluidPort, Power, LitPower, Tile, Fixture }
 public enum XRayLayer { Pipes, Power, Guides }   // each fades on its own
 
 // One line or marker, flat and facing up
@@ -19,6 +19,7 @@ public struct XRayShape
 
     // Pipe: see XRayWorld.PackPipe. Arrow: its step along the way. Ports: how strongly they glow.
     // Power and LitPower: see XRayMarkers.AddPowerNode. Tile: 1 = filled, 0 = only the corners.
+    // Fixture: see XRayMarkers.AddFixture.
     public float Number;
 }
 

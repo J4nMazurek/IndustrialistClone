@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Adds markers to an XRayMesh: the inputs, outputs and power nodes of a building, and the arrows on a wire.
@@ -20,8 +21,9 @@ public class XRayMarkers
 
     public static Vector3 ToWorld(Vector2 direction) => new(direction.x, 0f, direction.y);
 
-    // isGuide = the building isn't placed yet
-    public void AddPorts(World world, BuildDefinition definition, int rotation, Vector2Int position, bool isGuide)
+    // isGuide = the building isn't placed yet. taken are the cells of everything that would be placed with it.
+    public void AddPorts(World world, BuildDefinition definition, int rotation, Vector2Int position, bool isGuide,
+        HashSet<Vector2Int> taken = null)
     {
         if (definition.HasInnerPipes && !isGuide) return;   // a placed junction or fixture shows its pipes
 
@@ -29,6 +31,9 @@ public class XRayMarkers
         {
             Vector2Int nodeCell = GridMath.ToWorldCell(node.GetCell(definition.Size), definition.Size, rotation, position);
             Vector2Int pipeCell = GridMath.ToWorldCell(node.PipeCell, definition.Size, rotation, position);
+            // In a row of fixtures only the open ends matter
+            if (definition.HasInnerPipes && taken != null && taken.Contains(pipeCell)) continue;
+
             bool isThrough = node.Direction == NodeDirection.Through;
             bool isInput = node.Direction == NodeDirection.Input;
             bool isTouching = world.TryGetTouchingPort(node, nodeCell, pipeCell, out _, out _);
@@ -61,13 +66,29 @@ public class XRayMarkers
         }
     }
 
-    // A frame around a pipe fixture. It is red if the player shut it.
-    public void AddFixture(Build build) => mesh.Add(new XRayShape
+    // The symbol of a pipe fixture. Red means that nothing gets through: it's shut, or nothing is picked for a filter.
+    // picture is the place of what a filter lets through in ResourcePictures, -1 = the symbol.
+    public void AddFixture(Build build, int picture) => AddFixture(build.Definition, build.Rotation, build.Position,
+        build.Fixture.IsClosed || (build.Definition.HasChoice && build.Choice == null), picture, XRayLayer.Pipes);
+
+    // The same for one that isn't placed yet
+    public void AddFixture(BuildGuide guide) =>
+        AddFixture(guide.Definition, guide.Rotation, guide.Position, false, -1, XRayLayer.Guides);
+
+    private void AddFixture(BuildDefinition definition, int rotation, Vector2Int position, bool isShut, int picture,
+        XRayLayer layer)
     {
-        Kind = XRayKind.Tile, Position = GetPipeCenter(build.Position), Forward = Vector2.up, Size = look.FixtureSize,
-        Color = build.Fixture.IsClosed ? look.RefusedColor : look.FixtureColor,
-        Layer = XRayLayer.Pipes, Number = build.Fixture.IsClosed ? 1f : 0f
-    });
+        // The second port is straight on. A drain only has a way in, and pictures and dials stay upright.
+        FixtureKind kind = definition.Fixture.Kind;
+        bool isUpright = picture >= 0 || kind is FixtureKind.Meter or FixtureKind.Drain;
+        PipeSides straightOn = isUpright ? PipeSides.North : PipeSides.East.Rotate(rotation);
+        mesh.Add(new XRayShape
+        {
+            Kind = XRayKind.Fixture, Position = GetPipeCenter(position), Forward = straightOn.Offset(), Size = look.FixtureSize,
+            Color = isShut ? look.RefusedColor : look.FixtureColor, Layer = layer,
+            Number = (int)kind | (isShut ? 32 : 0) | (picture + 1) << 6   // the shader takes them apart
+        });
+    }
 
     // One node of a building, in its own color and shape. marker is what else it looks like.
     // light is only for a node that a tool points out.

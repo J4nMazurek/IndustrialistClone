@@ -12,7 +12,7 @@ public readonly struct BuildSettings
 
     public void Apply(World world, Build build)
     {
-        build.Choice = choice;
+        world.SetChoice(build, choice);
         world.SetFixture(build, fixtureSetting);
     }
 }

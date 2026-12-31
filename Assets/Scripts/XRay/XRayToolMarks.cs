@@ -66,6 +66,7 @@ public class XRayToolMarks
     private readonly XRayLook look;
     private readonly XRayMarkers markers;
     private readonly List<BuildGuide> guides = new();
+    private readonly HashSet<Vector2Int> taken = new();   // the cells of the guides
     private readonly List<LitNode> lights = new();
     private readonly List<WireArrows> directions = new();
     private bool hasChanged;
@@ -120,6 +121,17 @@ public class XRayToolMarks
         return true;
     }
 
+    private void FindTakenCells()
+    {
+        taken.Clear();
+        foreach (BuildGuide guide in guides)
+        {
+            Vector2Int size = guide.Definition.GetSize(guide.Rotation);
+            for (int x = 0; x < size.x; x++)
+                for (int y = 0; y < size.y; y++) taken.Add(guide.Position + new Vector2Int(x, y));
+        }
+    }
+
     // For when the look changed
     public void Refresh() => hasChanged = true;
 
@@ -132,11 +144,14 @@ public class XRayToolMarks
         shownRevision = world.Revision;
 
         Mesh.CutTo(0);
+        FindTakenCells();
         foreach (BuildGuide guide in guides)
         {
-            markers.AddPorts(world, guide.Definition, guide.Rotation, guide.Position, true);
+            markers.AddPorts(world, guide.Definition, guide.Rotation, guide.Position, true, taken);
             markers.AddPowerNodes(guide);
         }
+        foreach (BuildGuide guide in guides)
+            if (guide.Definition.IsFixture) markers.AddFixture(guide);
 
         foreach (LitNode node in lights)
         {

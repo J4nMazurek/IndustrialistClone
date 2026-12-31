@@ -139,6 +139,13 @@ public class World
         return true;
     }
 
+    // Null = nothing. The x-ray view shows it, so that has to know about it.
+    public void SetChoice(Build build, ResourceDefinition choice)
+    {
+        build.Choice = choice;
+        Revision++;
+    }
+
     // ---- Pipes ----
 
     // Applies a plan from PipePlanner

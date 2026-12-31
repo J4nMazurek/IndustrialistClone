@@ -181,8 +181,8 @@ public class WorldController : MonoBehaviour
     {
         ResourceDefinition old = build.Choice;
         if (choice == old) return;
-        build.Choice = choice;
-        Remember(HistoryThing.Choice, 0, 0, () => build.Choice = old, () => build.Choice = choice);
+        World.SetChoice(build, choice);
+        Remember(HistoryThing.Choice, 0, 0, () => World.SetChoice(build, old), () => World.SetChoice(build, choice));
     }
 
     // Undo and redo return what happened, for the player. Null if there was nothing to do.

@@ -81,14 +81,17 @@ public class XRayWorld
         for (int i = 0; i < pulses.Count; i++) AddWire(pulses.GetWire(i), FirstWireState + i);
         for (int i = 0; i < pulses.Count; i++) AddWireArrows(pulses.GetWire(i));
         foreach (Build build in world.Builds.Values)
-        {
             markers.AddPorts(world, build.Definition, build.Rotation, build.Position, false);
-            if (build.Fixture != null) markers.AddFixture(build);
-        }
+        foreach (Build build in world.Builds.Values)   // over the ports of machines next to them
+            if (build.Fixture != null) markers.AddFixture(build, GetPicture(build));
         passingNodes.Clear();
         foreach (Build build in world.Builds.Values) AddPowerNodes(build);
         Mesh.Upload();
     }
+
+    // What a filter lets through
+    private int GetPicture(Build fixture) =>
+        fixture.Definition.HasChoice && fixture.Choice != null ? pictures.GetNumber(fixture.Choice.Icon) : -1;
 
     private void AddPowerNodes(Build build)
     {
