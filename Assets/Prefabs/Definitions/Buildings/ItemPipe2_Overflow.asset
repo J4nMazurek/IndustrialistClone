@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: ItemPipe2_Overflow
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: overflowitem2
+  <DisplayName>k__BackingField: Overflow Pipe Tier 2
+  <Prefab>k__BackingField: {fileID: 2746571385036188118, guid: c834bc275d508e242bbee58fea594585, type: 3}
+  <Size>k__BackingField: {x: 1, y: 1}
+  <Description>k__BackingField: Everything goes straight on. Only what doesn't fit there goes to the sides
+  <Category>k__BackingField: 4
+  <Section>k__BackingField: 6
+  <MenuOrder>k__BackingField: 3
+  <Icon>k__BackingField: {fileID: 21300000, guid: fe0c26f906e828744b3607b553fe7c91, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 0
+    PipeCell: {x: -1, y: 0}
+  - Direction: 1
+    Kind: 0
+    Capacity: 0
+    PipeCell: {x: 1, y: 0}
+  - Direction: 1
+    Kind: 0
+    Capacity: 0
+    PipeCell: {x: 0, y: 1}
+  - Direction: 1
+    Kind: 0
+    Capacity: 0
+    PipeCell: {x: 0, y: -1}
+  Recipes: []
+  <Power>k__BackingField:
+    Role: 0
+    Kilowatts: 0
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points: []
+  <Task>k__BackingField: {fileID: 0}
+  <HasChoice>k__BackingField: 0
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Fixture>k__BackingField:
+    <Kind>k__BackingField: 4
+    <Pipe>k__BackingField: {fileID: 11400000, guid: 5e25f82e99f67a942af734d52e9a01b0, type: 2}
+    <Versions>k__BackingField: []
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+  <Effects>k__BackingField: []

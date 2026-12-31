@@ -3392,6 +3392,10 @@ MonoBehaviour:
       rgba: 4294631800
     - serializedVersion: 2
       rgba: 4286755860
+    FixtureColor:
+      serializedVersion: 2
+      rgba: 4294964715
+    FixtureSize: 1
     PipeHeight: 0.5
     ArrowSize: 0.48
     WireArrowSize: 0.8
@@ -3498,6 +3502,11 @@ MonoBehaviour:
     BatterySpeed: 0.5
     SolarTurnTime: 8
     SolarSteps: 500
+    HandleTurn: 90
+    NeedleTurn: 240
+    FlapTurn: 55
+    SpinnerSpeed: 360
+    FixtureSpeed: 6
 --- !u!1 &754546048
 GameObject:
   m_ObjectHideFlags: 0
@@ -4030,6 +4039,11 @@ MonoBehaviour:
   inspectRefreshTime: 0.2
   clockStep: 10
   mostPins: 4
+  settings:
+    startVolume: 1
+    startsWithVSync: 0
+    frameRates: 1e0000003c0000005a0000007800000090000000a5000000f000000000000000i
+    startFrameRate: 0
 --- !u!1 &954783548
 GameObject:
   m_ObjectHideFlags: 0
@@ -4097,6 +4111,7 @@ GameObject:
   - component: {fileID: 1046141159}
   - component: {fileID: 1046141158}
   - component: {fileID: 1046141157}
+  - component: {fileID: 1046141164}
   m_Layer: 0
   m_Name: Construction tools
   m_TagString: Untagged
@@ -4273,6 +4288,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HandCrank
   playerInput: {fileID: 794682945}
+  tools: {fileID: 1046141154}
+  pointer: {fileID: 1046141162}
+  distance: 4
+--- !u!114 &1046141164
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046141153}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a452c36df4633404fb57f2f1be972eb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FixtureSwitch
+  playerInput: {fileID: 794682945}
+  worldController: {fileID: 1453855052}
   tools: {fileID: 1046141154}
   pointer: {fileID: 1046141162}
   distance: 4
@@ -9503,9 +9535,16 @@ MonoBehaviour:
     HotFrom: 60
     CoolingTime: 600
     PipeAmount: 40
+  pipes:
+    MeterTime: 5
+    GateTemperatures:
+    - 60
+    - 100
+    - 150
+    - 200
+    - 300
   power:
     DefaultReach: 20
-    DefaultPass: 200
     BatteryPass: 4
     GeneratorHolds: 2
     DryTime: 1
