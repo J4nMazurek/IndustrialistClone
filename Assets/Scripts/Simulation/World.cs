@@ -130,6 +130,16 @@ public class World
                 Cells[build.Position.x + x, build.Position.y + y] = value;
     }
 
+    // The same fixture for another pipe, with the same settings. It isn't in the world yet, Restore puts it there.
+    public Build CreateVersion(Build fixture, BuildDefinition version)
+    {
+        Build build = new(nextInstanceID++, version, fixture.Position, fixture.Rotation);
+        bool isSameKind = version.Fixture.Pipe.Kind == fixture.Definition.Fixture.Pipe.Kind;
+        if (isSameKind) build.Choice = fixture.Choice;
+        build.Fixture.Setting = fixture.Fixture.Setting;
+        return build;
+    }
+
     // The knob or handle of a fixture. False if it has none, or if it's in that position already.
     public bool SetFixture(Build build, int setting)
     {

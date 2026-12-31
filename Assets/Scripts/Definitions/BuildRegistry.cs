@@ -32,6 +32,15 @@ public class BuildRegistry : ScriptableObject
             if (definition.IsJunction) Junction.Check(definition);
             if (definition.IsFixture) Fixture.Check(definition);
         }
+        foreach (BuildDefinition definition in definitions)
+            if (definition.Fixture.Versions.Length > 0) LinkVersions(definition);
+    }
+
+    private static void LinkVersions(BuildDefinition first)
+    {
+        List<BuildDefinition> family = new(first.Fixture.Versions) { first };
+        BuildDefinition[] all = family.ToArray();
+        foreach (BuildDefinition version in all) version.Fixture.Family = all;
     }
 
     // Null if there is no such pipe

@@ -25,6 +25,10 @@ public class BuildRow
 
     public IReadOnlyList<Vector2Int> Origins => origins;   // bottom-left cells, worked out by Fill
 
+    // Fixtures in a row can be for different pipes, all other buildings are the same
+    public BuildDefinition GetDefinition(Vector2Int origin) => Definition.IsFixture ? Fixtures.Get(origin) : Definition;
+    public FixturePlan Fixtures { get; } = new();
+
     public bool IsLongest => origins.Count == longest;
     public bool IsPole => Definition.Power.Role == PowerRole.Pole;
     // Two of them can be wired together. Generators and machines can't.
@@ -76,6 +80,10 @@ public class BuildRow
         if (!IsPole)
         {
             AddSideBySide(cells);
+            Fixtures.Clear();
+            if (!Definition.IsFixture) return;
+            foreach (Vector2Int origin in origins) Fixtures.Add(Definition, Rotation, origin);
+            Fixtures.Fit(world);
             return;
         }
         if (cells > 0) AddPoles(cells);

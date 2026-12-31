@@ -58,6 +58,12 @@ public class WorldController : MonoBehaviour
         Show(placed);
         models.RefreshPipes();
         Remember(HistoryThing.Build, 1, 0, Undo, Redo);
+        if (definition.HasInnerPipes)
+        {
+            FitFixturesAround(new[] { position });
+            World.TryGetBuild(position, out build);   // it may be another version by now
+            models.RefreshPipes();
+        }
         return true;
 
         // What is in the line goes back to the pipes that were there, and into the building again
@@ -86,6 +92,30 @@ public class WorldController : MonoBehaviour
                 if (World.TryGetPipe(position + new Vector2Int(x, y), out Pipe pipe)) removed.Add(pipe);
         foreach (Pipe pipe in removed) RemovePipe(pipe);
         return removed;
+    }
+
+    // Fixtures take over the highest tier of the pipes that are joined to them. In a row they pass that on.
+    private void FitFixturesAround(IEnumerable<Vector2Int> changedCells)
+    {
+        Queue<Vector2Int> cells = new();
+        foreach (Vector2Int cell in changedCells) AddWithNeighbours(cell);
+        while (cells.Count > 0)
+        {
+            if (!World.TryGetBuild(cells.Dequeue(), out Build fixture) || fixture.Fixture == null) continue;
+            BuildDefinition fitting = FixtureVersions.Fit(World, fixture);
+            if (fitting == fixture.Definition) continue;
+
+            Build version = World.CreateVersion(fixture, fitting);
+            SwapWithoutUndo(fixture, version);
+            Remember(HistoryThing.Build, 0, 0, () => SwapWithoutUndo(version, fixture), () => SwapWithoutUndo(fixture, version));
+            AddWithNeighbours(version.Position);
+        }
+
+        void AddWithNeighbours(Vector2Int cell)
+        {
+            cells.Enqueue(cell);
+            foreach (PipeSides side in PipeSidesExtensions.Each) cells.Enqueue(cell + side.Offset());
+        }
     }
 
     // Removes a building with its wires, a pipe or a wire
@@ -173,8 +203,9 @@ public class WorldController : MonoBehaviour
         change.FindPlacedPipes();
         foreach (Vector2Int cell in plan.Keys) placementEffects.PlacedPipe(cell);
         change.RefreshModels();
-        models.RefreshPipes();
         Remember(HistoryThing.Pipe, change.AddedCount, 0, change.Undo, change.Redo);
+        FitFixturesAround(plan.Keys);
+        models.RefreshPipes();
     }
 
     // What the player picks for a building, like what a sorter sends straight on. Null = nothing.
@@ -210,13 +241,18 @@ public class WorldController : MonoBehaviour
     private void RemoveWithoutUndo(Build build)
     {
         if (!World.RemoveBuild(build.InstanceID)) return;
-
-        noPowerSigns.Remove(build.InstanceID);
-        machineEffects.Remove(build.InstanceID);
-        operating.Remove(build.InstanceID);
-        animations.Remove(build.InstanceID);
-        models.Remove(build);
+        Hide(build);
         placementEffects.Removed(build);
+    }
+
+    // One version of a fixture for another, without a sound or dust. What is in its pipes stays there.
+    private void SwapWithoutUndo(Build old, Build version)
+    {
+        if (!World.RemoveBuild(old.InstanceID)) return;
+        Hide(old);
+        version.InnerPipes.TakeOver(old.InnerPipes.Pipes);
+        World.Restore(version);
+        AddModel(version);
     }
 
     private void RemoveWithoutUndo(Wire wire)
@@ -265,13 +301,24 @@ public class WorldController : MonoBehaviour
         placementEffects.PlacedPipe(pipe.Position);
     }
 
-    private void Show(Build build)
+    private void Show(Build build) => placementEffects.Placed(build, AddModel(build));
+
+    private Transform AddModel(Build build)
     {
         Transform place = models.Add(build, out GameObject model);
         BuildAnimator animator = animations.Add(build, model);
         machineEffects.Add(build, model, animator);
         operating.Add(build, model);
-        placementEffects.Placed(build, place);
+        return place;
+    }
+
+    private void Hide(Build build)
+    {
+        noPowerSigns.Remove(build.InstanceID);
+        machineEffects.Remove(build.InstanceID);
+        operating.Remove(build.InstanceID);
+        animations.Remove(build.InstanceID);
+        models.Remove(build);
     }
 
     private void Show(Wire wire)

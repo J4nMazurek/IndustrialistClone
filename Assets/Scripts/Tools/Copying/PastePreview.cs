@@ -7,12 +7,14 @@ public class PastePreview
     private readonly List<Ghost> ghosts = new();
     private readonly List<BuildGuide> guides = new();
     private readonly List<WireLine> wires = new();
+    private readonly FixturePlan fixtures = new();
 
     public void Show(World world, PlacementPreview preview, XRayView xray, BuildCopy copy, PastePlan plan, Vector2Int origin)
     {
         ghosts.Clear();
         guides.Clear();
-        AddBuilds(copy, plan, origin);
+        FitFixtures(world, copy, origin);
+        AddBuilds(world, copy, plan, origin);
         AddPipes(world, copy, plan, origin);
         preview.ShowGhosts(ghosts);
         xray.ShowGuides(guides);
@@ -23,14 +25,25 @@ public class PastePreview
         else preview.HideWire();
     }
 
-    private void AddBuilds(BuildCopy copy, PastePlan plan, Vector2Int origin)
+    // Against a pipe of a higher tier they are placed as that tier
+    private void FitFixtures(World world, BuildCopy copy, Vector2Int origin)
+    {
+        fixtures.Clear();
+        foreach (BuildCopy.CopiedBuild build in copy.Builds)
+            if (build.Definition.IsFixture) fixtures.Add(build.Definition, build.Rotation, origin + build.Position);
+        fixtures.Fit(world);
+    }
+
+    private void AddBuilds(World world, BuildCopy copy, PastePlan plan, Vector2Int origin)
     {
         for (int i = 0; i < copy.Builds.Count; i++)
         {
             BuildCopy.CopiedBuild build = copy.Builds[i];
             Vector2Int position = origin + build.Position;
-            ghosts.Add(Ghost.Of(build.Definition, build.Rotation, position, plan.DoesBuildFit[i]));
-            guides.Add(new BuildGuide(build.Definition, build.Rotation, position));
+            BuildDefinition definition = build.Definition.IsFixture ? fixtures.Get(position) : build.Definition;
+            ghosts.Add(Ghost.Of(definition, build.Rotation, position, plan.DoesBuildFit[i])
+                .WithCaps(world, definition, build.Rotation, position, fixtures));
+            guides.Add(new BuildGuide(definition, build.Rotation, position));
         }
     }
 
@@ -42,9 +55,7 @@ public class PastePreview
             Vector2Int cell = origin + pipe.Position;
             if (!plan.Cells.TryGetValue(cell, out PlannedPipe planned))
                 planned = new PlannedPipe(pipe.Definition, pipe.Connections);
-            PipePiece piece = planned.Definition.GetPiece(planned.Connections,
-                pipe.Ports | world.GetPortSides(cell, planned.Definition.Kind),
-                world.GetThinnerSides(cell, planned.Definition, planned.Connections, plan.Cells));
+            PipePiece piece = world.GetPiece(cell, planned.Definition, planned.Connections, plan.Cells, pipe.Ports);
             ghosts.Add(Ghost.Of(piece, cell, plan.DoesPipeFit[i]));
         }
     }

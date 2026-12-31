@@ -12,6 +12,7 @@ public class GhostPreview
         public Renderer[] Renderers;
         public Material Material;
         public bool IsShown;
+        public int? OpenPorts;
     }
 
     private readonly PreviewMaterials materials;
@@ -54,6 +55,9 @@ public class GhostPreview
         place.SetPositionAndRotation(ghost.Pose.position, ghost.Pose.rotation);
         place.localScale = ghost.Scale;
         SetMaterial(model, ghost.IsValid ? materials.Valid : materials.Invalid);
+        if (ghost.OpenPorts is int openPorts && model.OpenPorts != openPorts)
+            FixtureCaps.Show(model.Instance.transform, openPorts);
+        model.OpenPorts = ghost.OpenPorts;
         SetShown(model, true);
         return model;
     }

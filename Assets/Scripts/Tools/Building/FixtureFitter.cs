@@ -28,20 +28,23 @@ public class FixtureFitter
         public PipeSides In, Out, Used;
     }
 
-    // The version of the fixture for this spot
+    // The version of the fixture for this spot, before BuildRow looks at what its ports face
     public BuildDefinition GetVersion(World world, BuildDefinition fixture, Vector2Int cell)
     {
-        if (world.TryGetPipe(cell, out Pipe pipe)) return Find(fixture, pipe.Kind, pipe.Definition.Tier);
+        if (world.TryGetPipe(cell, out Pipe pipe)) return FixtureVersions.Find(fixture, pipe.Kind, pipe.Definition.Tier);
 
         // What ends here or has a port here
+        int ownTier = GetTierAround(world, cell, Kind);
+        if (ownTier > 0) return FixtureVersions.Find(fixture, Kind, ownTier);
         foreach (ResourceKind kind in Kinds)
         {
             int tier = GetTierAround(world, cell, kind);
-            if (tier > 0) return Find(fixture, kind, tier);
+            if (tier > 0) return FixtureVersions.Find(fixture, kind, tier);
         }
+        if (world.GetPortSides(cell, Kind) != PipeSides.None) return FixtureVersions.Find(fixture, Kind, Tier);
         foreach (ResourceKind kind in Kinds)
-            if (world.GetPortSides(cell, kind) != PipeSides.None) return Find(fixture, kind, Tier);
-        return Find(fixture, Kind, Tier);
+            if (world.GetPortSides(cell, kind) != PipeSides.None) return FixtureVersions.Find(fixture, kind, Tier);
+        return FixtureVersions.Find(fixture, Kind, Tier);
     }
 
     // The highest tier of the pipes that end here, 0 = none
@@ -59,24 +62,6 @@ public class FixtureFitter
         Vector2Int next = cell + side.Offset();
         return world.TryGetPipe(next, out pipe) && pipe.Kind == kind && world.GetStraightExit(next, kind) == side.Opposite();
     }
-
-    // The closest one if there is none for exactly this pipe. The kind matters more than the tier.
-    private static BuildDefinition Find(BuildDefinition fixture, ResourceKind kind, int tier)
-    {
-        BuildDefinition best = fixture;
-        int bestScore = GetFit(fixture, kind, tier);
-        foreach (BuildDefinition version in fixture.Fixture.Versions)
-        {
-            int score = GetFit(version, kind, tier);
-            if (score <= bestScore) continue;
-            best = version;
-            bestScore = score;
-        }
-        return best;
-    }
-
-    private static int GetFit(BuildDefinition version, ResourceKind kind, int tier) =>
-        (version.Fixture.Pipe.Kind == kind ? 2 : 0) + (version.Fixture.Pipe.Tier == tier ? 1 : 0);
 
     // The rotation that fits the flow best. Stays the same if others are just as good.
     public int GetRotation(World world, BuildDefinition fixture, Vector2Int cell, int rotation)

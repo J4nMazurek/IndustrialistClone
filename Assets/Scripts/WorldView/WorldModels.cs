@@ -107,9 +107,10 @@ public class WorldModels : MonoBehaviour
         foreach (PipeSides side in PipeSidesExtensions.Each) changedPipes.Add(pipe.Position + side.Offset());
     }
 
-    // Pipes put a port plate where a machine's port faces them
+    // Pipes put a port plate where a machine's port faces them, and fixtures cover the ends that nothing faces
     private void MarkPipesAround(Build build)
     {
+        if (build.Fixture != null) changedPipes.Add(build.Position);
         for (int i = 0; i < build.Nodes.Length; i++) changedPipes.Add(build.GetPipeCell(i));
     }
 
@@ -123,15 +124,23 @@ public class WorldModels : MonoBehaviour
     public void RefreshPipes()
     {
         foreach (Vector2Int cell in changedPipes)
+        {
             if (World.TryGetPipe(cell, out Pipe pipe)) RefreshPipe(pipe);
+            else if (World.TryGetBuild(cell, out Build build) && build.Fixture != null) RefreshCaps(build);
+        }
         changedPipes.Clear();
+    }
+
+    private void RefreshCaps(Build fixture)
+    {
+        if (!models.TryGetValue(fixture.InstanceID, out GameObject place)) return;
+        FixtureCaps.Show(place.transform,
+            FixtureVersions.GetOpenPorts(World, fixture.Definition, fixture.Rotation, fixture.Position));
     }
 
     private void RefreshPipe(Pipe pipe)
     {
-        PipeSides ports = World.GetPortSides(pipe.Position, pipe.Kind);
-        PipeSides thinner = World.GetThinnerSides(pipe.Position, pipe.Definition, pipe.Connections);
-        PipePiece piece = pipe.Definition.GetPiece(pipe.Connections, ports, thinner);
+        PipePiece piece = World.GetPiece(pipe.Position, pipe.Definition, pipe.Connections);
         if (pipePieces.TryGetValue(pipe.InstanceID, out PipePiece shown) && shown.Same(piece)) return;
 
         pipePieces[pipe.InstanceID] = piece;

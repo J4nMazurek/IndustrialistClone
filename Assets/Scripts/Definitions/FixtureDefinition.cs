@@ -17,4 +17,7 @@ public class FixtureDefinition
     [field: Tooltip("The same fixture for other pipes. Only this one is in the build menu, and the tool takes the one that " +
         "fits the pipe under the cursor.")]
     [field: SerializeField] public BuildDefinition[] Versions { get; private set; } = Array.Empty<BuildDefinition>();
+
+    // All of them, also itself. The same on every version, filled in by the BuildRegistry when the game starts.
+    public BuildDefinition[] Family { get; internal set; } = Array.Empty<BuildDefinition>();
 }
