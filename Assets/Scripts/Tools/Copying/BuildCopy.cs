@@ -3,7 +3,7 @@ using UnityEngine;
 
 // A copied piece of the factory: buildings, pipes and the wires between them, without what is inside.
 // It doesn't point at the originals, so they can be deleted afterwards. Positions count from its bottom-left cell.
-// Once players can pick a recipe themselves, that choice belongs in CopiedBuild too.
+// What the player picked for a building (Build.Choice) comes along.
 public class BuildCopy
 {
     public readonly struct CopiedBuild
@@ -11,13 +11,15 @@ public class BuildCopy
         public readonly BuildDefinition Definition;
         public readonly int Rotation;
         public readonly Vector2Int Position;
+        public readonly ResourceDefinition Choice;
         public Vector2Int Size => Definition.GetSize(Rotation);
 
-        public CopiedBuild(BuildDefinition definition, int rotation, Vector2Int position)
+        public CopiedBuild(BuildDefinition definition, int rotation, Vector2Int position, ResourceDefinition choice)
         {
             Definition = definition;
             Rotation = rotation;
             Position = position;
+            Choice = choice;
         }
     }
 
@@ -78,7 +80,7 @@ public class BuildCopy
         foreach (Build build in selectedBuilds)
         {
             indices.Add(build, builds.Count);
-            builds.Add(new CopiedBuild(build.Definition, build.Rotation, build.Position - Origin));
+            builds.Add(new CopiedBuild(build.Definition, build.Rotation, build.Position - Origin, build.Choice));
         }
         foreach (Build build in selectedBuilds) CopyWires(build, indices);
 
@@ -147,7 +149,8 @@ public class BuildCopy
         Size = new Vector2Int(unturned.Size.y, unturned.Size.x);
 
         foreach (CopiedBuild build in unturned.builds)
-            builds.Add(new CopiedBuild(build.Definition, (build.Rotation + 1) % 4, Turn(build.Position, build.Size)));
+            builds.Add(new CopiedBuild(build.Definition, (build.Rotation + 1) % 4,
+                Turn(build.Position, build.Size), build.Choice));
         foreach (CopiedPipe pipe in unturned.pipes)
         {
             Vector2Int position = Turn(pipe.Position, Vector2Int.one);

@@ -11,6 +11,7 @@ public static class InspectTexts
     public static string GetState(Build build, Weather weather, string interactKey)
     {
         if (build.Junction != null) return "Two pipes cross here without joining";
+        if (TaskTexts.GetState(build) is string taskState) return taskState;
 
         PowerDefinition power = build.Definition.Power;
         bool onlyDoesPower = power.Role is not (PowerRole.None or PowerRole.Consumer) && build.ActiveRecipe == null;
@@ -32,6 +33,7 @@ public static class InspectTexts
 
     public static bool HasProblem(Build build)
     {
+        if (TaskTexts.HasProblem(build)) return true;
         bool isStuck = build.GetStatus(out _) is
             BuildStatus.TooCold or BuildStatus.TooHot or BuildStatus.OutputFull or BuildStatus.NoPower;
         bool isBadPole = build.Definition.Power.Role == PowerRole.Pole && (build.IsFull || !build.HasSource);
@@ -61,7 +63,7 @@ public static class InspectTexts
         };
     }
 
-    private static string GetNoPowerReason(Build build)
+    public static string GetNoPowerReason(Build build)
     {
         if (build.Wires.Count == 0) return "Needs a wire to a power source";
         if (!build.HasSource) return "Its wires don't come from a power source";

@@ -25,6 +25,7 @@ public class HUDSigns
 
     private readonly VisualElement weatherSign;
     private readonly Label weatherName, weatherTime;
+    private readonly VisualElement moneySign;   // what is on it is up to MoneySign
     private string shownWeather;
     private int? shownMinutes = -1;   // since midnight, null = there is no clock, -1 = nothing shown yet
 
@@ -59,6 +60,7 @@ public class HUDSigns
         xrayLegend = root.Q("xray-legend");
 
         weatherSign = root.Q("weather-sign");
+        moneySign = root.Q("money-sign");
         weatherName = root.Q<Label>("weather-name");
         weatherTime = root.Q<Label>("weather-time");
     }
@@ -98,6 +100,7 @@ public class HUDSigns
         xraySign.EnableInClassList("hidden", hud.IsPanelOpen);
 
         weatherSign.EnableInClassList("hidden", hud.IsPanelOpen);
+        moneySign.EnableInClassList("hidden", hud.IsPanelOpen);
     }
 
     // Called every frame, but the time goes in steps so there is only a new text now and then

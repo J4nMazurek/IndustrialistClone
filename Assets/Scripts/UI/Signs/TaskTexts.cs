@@ -1,0 +1,89 @@
+using static HUDTexts;
+
+// The sentences about buildings that don't have a recipe but a task: storage, depots, the sorter and so on.
+public static class TaskTexts
+{
+    // In one line for the build menu. Null if there is nothing to say.
+    public static string Describe(BuildDefinition building) => building.Task switch
+    {
+        StorageTaskDefinition storage => $"Holds {Count(GetCapacity(building, NodeDirection.Output))} of one " +
+            (storage.OnlyGas ? "gas" : building.Handles(ResourceKind.Fluid) ? "fluid" : "item"),
+        WarehouseTaskDefinition => $"Holds {Count(GetCapacity(building, NodeDirection.Input))} items of any kind",
+        DepotTaskDefinition depot => $"Sells {Count(depot.Carries)} " +
+            (building.Handles(ResourceKind.Fluid) ? "of a fluid" : "items") + " per trip",
+        SorterTaskDefinition => "Sends one item straight on, and the rest to the sides",
+        IncineratorTaskDefinition fire => $"Burns any item, {Number(fire.ItemsPerFire / fire.BurnTime)} per second",
+        FloodlightTaskDefinition => "Lights up the factory when it's dark",
+        AlarmTaskDefinition alarm => $"Warns when a machine within {Number(alarm.Reach)} m loses its power",
+        _ => null
+    };
+
+    private static int GetCapacity(BuildDefinition building, NodeDirection direction)
+    {
+        foreach (NodeDefinition node in building.Nodes)
+            if (node.Direction == direction) return node.Capacity;
+        return 0;
+    }
+
+    // What it is doing now. Null if its task has no texts here.
+    public static string GetState(Build build)
+    {
+        if (build.Definition.Recipes.Length > 0) return null;
+        if (build.GetStatus(out _) == BuildStatus.NoPower && build.Task is not AlarmTask { IsSounding: true })
+            return InspectTexts.GetNoPowerReason(build);
+
+        return build.Task switch
+        {
+            StorageTask storage => GetStorageState(storage),
+            WarehouseTask warehouse => $"{Count(warehouse.Amount)} of {Count(warehouse.Capacity)} items" +
+                (warehouse.Amount >= warehouse.Capacity ? ", full" : ""),
+            DepotTask depot => GetDepotState(depot),
+            SorterTask => build.Choice != null
+                ? $"{build.Choice.DisplayName} goes straight on, the rest to the sides"
+                : "Splits everything evenly over its outputs",
+            IncineratorTask fire => build.GetStatus(out _) == BuildStatus.MissingInput
+                ? "Waiting for something to burn"
+                : $"Burns {Number(fire.PerSecond)} items per second",
+            FloodlightTask light => light.IsDark ? "On" : "Goes on when it gets dark",
+            AlarmTask alarm => GetAlarmState(build, alarm),
+            _ => null
+        };
+    }
+
+    // Apart from having no power
+    public static bool HasProblem(Build build) => build.Task switch
+    {
+        DepotTask depot => depot.Refused != null,
+        AlarmTask alarm => alarm.Cause != null,
+        _ => false
+    };
+
+    private static string GetStorageState(StorageTask storage)
+    {
+        if (storage.Content.Amount > 0) return storage.Level >= 1f ? "Full" : $"{storage.Level:0%} full";
+        return storage.OnlyGas ? "Empty, takes any gas" : "Empty, holds one kind at a time";
+    }
+
+    private static string GetDepotState(DepotTask depot)
+    {
+        if (depot.Refused != null) return $"Nobody buys {depot.Refused.DisplayName}, and it blocks the pipe";
+
+        string vehicle = depot.Definition.Vehicle;
+        if (depot.Phase != DepotPhase.Loading)
+        {
+            string onTheWay = depot.Phase == DepotPhase.Leaving ? $"The {vehicle} is leaving" : $"The {vehicle} is on its way back";
+            return depot.Platform.Amount > 0 ? $"{onTheWay}, {Count(depot.Platform.Amount)} waiting" : onTheWay;
+        }
+        if (depot.Load.Amount == 0) return "Waiting for something to sell";
+        return $"The {vehicle} has {Count(depot.Load.Amount)} of {Count(depot.Definition.Carries)}, worth " +
+            $"{Money(depot.GetWorth())}. Leaves within {depot.TimeLeft:0} s";
+    }
+
+    private static string GetAlarmState(Build build, AlarmTask alarm)
+    {
+        if (alarm.Cause == null) return $"All is well within {Number(alarm.Definition.Reach)} m";
+        string cause = alarm.Cause.HasLostPower ? "has no power" : "is broken";
+        string text = $"{alarm.Cause.Definition.Title} {cause}";
+        return build.HasPower ? text : $"{text}. Sounds for {alarm.Reserve:0} s more on its own battery";
+    }
+}

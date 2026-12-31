@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The link between the rules (World) and what you see and hear. Sits on "World" in the Hierarchy.
-// Tools change the factory only through TryPlace, Remove, TryConnect, TurnAround and PlacePipes, because those
+// Tools change the factory only through TryPlace, Remove, TryConnect, TurnAround, PlacePipes and SetChoice, because those
 // also show the change and remember it for undo.
 [DefaultExecutionOrder(-10)]   // the world moves on before anything shows it
 public class WorldController : MonoBehaviour
@@ -139,6 +139,15 @@ public class WorldController : MonoBehaviour
         change.RefreshModels();
         models.RefreshPipes();
         Remember(HistoryThing.Pipe, change.AddedCount, 0, change.Undo, change.Redo);
+    }
+
+    // What the player picks for a building, like what a sorter sends straight on. Null = nothing.
+    public void SetChoice(Build build, ResourceDefinition choice)
+    {
+        ResourceDefinition old = build.Choice;
+        if (choice == old) return;
+        build.Choice = choice;
+        Remember(HistoryThing.Choice, 0, 0, () => build.Choice = old, () => build.Choice = choice);
     }
 
     // Undo and redo return what happened, for the player. Null if there was nothing to do.

@@ -7,6 +7,13 @@ public static class HUDTexts
 {
     public static string Number(float value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
+    public static string Count(long amount) => amount.ToString("N0", CultureInfo.InvariantCulture);   // 12,500
+
+    public static string Money(long amount) => "$" + Count(amount);
+
+    public static string Price(float price) =>
+        "$" + price.ToString(price >= 100f ? "N0" : "0.##", CultureInfo.InvariantCulture);
+
     public static string Rate(float perSecond) =>
         perSecond.ToString(perSecond >= 100f ? "0" : "G3", CultureInfo.InvariantCulture) + "/s";
 

@@ -41,7 +41,10 @@ public class BuildRowPreview
         xray.ShowGuides(guides);
         preview.ShowWire(strands, voltage, row.Origins.Count > 1 || problem == WireProblem.None);
         xray.ShowDirections(directions);
+        float taskReach = row.Definition.Task != null ? row.Definition.Task.ShownReach : 0f;
         if (row.IsPole && last != null) preview.ShowReach(WirePoints.GetAnyCenter(last), row.Definition.Power.Reach);
+        else if (taskReach > 0f && row.Origins.Count > 0)
+            preview.ShowReach(GridMath.GetCenter(row.Origins[^1], row.Size), taskReach);
         else preview.HideReach();
     }
 

@@ -12,6 +12,7 @@ public static class CopyPlacer
         {
             BuildCopy.CopiedBuild build = copy.Builds[i];
             worldController.TryPlace(build.Definition, build.Rotation, origin + build.Position, out placed[i]);
+            placed[i].Choice = build.Choice;   // undoing the paste takes the whole building away, so this isn't a step
         }
         if (plan.Cells.Count > 0) worldController.PlacePipes(plan.Cells);
         foreach (BuildCopy.CopiedWire wire in copy.Wires)
