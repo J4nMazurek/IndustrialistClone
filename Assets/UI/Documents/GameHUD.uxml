@@ -10,6 +10,10 @@
                 <ui:Label name="weather-name" text="Sunny" picking-mode="Ignore"/>
                 <ui:Label name="weather-time" text="08:00" picking-mode="Ignore"/>
             </ui:VisualElement>
+            <ui:VisualElement name="money-sign" picking-mode="Ignore">
+                <ui:Label name="money" text="$1,000" picking-mode="Ignore"/>
+                <ui:Label name="money-earned" text="+$250  Van Depot" picking-mode="Ignore"/>
+            </ui:VisualElement>
         </ui:VisualElement>
         <ui:Button name="xray-sign">
             <ui:VisualElement name="xray-head" picking-mode="Ignore">
@@ -95,6 +99,22 @@
                         <ui:VisualElement name="page-body"/>
                     </ui:ScrollView>
                 </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="choice-panel" class="panel">
+            <ui:VisualElement class="board">
+                <ui:VisualElement class="board-head">
+                    <ui:Label name="choice-title" text="Sorter" class="board-title"/>
+                    <ui:TextField name="choice-search" class="search" placeholder-text="Type an item"/>
+                    <ui:Button name="close-choice-button" text="Close" class="close"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="choice-head">
+                    <ui:Label name="choice-hint" picking-mode="Ignore"/>
+                    <ui:Button name="choice-nothing" text="Nothing"/>
+                </ui:VisualElement>
+                <ui:ScrollView name="choice-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+                    <ui:VisualElement name="choice-list"/>
+                </ui:ScrollView>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="inspect" picking-mode="Ignore"/>

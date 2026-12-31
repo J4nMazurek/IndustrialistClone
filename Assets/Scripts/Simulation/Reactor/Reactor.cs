@@ -66,6 +66,7 @@ public class Reactor
         Autopilot.Tick(deltaTime);
         GiveTrouble(deltaTime);
         MovePumps(deltaTime);
+        Rods.CanGoOut = !HasProtection || Core.Period <= 0f || Core.Period > settings.Safety.HoldsRodsBelow;
         Rods.Tick(deltaTime);
         return Water.GetWantedHeat(Flow);
     }

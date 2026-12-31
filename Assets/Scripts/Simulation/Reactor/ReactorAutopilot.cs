@@ -51,7 +51,7 @@ public class ReactorAutopilot
         if (reactor.IsBroken) Doing = "CORE DAMAGED, WAITS FOR REPAIR";
         else if (!reactor.HasPower) Doing = "WAITS FOR ELECTRICITY";
         else if (reactor.IsStopped) WaitAfterStop(deltaTime);
-        else if (!reactor.Fuel.CanStart) HoldRodsIn("WAITS FOR URANIUM RODS");
+        else if (!reactor.Fuel.CanStart) HoldRodsIn("WAITS FOR FUEL RODS");
         else if (!reactor.Water.IsWarm && reactor.Core.Power < 0.05f) HoldRodsIn("WARMS UP THE WATER");
         else RunRods(deltaTime);
     }

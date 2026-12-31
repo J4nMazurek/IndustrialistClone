@@ -201,6 +201,8 @@ public class ReactorSafetySettings
     [Range(0f, 1f)] public float LeastFlow = 0.25f;
 
     [Header("It warns before that")]
+    [Tooltip("Seconds. While the power grows faster than this, the rods don't go further out. Off together with the automatic stops.")]
+    [Min(0f)] public float HoldsRodsBelow = 25f;
     [Min(0f)] public float ShortPeriod = 15f;
     [Min(0f)] public float HighPower = 1.08f;
     public float HotFuel = 1030f;

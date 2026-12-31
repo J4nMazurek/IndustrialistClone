@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 // How the models of the machines move. On "Machine animations" in the Hierarchy.
 [Serializable]
@@ -9,8 +10,9 @@ public class AnimationSettings
     [Min(0f)] public float OffDelay = 1.5f;
     [Tooltip("How fast big wheels and wind turbines still turn with hardly any power or wind. 1 = normal speed.")]
     [Range(0f, 1f)] public float SlowestTurning = 0.35f;
-    [Tooltip("How much of a battery's bar can change per second. 1 = from empty to full.")]
-    [Min(0.01f)] public float BatterySpeed = 0.5f;
+    [Tooltip("How much the level of a battery, a silo or a tank can change per second. 1 = from empty to full.")]
+    [FormerlySerializedAs("BatterySpeed")]
+    [Min(0.01f)] public float LevelSpeed = 0.5f;
     [Tooltip("Seconds a solar panel takes to turn from sunrise to sunset when it has to catch up.")]
     [Min(0.1f)] public float SolarTurnTime = 8f;
     [Tooltip("Steps from sunrise to sunset. A panel costs nothing between two steps.")]

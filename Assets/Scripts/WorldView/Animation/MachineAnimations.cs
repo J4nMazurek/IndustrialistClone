@@ -11,7 +11,7 @@ public class MachineAnimations : MonoBehaviour
     private readonly Dictionary<int, BuildAnimator> animators = new();   // by instance ID
     private readonly DarkMaterials darkMaterials = new();
 
-    // Returns null for a building that has nothing to move, like the storage and depots
+    // Returns null for a building that has nothing to move
     public BuildAnimator Add(Build build, GameObject model)
     {
         BuildAnimator animator = Create(build, model);
@@ -29,18 +29,27 @@ public class MachineAnimations : MonoBehaviour
         BuildClips clips = build.Definition.Clips;
         if (clips.CanRun) return new RunningAnimator(build, new ClipPlayer(model), settings);
         if (clips.Day != null) return new SolarAnimator(build, new ClipPlayer(model), settings);
-        if (clips.Level != null && IsBattery(build)) return new BatteryAnimator(build, new ClipPlayer(model), settings);
+        if (clips.Level != null) return new LevelAnimator(build, new ClipPlayer(model), settings);
+        switch (build.Task)
+        {
+            case DepotTask depot:
+                return new DepotAnimator(build, depot, new ClipPlayer(model), settings);
+            case AlarmTask alarm:
+                return new AlarmAnimator(build, alarm, new ClipPlayer(model), settings);
+            case IHasWays ways:
+                return new WaysAnimator(build, ways, new ClipPlayer(model), settings, new BuildGlow(model, darkMaterials));
+            case FloodlightTask:
+                return new LampAnimator(build, new ClipPlayer(model), settings, new BuildGlow(model, darkMaterials));
+        }
         if (clips.Cycle == null) return build.Definition.Effects.Length > 0 ? new StillAnimator(build, settings) : null;
 
         // Only these don't switch their own lamps in the clips
-        if (build.Definition.Recipes.Length > 0)
-            return new JobAnimator(build, new ClipPlayer(model), settings, new BuildGlow(model, darkMaterials));
-        if (build.IsGenerator)
+        if (build.IsGenerator && build.Definition.Recipes.Length == 0)
             return new CrankAnimator(build, new ClipPlayer(model), settings, new BuildGlow(model, darkMaterials));
+        if (build.Definition.Recipes.Length > 0 || build.Task != null)
+            return new JobAnimator(build, new ClipPlayer(model), settings, new BuildGlow(model, darkMaterials));
         return null;
     }
-
-    private static bool IsBattery(Build build) => build.Definition.Power.Role == PowerRole.Battery;
 
     private void Update()
     {

@@ -260,7 +260,8 @@
 }
 
 #view-sign.hidden,
-#weather-sign.hidden { display: none; }
+#weather-sign.hidden,
+#money-sign.hidden { display: none; }
 
 /* ---- The weather and the time ---- */
 
@@ -277,6 +278,32 @@
 
 #hud #weather-name { padding-top: 3px; font-size: 18px; }
 #hud #weather-time { padding-top: 3px; margin-left: 10px; font-size: 18px; color: rgb(68, 68, 68); }
+
+/* ---- The money, and what a delivery just earned ---- */
+
+#money-sign {
+    flex-direction: row;
+    align-items: center;
+    margin-left: 10px;
+    background-color: var(--green);
+    border-width: 4px;
+    border-color: var(--white);
+    border-radius: 10px;
+}
+
+#hud #money { padding: 9px 12px 3px 12px; font-size: 18px; color: var(--white); }
+
+#hud #money-earned {
+    display: none;
+    padding: 9px 12px 3px 12px;
+    font-size: 18px;
+    background-color: var(--white);
+    color: var(--green);
+    border-top-right-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+
+#hud #money-earned.shown { display: flex; }
 
 #hud #view-key {
     padding: 6px 11px 1px 11px;
@@ -768,6 +795,8 @@
     font-size: 38px;
 }
 
+#hud .page-price { font-size: 17px; color: var(--green); }
+
 #hud .page-heading {
     margin: 10px 0 5px 0;
     font-size: 20px;
@@ -900,6 +929,55 @@
 
 #hud .amount-heat.hot { color: var(--red); }
 
+/* ---- Picking something for a building ---- */
+
+#choice-panel {
+    right: auto;
+    width: 548px;
+}
+
+#choice-panel .board-head { background-color: var(--blue); }
+
+#choice-head {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 14px 10px 18px;
+}
+
+#hud #choice-hint {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    padding-top: 4px;
+    margin-right: 14px;
+    font-size: 17px;
+    white-space: normal;
+}
+
+#hud #choice-nothing {
+    height: 44px;
+    padding: 6px 16px 0 16px;
+    font-size: 18px;
+    -unity-text-align: middle-center;
+    background-color: var(--white);
+    border-width: 4px;
+    border-color: var(--black);
+    border-radius: 9px;
+}
+
+#hud #choice-nothing:hover { background-color: var(--grey); }
+#hud #choice-nothing.selected { background-color: var(--black); color: var(--white); }
+
+#choice-scroll {
+    flex-grow: 1;
+    flex-basis: 0;
+    padding: 4px 0 6px 14px;
+    background-color: var(--grey);
+}
+
+#choice-list { flex-direction: row; }
+
 /* ---- What is inside the machine or pipe you point at ---- */
 
 #inspect {
@@ -946,6 +1024,12 @@
 .inspect-icon.power {
     background-image: url("project://database/Assets/UI/Icons/power.svg");
     -unity-background-image-tint-color: rgb(17, 17, 17);
+}
+
+.inspect-icon.nothing-picked {
+    border-width: 3px;
+    border-color: rgb(140, 146, 149);
+    border-radius: 7px;
 }
 
 .inspect-texts { flex-grow: 1; }

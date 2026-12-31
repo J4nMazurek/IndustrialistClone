@@ -3,7 +3,7 @@ using UnityEngine;
 
 // A copied piece of the factory: buildings, pipes and the wires between them, without what is inside.
 // It doesn't point at the originals, so they can be deleted afterwards. Positions count from its bottom-left cell.
-// Once players can pick a recipe themselves, that choice belongs in CopiedBuild too.
+// What the player set on a building goes along, in BuildSettings.
 public class BuildCopy
 {
     public readonly struct CopiedBuild
@@ -11,13 +11,15 @@ public class BuildCopy
         public readonly BuildDefinition Definition;
         public readonly int Rotation;
         public readonly Vector2Int Position;
+        public readonly BuildSettings Settings;
         public Vector2Int Size => Definition.GetSize(Rotation);
 
-        public CopiedBuild(BuildDefinition definition, int rotation, Vector2Int position)
+        public CopiedBuild(BuildDefinition definition, int rotation, Vector2Int position, BuildSettings settings)
         {
             Definition = definition;
             Rotation = rotation;
             Position = position;
+            Settings = settings;
         }
     }
 
@@ -42,15 +44,15 @@ public class BuildCopy
 
     public readonly struct CopiedWire
     {
-        public readonly int From, To;   // indices in Builds
-        public readonly Voltage AtFrom, AtTo;
+        public readonly int From, To;             // indices in Builds
+        public readonly int FromPoint, ToPoint;   // see WireEnd
 
-        public CopiedWire(int from, int to, Voltage atFrom, Voltage atTo)
+        public CopiedWire(int from, int to, int fromPoint, int toPoint)
         {
             From = from;
             To = to;
-            AtFrom = atFrom;
-            AtTo = atTo;
+            FromPoint = fromPoint;
+            ToPoint = toPoint;
         }
     }
 
@@ -65,7 +67,7 @@ public class BuildCopy
     private readonly List<CopiedPipe> pipes = new();
     private readonly List<CopiedWire> wires = new();
     private readonly HashSet<Vector2Int> pipeCells = new();
-    private readonly List<(Vector3 from, Vector3 to)> strands = new();   // the ends of every wire
+    private readonly List<WireLine> lines = new();   // of its wires
 
     // The selection must have something in it
     public BuildCopy(World world, IReadOnlyList<Build> selectedBuilds, IReadOnlyList<Pipe> selectedPipes)
@@ -78,14 +80,14 @@ public class BuildCopy
         foreach (Build build in selectedBuilds)
         {
             indices.Add(build, builds.Count);
-            builds.Add(new CopiedBuild(build.Definition, build.Rotation, build.Position - Origin));
+            builds.Add(new CopiedBuild(build.Definition, build.Rotation, build.Position - Origin, new BuildSettings(build)));
         }
         foreach (Build build in selectedBuilds) CopyWires(build, indices);
 
         // All cells first, because every pipe looks at the ones around it
         foreach (Pipe pipe in selectedPipes) pipeCells.Add(pipe.Position - Origin);
         foreach (Pipe pipe in selectedPipes) pipes.Add(Copy(world, pipe, indices));
-        FindStrands();
+        FindLines();
     }
 
     // max is just outside the top-right cell
@@ -109,7 +111,7 @@ public class BuildCopy
     {
         foreach (Wire wire in build.Wires)
             if (wire.From == build && indices.TryGetValue(wire.To, out int other))
-                wires.Add(new CopiedWire(indices[build], other, wire.VoltageFrom, wire.VoltageTo));
+                wires.Add(new CopiedWire(indices[build], other, wire.Start.Point, wire.End.Point));
     }
 
     private CopiedPipe Copy(World world, Pipe pipe, Dictionary<Build, int> copiedBuilds)
@@ -147,7 +149,8 @@ public class BuildCopy
         Size = new Vector2Int(unturned.Size.y, unturned.Size.x);
 
         foreach (CopiedBuild build in unturned.builds)
-            builds.Add(new CopiedBuild(build.Definition, (build.Rotation + 1) % 4, Turn(build.Position, build.Size)));
+            builds.Add(new CopiedBuild(build.Definition, (build.Rotation + 1) % 4,
+                Turn(build.Position, build.Size), build.Settings));
         foreach (CopiedPipe pipe in unturned.pipes)
         {
             Vector2Int position = Turn(pipe.Position, Vector2Int.one);
@@ -156,7 +159,7 @@ public class BuildCopy
                 pipe.Connections.Rotate(1), pipe.Ports.Rotate(1), pipe.Open.Rotate(1)));
         }
         wires.AddRange(unturned.wires);
-        FindStrands();
+        FindLines();
 
         // The bottom-left cell after the turn used to be the bottom-right one
         Vector2Int Turn(Vector2Int position, Vector2Int size)
@@ -166,21 +169,20 @@ public class BuildCopy
         }
     }
 
-    private void FindStrands()
+    private void FindLines()
     {
+        if (wires.Count == 0) return;
+        Build[] places = builds.ConvertAll(build => Build.NotInWorld(build.Definition, build.Position, build.Rotation)).ToArray();
         foreach (CopiedWire wire in wires)
-            strands.AddRange(Wire.GetStrands(GetWirePoints(wire.From, wire.AtFrom), GetWirePoints(wire.To, wire.AtTo)));
+            lines.Add(WireLine.Between(new WireEnd(places[wire.From], wire.FromPoint), new WireEnd(places[wire.To], wire.ToPoint)));
     }
 
-    private List<Vector3> GetWirePoints(int index, Voltage voltage) =>
-        builds[index].Definition.GetWirePoints(voltage, builds[index].Rotation, builds[index].Position);
-
-    // The ends of its wires when it is placed with its bottom-left cell here. Clears the list first.
-    public void GetStrands(Vector2Int origin, List<(Vector3 from, Vector3 to)> result)
+    // Its wires when it is placed with its bottom-left cell here. Clears the list first.
+    public void GetWireLines(Vector2Int origin, List<WireLine> result)
     {
         result.Clear();
         Vector3 offset = new(origin.x, 0f, origin.y);
-        foreach ((Vector3 from, Vector3 to) in strands) result.Add((from + offset, to + offset));
+        foreach (WireLine line in lines) result.Add(line.MovedBy(offset));
     }
 
     public bool HasPipeAt(Vector2Int cell) => pipeCells.Contains(cell);

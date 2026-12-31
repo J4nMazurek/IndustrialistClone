@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The light of fires and lamps on machines that are working. Sits on "Lights", below "Machine effects".
+// The light of fires and lamps on machines that are working. Sits on "Lights", below "Machine effects",
+// and a second one on "Floodlights", because those are beams that reach much further.
 // There is a fixed number of lights, and the closest machines get them.
 [DefaultExecutionOrder(51)]   // after MachineEffects has found the closest machines
 public class MachineLights : MonoBehaviour
@@ -50,7 +51,7 @@ public class MachineLights : MonoBehaviour
         foreach (EffectSource source in nearby)
         {
             if (left == 0) break;
-            if (!source.IsEmitting) continue;
+            if (!source.Animator.IsWorking) continue;   // one that flashes keeps its light while it is dark
             left--;
             Give(source);
         }
@@ -66,6 +67,7 @@ public class MachineLights : MonoBehaviour
         lamp.Source = source;
         lamp.Light.color = source.Effect.Color;
         lamp.Light.range = source.Effect.Size;
+        lamp.Light.transform.rotation = source.Facing * lightTemplate.transform.localRotation;
         lamp.Light.enabled = true;
     }
 

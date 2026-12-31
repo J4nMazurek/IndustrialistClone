@@ -40,6 +40,7 @@ public static class ReactorSteps
     {
         Reactor reactor = task.Reactor;
         if (reactor.IsBroken) return reactor.CanRepair ? "Repair the core at the pool" : "Wait until the core is cold, then repair it at the pool";
+        if (reactor.Rods.AreHeld) return "Power grows fast. The rods wait until it slows down";
         if (reactor.Core.Power > 0.1f && !reactor.IsStopped) return GetRunningAdvice(reactor);
         Step[] steps = Get(task);
         for (int i = 0; i < steps.Length; i++)

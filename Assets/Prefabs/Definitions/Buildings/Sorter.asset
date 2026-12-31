@@ -23,27 +23,51 @@ MonoBehaviour:
   Nodes:
   - Direction: 0
     Kind: 0
-    Capacity: 20
+    Capacity: 100
     PipeCell: {x: 5, y: 2}
   - Direction: 1
     Kind: 0
-    Capacity: 20
+    Capacity: 100
     PipeCell: {x: -1, y: 2}
   - Direction: 1
     Kind: 0
-    Capacity: 20
+    Capacity: 100
     PipeCell: {x: 2, y: -1}
   - Direction: 1
     Kind: 0
-    Capacity: 20
+    Capacity: 100
     PipeCell: {x: 2, y: 5}
   Recipes: []
   <Power>k__BackingField:
-    Role: 0
-    Kilowatts: 0
+    Role: 1
+    Kilowatts: 10
     Source: 0
     Stores: 0
     OwnReach: 0
     Points:
     - Position: {x: 1.76, y: 2.6099997, z: 1.76}
       Voltage: 0
+      Node: 0
+  <Task>k__BackingField: {fileID: 11400000, guid: f593ff60c25fa9e48bdb5fca77884681, type: 2}
+  <HasChoice>k__BackingField: 1
+  <ChoiceHint>k__BackingField: What you pick goes straight on, the rest goes to the sides. With nothing picked, it splits everything evenly.
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: -3491033344586930116, guid: cebeb9abd2fec9844a7ccfbb25d96df7, type: 3}
+    CycleNorth: {fileID: -2843816166645503894, guid: cebeb9abd2fec9844a7ccfbb25d96df7, type: 3}
+    CycleSouth: {fileID: 6998267322258029811, guid: cebeb9abd2fec9844a7ccfbb25d96df7, type: 3}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField: []

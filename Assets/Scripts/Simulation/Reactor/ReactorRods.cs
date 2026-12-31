@@ -13,6 +13,8 @@ public class ReactorRods
 
     public float Target { get; private set; }     // where the slider is
     public bool IsDropping { get; private set; }
+    public bool CanGoOut { get; set; } = true;    // or they only go in
+    public bool AreHeld => !CanGoOut && AreMoving && !IsDropping;
 
     public ReactorRods(ReactorRodSettings settings) => this.settings = settings;
 
@@ -63,7 +65,8 @@ public class ReactorRods
     {
         if (IsDropping) SetAll(0f);
         float step = deltaTime * (IsDropping ? 1f / settings.DropTime : settings.Speed * 0.01f);
-        for (int i = 0; i < Groups; i++) positions[i] = Mathf.MoveTowards(positions[i], targets[i], step);
+        for (int i = 0; i < Groups; i++)
+            if (CanGoOut || targets[i] < positions[i]) positions[i] = Mathf.MoveTowards(positions[i], targets[i], step);
     }
 
     // The $ they give back by being out. The middle part of a rod does more than its ends.

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: nuclearreactor
   <DisplayName>k__BackingField: Nuclear Reactor
-  <Prefab>k__BackingField: {fileID: 8704201478952512737, guid: 933a0e3105b155640a807f41da3647c3, type: 3}
+  <Prefab>k__BackingField: {fileID: 1321932375971930221, guid: 933a0e3105b155640a807f41da3647c3, type: 3}
   <Size>k__BackingField: {x: 40, y: 34}
   <Category>k__BackingField: 0
   <Section>k__BackingField: 1
@@ -47,8 +47,11 @@ MonoBehaviour:
     OwnReach: 50
     Points:
     - Position: {x: 17.5, y: 10.6, z: -7.5}
-      Voltage: 1
+      Voltage: 0
+      Node: 0
   <Task>k__BackingField: {fileID: 11400000, guid: 560308a489ae10c4dad5b107dc21c615, type: 2}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
   <LowerPipe>k__BackingField: {fileID: 0}
   <UpperPipe>k__BackingField: {fileID: 0}
   <Clips>k__BackingField:
@@ -58,6 +61,16 @@ MonoBehaviour:
     Stop: {fileID: 0}
     Level: {fileID: 0}
     Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
   <Effects>k__BackingField:
   - Kind: 1
     Point: FX_Steam_01

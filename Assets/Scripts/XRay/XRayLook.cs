@@ -8,12 +8,16 @@ public class XRayLook
     [Header("Colours. The legend has its own copy in GameHUD.uss")]
     public Color32 InputColor = new(60, 145, 255, 255);
     public Color32 OutputColor = new(255, 140, 30, 255);
+    [Tooltip("For wires and nodes that fit every colour.")]
     public Color32 PowerColor = new(255, 215, 50, 255);
 
-    [Header("Colours of the power nodes a tool lights up")]
-    public Color32 PossibleColor = new(130, 255, 90, 255);
-    public Color32 SelectedColor = new(255, 250, 215, 255);
-    [Tooltip("Also for a port with something in front of it.")]
+    [Header("Colours of the nodes of poles, and of their wires")]
+    public Color32 RedColor = new(255, 80, 70, 255);
+    public Color32 BlueColor = new(70, 160, 255, 255);
+    public Color32 WhiteColor = new(240, 240, 240, 255);
+    [Tooltip("The ring around a node that carries all it can.")]
+    public Color32 FullColor = new(255, 40, 20, 255);
+    [Tooltip("For a power node that a wire can't go to, and for a port with something in front of it.")]
     public Color32 RefusedColor = new(255, 55, 50, 255);
 
     [Header("Colours of the pipes")]
@@ -50,8 +54,7 @@ public class XRayLook
     [Min(0.01f)] public float LitPowerNodeSize = 1.2f;
 
     [Header("Thickness in metres")]
-    [Min(0.01f)] public float LowVoltageWire = 0.14f;
-    [Min(0.01f)] public float MediumVoltageWire = 0.18f;
+    [Min(0.01f)] public float NormalWire = 0.16f;
     [Min(0.01f)] public float HighVoltageWire = 0.24f;
 
     [Header("Glow, 0 to 1")]
@@ -65,17 +68,13 @@ public class XRayLook
         return colors[tint % colors.Length];
     }
 
-    public Color32 GetNodeColor(NodeLight light) => light switch
+    public Color32 GetPowerColor(NodeColor color) => color switch
     {
-        NodeLight.Selected => SelectedColor,
-        NodeLight.Refused => RefusedColor,
-        _ => PossibleColor
+        NodeColor.Red => RedColor,
+        NodeColor.Blue => BlueColor,
+        NodeColor.White => WhiteColor,
+        _ => PowerColor
     };
 
-    public float GetWireThickness(Voltage voltage) => voltage switch
-    {
-        Voltage.Low => LowVoltageWire,
-        Voltage.Medium => MediumVoltageWire,
-        _ => HighVoltageWire
-    };
+    public float GetWireThickness(Voltage voltage) => voltage == Voltage.High ? HighVoltageWire : NormalWire;
 }

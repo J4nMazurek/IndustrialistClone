@@ -15,8 +15,11 @@ public class ReactorAlarms
         public string StopReason;
 
         public bool IsOn { get; set; }
+        public float LastOn { get; set; } = float.NegativeInfinity;   // in Reactor.Time
         public bool IsNew { get; set; }   // flashes until somebody presses Silence
     }
+
+    private const float QuietTime = 30f;   // seconds. One that comes back sooner isn't news.
 
     private readonly Reactor reactor;
 
@@ -61,7 +64,9 @@ public class ReactorAlarms
         foreach (Tile tile in Tiles)
         {
             bool isWrong = tile.IsWrong();
-            if (isWrong && !tile.IsOn)
+            bool isRepeated = reactor.Time - tile.LastOn < QuietTime;
+            if (isWrong) tile.LastOn = reactor.Time;
+            if (isWrong && !tile.IsOn && !isRepeated)
             {
                 tile.IsNew = true;
                 IsLoud = true;

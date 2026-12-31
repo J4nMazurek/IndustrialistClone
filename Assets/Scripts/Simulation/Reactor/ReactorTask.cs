@@ -114,6 +114,14 @@ public class ReactorTask : BuildTask
         return Reactor.IsHeatStuck ? BuildStatus.MissingInput : BuildStatus.Working;
     }
 
+    public override bool IsBroken => Reactor.IsBroken;   // for the Alarm Siren
+
+    // A copy starts cold and on automatic, whoever was in control here
+    public override object CopySettings() => (Reactor.Autopilot.Knob, HasRoomLights);
+
+    public override void PasteSettings(object settings) =>
+        (Reactor.Autopilot.Knob, HasRoomLights) = ((float, bool))settings;
+
     public override bool HasProblem => Reactor.IsBroken || (Reactor.IsStopped && !Reactor.Autopilot.IsOn) || Reactor.Alarms.IsLoud;
 
     public override string StateText

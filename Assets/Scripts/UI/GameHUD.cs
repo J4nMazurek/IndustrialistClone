@@ -6,7 +6,8 @@ using Cursor = UnityEngine.Cursor;
 
 // Everything on screen. Sits on "UI" in the Hierarchy, next to the PanelRenderer with GameHUD.uxml.
 // It owns the construction mode and the panels, and tells the signs and the ConstructionTools.
-// The recipe book is not a mode: it opens in both views, on top of whatever is going on.
+// The recipe book is not a mode: it opens in both views, on top of whatever is going on. Neither is the panel to
+// pick something for a building.
 // Escape opens the pause menu when there is nothing else left to close.
 [RequireComponent(typeof(PanelRenderer))]
 public class GameHUD : MonoBehaviour
@@ -19,6 +20,8 @@ public class GameHUD : MonoBehaviour
     [Header("Signs")]
     [Tooltip("Seconds that a notice stays, like what was just undone.")]
     [SerializeField, Min(0f)] private float noticeTime = 2.5f;
+    [Tooltip("Seconds that the sign shows what a delivery earned. More of them in that time are added up.")]
+    [SerializeField, Min(0f)] private float earnedTime = 4f;
     [Tooltip("Seconds until the sign of the machine or pipe you point at gets new numbers.")]
     [SerializeField, Min(0f)] private float inspectRefreshTime = 0.2f;
     [Tooltip("The clock goes forward in steps of this many minutes.")]
@@ -36,7 +39,8 @@ public class GameHUD : MonoBehaviour
     public bool IsMenuOpen { get; private set; }   // stays true while the recipe book is on top of it
     public bool IsBookOpen { get; private set; }
     public bool IsPaused { get; private set; }
-    public bool IsPanelOpen => IsMenuOpen || IsBookOpen || IsPaused;
+    public bool IsChoosing => choosingFor != null;
+    public bool IsPanelOpen => IsMenuOpen || IsBookOpen || IsChoosing || IsPaused;
     public int PipeTier { get; private set; } = 1;
     public ResourceKind PipeKind { get; private set; } = ResourceKind.Item;
 
@@ -47,13 +51,17 @@ public class GameHUD : MonoBehaviour
     private StatusSign statusSign;
     private InspectView inspect;
     private ControlSign controlSign;
-    private HUDPanel menuPanel, bookPanel, pausePanel;
+    private MoneySign moneySign;
+    private HUDPanel menuPanel, bookPanel, choicePanel, pausePanel;
     private BuildMenuView menu;
     private RecipeBookView book;
+    private ChoiceView choice;
     private PauseMenuView pauseMenu;
     private FPSSign fpsSign;
 
+    private Build choosingFor;       // the building the player is picking something for, or null
     private InputActionMap playerMap;
+    private InputAction interact;
     private HUDShortcuts shortcuts;
     private bool wasTopDown;
     private int lastChangeFrame = -1;     // the frame in which a mode or panel last changed
@@ -67,8 +75,10 @@ public class GameHUD : MonoBehaviour
         panel = GetComponent<PanelRenderer>();
         panel.RegisterUIReloadCallback(BindUI);
         playerMap = playerInput.actions.FindActionMap("Player", true);
+        interact = playerMap.FindAction("Interact", true);
         shortcuts = new HUDShortcuts(playerInput.actions);
         constructionTools.Finished += LeaveMode;
+        controlHand.ChoiceWanted += ChooseFor;
         settings.Load();
     }
 
@@ -85,6 +95,7 @@ public class GameHUD : MonoBehaviour
         SelectedBuild = null;
         IsMenuOpen = false;
         IsBookOpen = false;
+        choosingFor = null;
         IsPaused = false;
         Time.timeScale = 1f;
 
@@ -103,6 +114,7 @@ public class GameHUD : MonoBehaviour
     {
         panel.UnregisterUIReloadCallback(BindUI);
         if (constructionTools != null) constructionTools.Finished -= LeaveMode;
+        if (controlHand != null) controlHand.ChoiceWanted -= ChooseFor;
     }
 
     private void BindUI(PanelRenderer sender, VisualElement root, int version)
@@ -111,11 +123,13 @@ public class GameHUD : MonoBehaviour
         boundVersion = version;
         hud = root.Q("hud");
 
-        InputAction interact = playerMap.FindAction("Interact");
-        inspect = new InspectView(root.Q("inspect"), interact != null ? interact.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions) : "E");
+        inspect = new InspectView(root.Q("inspect"),
+            interact.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions),   // or it says "Hold E"
+            constructionTools.XRay.GetPowerColor);
         controlSign = new ControlSign(root);
         statusSign = new StatusSign(root.Q("status"));
         signs = new HUDSigns(root, playerMap.FindAction("SwitchCamera"));
+        moneySign = new MoneySign(root);
         fpsSign = new FPSSign(root.Q<Label>("fps-sign"));
         BindPanels(root);
         BindButtons(root);
@@ -145,6 +159,11 @@ public class GameHUD : MonoBehaviour
         book.BuildWanted += Select;
         book.OpenWanted += () => SetBook(true);
 
+        VisualElement choiceRoot = root.Q("choice-panel");
+        choicePanel = new HUDPanel(choiceRoot);
+        choice = new ChoiceView(choiceRoot, recipeBook.Resources);
+        choice.Picked += Pick;
+
         VisualElement pauseRoot = root.Q("pause-menu");
         pausePanel = new HUDPanel(pauseRoot);
         pauseMenu = new PauseMenuView(pauseRoot, settings);
@@ -163,6 +182,7 @@ public class GameHUD : MonoBehaviour
         BindButton("recipes-button", ToggleBook);
         BindButton("close-button", LeaveMode);
         BindButton("close-book-button", ToggleBook);
+        BindButton("close-choice-button", () => ChooseFor(null));
         BindButton("xray-sign", ToggleXRay);
         BindButton("undo-sign", Undo);
         BindButton("redo-sign", Redo);
@@ -186,6 +206,7 @@ public class GameHUD : MonoBehaviour
 
         if (IsBookOpen) book.Search.KeepFocus();
         else if (IsMenuOpen) menu.Search.KeepFocus();
+        else if (IsChoosing && !IsInteractHeld()) choice.Search.KeepFocus();   // or that key types a letter
 
         constructionTools.IsPointerOverHUD = IsPointerOverHUD();
         Weather weather = constructionTools.World.Weather;
@@ -198,9 +219,23 @@ public class GameHUD : MonoBehaviour
         inspect.Show(build, pipe, weather, inspectRefreshTime);
         controlSign.Show(controlHand, IsPanelOpen);
         signs.ShowWeather(weather, clockStep);
+        moneySign.Show(constructionTools.World.Wallet, earnedTime);
         fpsSign.Show(settings.ShowsFPS);
 
-        UseShortcuts();
+        // In first person ControlHand does this with the interact key
+        if (build != null && WasClickedFromAbove()) controlHand.Interact(build);
+        else UseShortcuts();
+    }
+
+    private bool WasClickedFromAbove() => CameraController.IsTopDown && !constructionTools.IsPointerOverHUD &&
+        Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+
+    // Also while a panel is open and the action itself is off
+    private bool IsInteractHeld()
+    {
+        foreach (InputControl control in interact.controls)
+            if (control.IsPressed()) return true;
+        return false;
     }
 
     private bool IsPointerOverHUD()
@@ -274,6 +309,8 @@ public class GameHUD : MonoBehaviour
         if (IsPaused) SetPaused(false);
         else if (IsBookOpen && book.Search.HasQuery) book.Search.Clear();
         else if (IsBookOpen) SetBook(false);
+        else if (IsChoosing && choice.Search.HasQuery) choice.Search.Clear();
+        else if (IsChoosing) ChooseFor(null);
         else if (IsMenuOpen && menu.Search.HasQuery) menu.Search.Clear();
         else if (CurrentMode != ConstructionMode.None) LeaveMode();
         else SetPaused(true);
@@ -311,7 +348,24 @@ public class GameHUD : MonoBehaviour
     {
         if (!isActiveAndEnabled) return;
         IsBookOpen = open;
+        choosingFor = null;
         ApplyPanels();
+    }
+
+    // Opens the panel to pick something for this building, or closes it without one
+    private void ChooseFor(Build build)
+    {
+        if (!isActiveAndEnabled) return;
+        choosingFor = build;
+        if (build != null) choice.Open(build);
+        ApplyPanels();
+    }
+
+    private void Pick(ResourceDefinition resource)
+    {
+        if (choosingFor == null) return;
+        constructionTools.WorldController.SetChoice(choosingFor, resource);
+        ChooseFor(null);
     }
 
     private void SetPaused(bool isPaused)
@@ -335,6 +389,7 @@ public class GameHUD : MonoBehaviour
         SelectedBuild = building;
         IsMenuOpen = openMenu;
         IsBookOpen = false;
+        choosingFor = null;
         ApplyPanels();
 
         if (mode == ConstructionMode.Piping) constructionTools.SetPipe(PipeKind, PipeTier);
@@ -348,8 +403,10 @@ public class GameHUD : MonoBehaviour
         {
             menu.Search.Clear();
             book.Search.Clear();
+            choice.Search.Clear();
             if (!IsMenuOpen || IsBookOpen) menu.Search.Blur();
             if (!IsBookOpen) book.Search.Blur();
+            if (!IsChoosing) choice.Search.Blur();
         }
         constructionTools.IsPaused = IsPanelOpen;
         GiveControlToPlayer(!IsPanelOpen);
@@ -376,6 +433,7 @@ public class GameHUD : MonoBehaviour
 
         menuPanel.SetOpen(IsMenuOpen && !IsBookOpen);
         bookPanel.SetOpen(IsBookOpen);
+        choicePanel.SetOpen(IsChoosing);
         pausePanel.SetOpen(IsPaused);
         statusSign.Refresh(CurrentMode, SelectedBuild, IsPanelOpen);
         signs.Refresh(this, constructionTools);

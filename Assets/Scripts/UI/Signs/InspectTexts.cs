@@ -12,6 +12,7 @@ public static class InspectTexts
     {
         if (build.Junction != null) return "Two pipes cross here without joining";
         if (!build.IsOn) return "Switched off";
+        if (TaskTexts.GetState(build) is string taskState) return taskState;
 
         PowerDefinition power = build.Definition.Power;
         bool onlyDoesPower = power.Role is not (PowerRole.None or PowerRole.Consumer) && build.ActiveRecipe == null;
@@ -33,10 +34,38 @@ public static class InspectTexts
 
     public static bool HasProblem(Build build)
     {
+        if (TaskTexts.HasProblem(build)) return true;
         bool isStuck = build.GetStatus(out _) is
             BuildStatus.TooCold or BuildStatus.TooHot or BuildStatus.OutputFull or BuildStatus.NoPower;
-        bool isBadPole = build.Definition.Power.Role == PowerRole.Pole && (build.IsFull || !build.HasSource);
-        return isStuck || isBadPole || IsSlow(build) || (build.IsOn && build.Task is { HasProblem: true });
+        return isStuck || IsSlow(build) || HasPowerProblem(build);
+    }
+
+    private static bool HasPowerProblem(Build build) => build.Definition.Power.Role switch
+    {
+        PowerRole.Pole => IsAnyFull(build) || !HasWireIn(build),
+        PowerRole.Battery => !HasWireIn(build),
+        _ => false
+    };
+
+    private static bool IsAnyFull(Build build)
+    {
+        foreach (PowerNode node in build.PowerNodes)
+            if (node.IsFull) return true;
+        return false;
+    }
+
+    private static bool HasWireIn(Build build)
+    {
+        foreach (PowerNode node in build.PowerNodes)
+            if (node.HasWireIn) return true;
+        return false;
+    }
+
+    private static bool HasWireOut(Build build)
+    {
+        foreach (PowerNode node in build.PowerNodes)
+            if (node.HasWireOut) return true;
+        return false;
     }
 
     private static bool IsSlow(Build build) =>
@@ -65,21 +94,28 @@ public static class InspectTexts
         };
     }
 
-    private static string GetNoPowerReason(Build build)
+    public static string GetNoPowerReason(Build build)
     {
         if (build.Wires.Count == 0) return "Needs a wire to a power source";
-        if (!build.HasSource) return "Its wires don't come from a power source";
-        if (build.BlockedBy != null) return $"Not enough power gets through the {build.BlockedBy.Definition.Title}";
-        return "There is no power left for it";
+        return FindFullSource(build) is Build full ? DescribeFull(full) : "No power comes in";
     }
 
     private static string GetWorkingState(Build build)
     {
         if (!IsSlow(build)) return "Working";
-        string reason = build.BlockedBy != null
-            ? $"no more power gets through the {build.BlockedBy.Definition.Title}"
-            : "there is too little power";
-        return $"Only {build.Speed:0%} speed, {reason}";
+        string reason = FindFullSource(build) is Build full ? DescribeFull(full) : "Too little power";
+        return $"Only {build.Speed:0%} speed. {reason}";
+    }
+
+    private static string DescribeFull(Build build) => $"The {build.Definition.Title} before it is full";
+
+    // The pole or battery that a machine is wired to, if that carries all it can. Further back you can see it in the
+    // x-ray view.
+    private static Build FindFullSource(Build machine)
+    {
+        foreach (Wire wire in machine.Wires)
+            if (wire.FromNode.IsFull) return wire.From;
+        return null;
     }
 
     private static string GetGeneratorState(PowerDefinition power, Weather weather, string interactKey)
@@ -101,25 +137,40 @@ public static class InspectTexts
     private static string GetPoleState(Build pole)
     {
         if (pole.Wires.Count == 0) return "Not connected";
-        if (!pole.HasWireIn) return "No wire brings power here";
-        if (!pole.HasSource) return "Its wires don't come from a power source";
-        if (!pole.HasWireOut) return "No wire takes power away from here";
-        if (pole.IsFull) return "Full. Add a second line or a stronger pole";
+        if (!HasWireIn(pole)) return "All its wires take power away. R turns a wire";
+        if (!HasWireOut(pole)) return "No wire takes power away. R turns a wire";
+        if (IsAnyFull(pole)) return "Full. Add a second line or a stronger pole";
         return DescribeWires(pole.Definition.Power);
     }
 
     private static string GetBatteryState(Build battery)
     {
         if (battery.Wires.Count == 0) return "Not connected";
-        if (!battery.HasWireIn) return "Doesn't charge, no wire brings power here";
-        if (!battery.HasWireOut) return "Only stores power, no wire takes it away";
-        return DescribeWires(battery.Definition.Power);
+        if (!HasWireIn(battery)) return "Doesn't charge, all its wires take power away. R turns a wire";
+        if (!HasWireOut(battery)) return "Only stores power, no wire takes it away";
+        return battery.PowerNodes[0].IsFull ? "Gives all it can" : "Charges slower the fuller it is";
+    }
+
+    // "Red, 800 kW". The kW are what leaves it.
+    public static string GetNodeFlow(PowerNode node)
+    {
+        string name = node.Color == NodeColor.None ? "Carries" : GetName(node.Color);
+        return $"{char.ToUpperInvariant(name[0])}{name.Substring(1)} {Power(node.Leaves)}";
+    }
+
+    public static string GetNodeState(PowerNode node)
+    {
+        if (node.Wires.Count == 0) return "Not connected";
+        if (!node.HasWireIn) return "No wire in";
+        if (!node.HasWireOut) return "No wire out";
+        string most = Power(node.Build.Definition.Power.Kilowatts);
+        return node.IsFull ? $"Full, {most} at most" : $"of {most}";
     }
 
     public static string GetConnection(Build machine)
     {
         if (machine.Wires.Count == 0) return "Not connected";
-        return machine.HasSource ? "Uses power" : "No power source";
+        return machine.HasPower ? "Uses power" : "No power";
     }
 
     public static string GetUse(Build machine)
@@ -139,11 +190,11 @@ public static class InspectTexts
     public static string GetBatteryUse(Build battery)
     {
         if (battery.Wires.Count == 0) return "Not connected";
-        if (battery.PowerFlow >= LeastPower) return $"Charges with {Power(battery.PowerFlow)}";
-        if (battery.PowerFlow <= -LeastPower) return $"Gives {Power(-battery.PowerFlow)}";
+        PowerNode node = battery.PowerNodes[0];
+        float charging = node.Arrives - node.Leaves;
+        if (charging >= LeastPower) return $"Charges with {Power(charging)}";
+        if (charging <= -LeastPower) return $"Loses {Power(-charging)}";
         if (battery.Stored >= battery.Definition.Power.Stores * FullBattery) return "Full";
-        return battery.Stored < EmptyBattery ? "Empty" : "Not in use";
+        return battery.Stored < EmptyBattery ? "Empty" : "Stays the same";
     }
-
-    public static bool PassesPowerOn(Build build) => build.IsFull || build.PowerPassed >= LeastPower;
 }

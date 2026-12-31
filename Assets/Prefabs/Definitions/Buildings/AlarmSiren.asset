@@ -23,11 +23,41 @@ MonoBehaviour:
   Nodes: []
   Recipes: []
   <Power>k__BackingField:
-    Role: 0
-    Kilowatts: 0
+    Role: 1
+    Kilowatts: 5
     Source: 0
     Stores: 0
     OwnReach: 0
     Points:
     - Position: {x: 0, y: 0.63, z: -0.27999988}
       Voltage: 0
+      Node: 0
+  <Task>k__BackingField: {fileID: 11400000, guid: 7212b5c8c6b817f4985bd8eec31b7b4f, type: 2}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 0}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: -5605564101258176025, guid: 2be30670115a71845a5f8806708c2ecb, type: 3}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField:
+  - Kind: 5
+    Point: FX_Light_Beacon_01
+    Size: 16
+    Color: {r: 1, g: 0.1, b: 0.06, a: 1}
+    From: 0.05
+    To: 0.55

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 using static HUDParts;
+using static HUDTexts;
 
 // The recipe book: every item on the left, and a page with how to make and use the chosen one.
 // The trail above the page leads back to the pages before it. Pins are the recipes that stay on screen.
@@ -132,6 +133,7 @@ public class RecipeBookView
         else if (trail[^1] is ResourceDefinition resource)
         {
             AddPageTitle(resource.Icon, resource.DisplayName);
+            pageBody.Add(Text(resource.CanBeSold ? $"A depot pays {Price(resource.Price)} for one" : "Nobody buys this", "page-price"));
             AddRecipes("How to make it", book.GetMakers(resource), resource, "No machine makes this yet.");
             AddRecipes("What it's used for", book.GetUsers(resource), resource, "No machine uses this yet.");
         }

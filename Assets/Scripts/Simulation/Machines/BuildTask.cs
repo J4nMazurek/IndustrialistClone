@@ -5,11 +5,31 @@ using UnityEngine;
 public abstract class BuildTask
 {
     protected Build Build { get; }
+    protected World World { get; private set; }   // null for a building that isn't placed
 
     protected BuildTask(Build build) => Build = build;
 
+    // When its building is placed, and again when undo puts it back
+    public void Enter(World world) => World = world;
+
     // Every step of the world, after the recipe if there is one
     public abstract void Tick(float deltaTime);
+
+    // ---- Only for buildings without any recipe ----
+
+    public virtual BuildStatus Status => BuildStatus.NoRecipe;
+
+    // Something arrives at an input. Returns how much went in. What comes out again, the task puts in the output nodes.
+    public virtual int Insert(int nodeIndex, ResourceDefinition resource, int amount, float temperature) => 0;
+
+    // ---- For the animations, the signs and the alarm ----
+
+    public virtual float Level => 0f;      // 0 to 1, how full it is
+    public virtual float Progress => 0f;   // 0 to 1, of the job it's doing
+    public virtual float JobTime => 0f;    // seconds one job takes
+    public virtual bool IsBroken => false;
+
+    protected bool LacksPower => Build.NeedsPower && !Build.HasPower;
 
     // ---- For a task that does the work of the recipe itself, like the reactor ----
     // Its recipe then only says what goes in and out, for the pipes and the recipe book.
@@ -32,10 +52,14 @@ public abstract class BuildTask
     // ---- Operate mode ----
 
     // What the interact key does when the player looks at the building from close by, like "Take 10 Coal".
-    // Null = nothing.
+    // Null = nothing. ControlHand is the only one that looks at that key.
     public virtual string InteractText => null;
-    public virtual void Interact() { }                      // when the key goes down
+    public virtual void Interact() { }                      // when the key goes down, or with a click from above
     public virtual void HoldInteract(float deltaTime) { }   // every frame while it is down
+
+    // What the player set, for a copy of the building. Not what happened to it since then. Null = nothing.
+    public virtual object CopySettings() => null;
+    public virtual void PasteSettings(object settings) { }   // what CopySettings of the same kind of task gave
 
     // The buttons, levers, lamps and gauges on its model. Null = none, except the ones every machine can have.
     public virtual ControlBoard Board => null;
@@ -45,4 +69,7 @@ public abstract class BuildTask
 public abstract class BuildTaskDefinition : ScriptableObject
 {
     public abstract BuildTask Create(Build build);
+
+    // Metres around the building in which it does something, shown while placing it. 0 = nothing to show.
+    public virtual float ShownReach => 0f;
 }

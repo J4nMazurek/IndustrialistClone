@@ -19,10 +19,8 @@ public class ControlHand : MonoBehaviour
     [SerializeField] private FirstPersonCameraMovement look;
 
     [Header("Reach")]
-    [Tooltip("Metres from the eyes to a button or lever.")]
+    [Tooltip("Metres from the eyes to a button or lever. For a whole building it is the Inspect Distance of the construction tools.")]
     [SerializeField, Min(0.5f)] private float reach = 2.9f;
-    [Tooltip("Metres to a building, for what it does with the interact key.")]
-    [SerializeField, Min(0.5f)] private float buildingReach = 4f;
     [Tooltip("Degrees you can look past something and still have it.")]
     [SerializeField, Range(0f, 15f)] private float forgiving = 2.5f;
     [Tooltip("Metres the dot in the middle of the screen shows from.")]
@@ -48,6 +46,8 @@ public class ControlHand : MonoBehaviour
     private string key;              // the name of the interact key
     private float dragged;           // the value while it is held, not rounded
     private Build pointedBuild;      // with something for the interact key
+
+    public event Action<Build> ChoiceWanted;         // the HUD opens the panel to pick something
 
     public ControlPart Target { get; private set; }   // what the player looks at or holds, or null
     public bool IsHolding => Target is { IsHeld: true };
@@ -76,7 +76,7 @@ public class ControlHand : MonoBehaviour
     {
         Camera view = Camera.main;
         pointedBuild = null;
-        if (CameraController.IsTopDown || tools.IsPaused || view == null || !look.isActiveAndEnabled)
+        if (CameraController.IsTopDown || tools.IsPaused || view == null)
         {
             LetGo();
             Target = null;
@@ -133,10 +133,24 @@ public class ControlHand : MonoBehaviour
 
     private void UseBuilding()
     {
-        if (!tools.Pointer.TryGetPointedAt(buildingReach, out Build build, out _) || build?.Task?.InteractText == null) return;
+        if (!tools.TryGetPointedAt(out Build build, out _) || GetInteractText(build) == null) return;
         pointedBuild = build;
-        if (interact.WasPressedThisFrame()) build.Task.Interact();
-        if (interact.IsPressed()) build.Task.HoldInteract(Time.deltaTime);
+        if (interact.WasPressedThisFrame()) Interact(build);
+        if (interact.IsPressed()) build.Task?.HoldInteract(Time.deltaTime);
+    }
+
+    // The one place for what the interact key does with a whole building. The HUD also calls Interact, for a click from
+    // above, so both do the same.
+    private static string GetInteractText(Build build)
+    {
+        if (build == null) return null;
+        return build.Definition.HasChoice ? "Pick what it is for" : build.Task?.InteractText;
+    }
+
+    public void Interact(Build build)
+    {
+        if (build.Definition.HasChoice) ChoiceWanted?.Invoke(build);
+        else build.Task?.Interact();
     }
 
     // ---- Using it ----
@@ -240,7 +254,7 @@ public class ControlHand : MonoBehaviour
         {
             Title = pointedBuild.Definition.Title;
             Value = "";
-            Hint = $"{key}  {pointedBuild.Task.InteractText}";
+            Hint = $"{key}  {GetInteractText(pointedBuild)}";
         }
         else Title = null;
     }

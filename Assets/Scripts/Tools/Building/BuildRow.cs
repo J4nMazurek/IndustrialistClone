@@ -20,7 +20,7 @@ public class BuildRow
     public Build Target { get; set; }
     public Build LastPlaced { get; set; }      // shift wires the next one to it
 
-    // Power goes from the end of the row to its start. Depends on what is at its two ends.
+    // Power goes from the end of the row to its start, because it starts at a machine or ends at a generator
     public bool IsBackwards { get; private set; }
 
     public IReadOnlyList<Vector2Int> Origins => origins;   // bottom-left cells, worked out by Fill
@@ -55,6 +55,12 @@ public class BuildRow
         return IsChained && CanChain ? LastPlaced : null;
     }
 
+    // Poles stand across the row, so their wires hang side by side
+    public void TurnAcross()
+    {
+        if (Definition.Power.NodeCount > 1 && Size.x == Size.y) Rotation = Pull.x != 0 ? 1 : 0;
+    }
+
     public void Fill(World world, int longest)
     {
         this.world = world;
@@ -82,7 +88,7 @@ public class BuildRow
     {
         if (Pull == Vector2Int.zero || (Source == null && Target == null)) return false;
         Build pole = Build.NotInWorld(Definition, Start, Rotation);
-        return WireDirection.IsBackwards(Source ?? pole, Target ?? pole);
+        return WireRules.IsBackwards(Source ?? pole, pole) || WireRules.IsBackwards(pole, Target ?? pole);
     }
 
     private void AddSideBySide(int cells)

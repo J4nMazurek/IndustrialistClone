@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Hanging wires. Click one building and then another, or drag from one to the other. Power goes the way you click,
-// except where that can't be meant (WireDirection), and R turns a wire around. Doing the same between
-// two that are connected takes the wire away. With shift held the next wire starts right away.
+// and R turns a wire around. On a node of a pole you get a wire of that color, on the pole itself all of its colors.
+// Doing the same between two that are connected takes the wires away. With shift held the next wire starts right away.
 // Sits on "Construction tools".
 public class WireTool : ConstructionTool
 {
@@ -12,39 +12,44 @@ public class WireTool : ConstructionTool
     [Tooltip("How high above the ground the loose end of a wire hangs at the cursor, in metres.")]
     [SerializeField, Min(0f)] private float looseEndHeight = 1f;
 
-    private readonly Vector3[] looseEnd = new Vector3[1];
-    private readonly GameObject[] markedWire = new GameObject[1];
-    private readonly List<(Vector3 from, Vector3 to)> directions = new();   // of the power
-
-    private Build start;             // null = nothing picked yet
+    private WirePick start;
     private bool isChained;          // the start was the end of the wire before, because shift is held
     private bool isStartPressed;     // the button went down on the start, so it can be dragged to the other end
     private bool isTurned;           // R was pressed, so this wire goes the other way
-    private Build justWired;         // a second click on it by accident doesn't undo the wire
+    private WirePick justWired;      // a second click on it by accident doesn't undo the wire
+
+    // Between the start and the target
+    private readonly List<(WireEnd atStart, WireEnd atTarget)> added = new();   // what a click would hang
+    private readonly List<Wire> existing = new();                               // what is there already
 
     private WireSituation shown;
     private int shownRevision = -1;  // -1 = nothing is showing
+    private readonly List<GameObject> markedWires = new();
+    private readonly List<WireLine> lines = new();
+    private readonly List<WireArrows> arrows = new();
 
-    private readonly List<(Build build, NodeLight light)> lights = new();
-    private readonly List<Build> reachable = new();   // kept until something changes, it goes through all buildings
-    private Build reachableFrom;
+    private readonly List<LitNode> lights = new();
+    private readonly List<WireEnd> reachable = new();   // kept until something changes, it goes through all buildings
+    private WirePick reachableFrom;
     private int reachableRevision = -1;
 
     public override XRayFocus Focus => XRayFocus.Power;
-    public override bool IsBusy => base.IsBusy || start != null;
+    public override bool IsBusy => base.IsBusy || !start.IsNone;
 
     public override void StopTool()
     {
         base.StopTool();
-        start = null;
-        justWired = null;
+        start = default;
+        justWired = default;
         isChained = false;
         isStartPressed = false;
         isTurned = false;
+        added.Clear();
+        existing.Clear();
         shownRevision = -1;
         shown = default;
         reachable.Clear();
-        reachableFrom = null;
+        reachableFrom = default;
         reachableRevision = -1;
         targetFinder.Forget();
     }
@@ -54,51 +59,60 @@ public class WireTool : ConstructionTool
         PressState press = Pointer.ReadPress();
         if (Pointer.IsRightClicked)
         {
-            if (start == null)
+            if (start.IsNone)
             {
                 Finish();
                 return;
             }
-            start = null;
+            start = default;
             isTurned = false;
             Pointer.DropPress();
             press = PressState.None;
         }
-        if (isChained && press == PressState.None && !Pointer.IsChainHeld) start = null;
-        if (start == null) isChained = false;
+        if (isChained && press == PressState.None && !Pointer.IsChainHeld) start = default;
+        if (start.IsNone) isChained = false;
 
         Build unwired = null;
-        Build target = Pointer.IsOverHUD ? null : targetFinder.Find(World, Pointer, start, out unwired);
-        if (target != justWired) justWired = null;
+        WirePick target = Pointer.IsOverHUD ? default : targetFinder.Find(World, Pointer, start, out unwired);
+        if (target.Build != justWired.Build) justWired = default;
         if (press == PressState.Started) PickStart(target);
 
+        WireProblem problem = FindWires(target);
         Wire pointed = FindPointedWire(target);
         if (Pointer.IsRotatePressed) Turn(pointed, target);
 
-        WireSituation situation = Describe(target, unwired, pointed, press);
+        WireSituation situation = Describe(target, problem, unwired, pointed, press);
         Show(situation);
 
-        if (press == PressState.Started && target == null && unwired != null) Effects.Refuse();
+        if (press == PressState.Started && target.IsNone && unwired != null) Effects.Refuse();
         if (press == PressState.Released) FinishPress(situation);
     }
 
-    private void PickStart(Build target)
+    private void PickStart(WirePick target)
     {
-        isStartPressed = start == null && target != null;
+        isStartPressed = start.IsNone && !target.IsNone;
         if (!isStartPressed) return;
         start = target;
-        justWired = null;
+        justWired = default;
         isTurned = false;
     }
 
-    private Wire FindPointedWire(Build target)
+    private WireProblem FindWires(WirePick target)
     {
-        if (start != null) return target != null ? GetWireTo(target) : null;
+        if (!start.IsNone && !target.IsNone) return WireRules.Check(start, target, added, existing);
+        added.Clear();
+        existing.Clear();
+        return WireProblem.None;
+    }
+
+    private Wire FindPointedWire(WirePick target)
+    {
+        if (!start.IsNone) return added.Count == 0 && existing.Count > 0 ? existing[0] : null;
         return !Pointer.IsOverHUD && wirePicker.TryFind(World, out Wire wire) ? wire : null;
     }
 
     // The wire that is there, or the one that is being drawn
-    private void Turn(Wire pointed, Build target)
+    private void Turn(Wire pointed, WirePick target)
     {
         if (pointed != null ? !WireDirection.CanTurn(pointed) : !CanTurnNew(target))
         {
@@ -106,41 +120,40 @@ public class WireTool : ConstructionTool
             return;
         }
         if (pointed == null) isTurned = !isTurned;
-        else if (!Pointer.IsChainHeld) WorldController.TurnAround(pointed);
-        else
+        else if (Pointer.IsChainHeld)
             foreach (Wire wire in WireDirection.FindLine(pointed)) WorldController.TurnAround(wire);
+        else if (start.IsNone) WorldController.TurnAround(pointed);
+        else
+            foreach (Wire wire in existing) WorldController.TurnAround(wire);
     }
 
-    private bool CanTurnNew(Build target) =>
-        start != null && target != null && WireRules.CanSend(start, target) && WireRules.CanSend(target, start);
+    private bool CanTurnNew(WirePick target) => !start.IsNone && !target.IsNone &&
+        WireRules.CanSend(start.Build, target.Build) && WireRules.CanSend(target.Build, start.Build);
 
-    private WireSituation Describe(Build target, Build unwired, Wire pointed, PressState press)
+    private WireSituation Describe(WirePick target, WireProblem problem, Build unwired, Wire pointed, PressState press)
     {
         WireSituation situation = new()
         {
             Start = start,
             Target = target,
+            Problem = problem,
+            WireCount = added.Count > 0 ? added.Count : existing.Count,
+            Color = added.Count == 1 ? Wire.GetColor(added[0].atStart.Node, added[0].atTarget.Node) : NodeColor.None,
             Unwired = unwired,
             Pointed = pointed,
             IsHeld = press is PressState.Started or PressState.Held,
             CanTurn = pointed != null ? WireDirection.CanTurn(pointed) : CanTurnNew(target),
             IsStartPressed = isStartPressed,
             IsChainHeld = Pointer.IsChainHeld,
-            IsJustWired = justWired != null
+            IsJustWired = !justWired.IsNone
         };
-        if (start == null) return situation;
+        if (start.IsNone) return situation;
 
-        if (target != null)
-        {
-            situation.Problem = WireRules.Check(start, target, out situation.AtStart, out situation.AtTarget);
-            bool isBackwards = WireDirection.IsBackwards(start, target);
-            situation.IsBackwards = situation.CanTurn ? isBackwards != isTurned : isBackwards;
-        }
+        if (!target.IsNone) situation.IsBackwards = WireRules.IsBackwards(start.Build, target.Build, isTurned);
         else if (!Pointer.IsOverHUD && Pointer.TryGetGroundPoint(out situation.LooseEnd))
         {
             situation.HasLooseEnd = true;
-            situation.IsTooLong =
-                Wire.GetDistance(WirePoints.GetAnyCenter(start), situation.LooseEnd) > start.Definition.Power.Reach;
+            situation.IsTooLong = Wire.GetDistance(GetCenter(start.Build), situation.LooseEnd) > start.Build.Definition.Power.Reach;
         }
         return situation;
     }
@@ -149,53 +162,53 @@ public class WireTool : ConstructionTool
 
     private void FinishPress(WireSituation situation)
     {
-        Build target = situation.Target;
-        if (start == null || target == null) return;        // a drag that missed keeps its start
-        if (isStartPressed && target == start) return;      // that was the first click
-        if (target != justWired) Connect(situation);
+        if (start.IsNone || situation.Target.IsNone) return;                     // a drag that missed keeps its start
+        if (isStartPressed && situation.Target.Build == start.Build) return;     // that was the first click
+        if (situation.Target.Build != justWired.Build) Connect(situation);
     }
 
     private void Connect(WireSituation situation)
     {
-        Build target = situation.Target;
-        WireProblem problem = situation.Problem;
-        if (problem == WireProblem.SameBuilding)
+        WirePick next = GetNextPick(situation.Target);
+        switch (situation.Problem)
         {
-            start = null;
-            return;
+            case WireProblem.SameBuilding:
+                start = default;
+                return;
+            case WireProblem.AlreadyConnected:
+                foreach (Wire wire in existing) WorldController.Remove(wire.InstanceID);
+                break;
+            case WireProblem.None:
+                foreach ((WireEnd atStart, WireEnd atTarget) in added)
+                    if (situation.IsBackwards) WorldController.TryConnect(atTarget, atStart, out _);
+                    else WorldController.TryConnect(atStart, atTarget, out _);
+                break;
+            default:
+                Effects.Refuse();
+                return;
         }
-
-        if (problem == WireProblem.AlreadyConnected) WorldController.Remove(GetWireTo(target).InstanceID);
-        else if (problem != WireProblem.None || !TryHang(target, situation.IsBackwards))
-        {
-            Effects.Refuse();
-            return;
-        }
-        justWired = target;
+        justWired = next;
         isTurned = false;
-        PickNextStart(target);
+        PickNextStart(next);
     }
 
-    private bool TryHang(Build target, bool isBackwards) =>
-        isBackwards ? TryConnect(target, start) : TryConnect(start, target);
+    // A line of one color goes on with that color, also if the player pointed at the whole pole
+    private WirePick GetNextPick(WirePick target)
+    {
+        bool isOneColor = added.Count == 1 && !(start.IsAll && target.IsAll);
+        return isOneColor ? WirePick.One(added[0].atTarget) : target;
+    }
 
     // Several machines on one pole is as common as a line of poles, so a pole keeps the wire for the
     // next machine and passes it on to the next pole. No other wire can start at a machine.
-    private void PickNextStart(Build target)
+    private void PickNextStart(WirePick target)
     {
         isChained = Pointer.IsChainHeld;
-        if (!isChained) start = null;
-        else if (target.Definition.Power.CanPassOn && (!IsPole(start) || IsPole(target))) start = target;
+        if (!isChained) start = default;
+        else if (target.Build.Definition.Power.CanPassOn && (!IsPole(start.Build) || IsPole(target.Build))) start = target;
     }
 
     private static bool IsPole(Build build) => build.Definition.Power.Role == PowerRole.Pole;
-
-    private Wire GetWireTo(Build target)
-    {
-        foreach (Wire wire in start.Wires)
-            if (wire.GetOther(start) == target) return wire;
-        return null;
-    }
 
     // ---- Showing ----
 
@@ -211,27 +224,40 @@ public class WireTool : ConstructionTool
         {
             LightUpNodes(now);
             ShowReach(now);
-            ShowPointedWire(now);
+            ShowPointedWires(now);
+            ShowArrows(now);
             Hint = now.GetHint();
         }
-        if (hasChanged || hasMoved) ShowWire(now);
+        if (hasChanged || hasMoved) ShowWires(now);
     }
 
     // The start, what the player points at, and everything a wire from the start can go to
     private void LightUpNodes(WireSituation now)
     {
         lights.Clear();
-        if (now.Start != null) lights.Add((now.Start, NodeLight.Selected));
-        if (now.Target != null && now.Target != now.Start)
+        AddLights(now.Start, NodeLight.Selected);
+        if (!now.Target.IsNone && now.Target.Build != now.Start.Build)
         {
-            bool isPossible = now.Problem == WireProblem.None || now.IsJustWired;
-            lights.Add((now.Target, isPossible ? NodeLight.Possible : NodeLight.Refused));
+            bool isPossible = now.Problem is WireProblem.None or WireProblem.AlreadyConnected || now.IsJustWired;
+            if (added.Count == 0) AddLights(now.Target, isPossible ? NodeLight.Possible : NodeLight.Refused);
+            foreach ((_, WireEnd atTarget) in added)
+                lights.Add(new LitNode(atTarget, isPossible ? NodeLight.Selected : NodeLight.Refused));
         }
 
         FindReachable();
-        foreach (Build build in reachable)
-            if (build != now.Target) lights.Add((build, NodeLight.Possible));
+        foreach (WireEnd end in reachable)
+            if (end.Build != now.Target.Build) lights.Add(new LitNode(end, NodeLight.Possible));
         XRay.LightUp(lights);
+    }
+
+    private void AddLights(WirePick pick, NodeLight light)
+    {
+        if (pick.IsNone) return;
+        for (int point = 0; point < pick.Build.Definition.Power.Points.Length; point++)
+        {
+            WireEnd end = new(pick.Build, point);
+            if (pick.Includes(end)) lights.Add(new LitNode(end, light));
+        }
     }
 
     private void FindReachable()
@@ -240,68 +266,83 @@ public class WireTool : ConstructionTool
         reachableFrom = start;
         reachableRevision = World.Revision;
         reachable.Clear();
-        if (start == null) return;
+        if (start.IsNone) return;
         foreach (Build build in World.Builds.Values)
-            if (WireRules.CanConnect(start, build)) reachable.Add(build);
+            for (int point = 0; point < build.Definition.Power.Points.Length; point++)
+            {
+                WireEnd end = new(build, point);
+                if (WireRules.CanReach(start, end)) reachable.Add(end);
+            }
     }
 
     // Something that reaches further than the start makes the ring bigger while you point at it
     private void ShowReach(WireSituation now)
     {
-        Build center = now.Start ?? now.Target;
+        Build center = now.Start.Build ?? now.Target.Build;
         if (center == null)
         {
             Preview.HideReach();
             return;
         }
         PowerDefinition power = center.Definition.Power;
-        float reach = now.Target == null ? power.Reach : WireRules.GetReach(power, now.Target.Definition.Power);
-        Preview.ShowReach(WirePoints.GetAnyCenter(center), reach);
+        float reach = now.Target.IsNone ? power.Reach : WireRules.GetReach(power, now.Target.Build.Definition.Power);
+        Preview.ShowReach(GetCenter(center), reach);
     }
 
-    // The wire that a click would take away turns red, one that can only be turned around is blue
-    private void ShowPointedWire(WireSituation now)
+    // While the voltage isn't decided yet, it takes the first one the building has
+    private static Vector3 GetCenter(Build build) => build.GetWireCenter(build.Definition.Power.Points[0].Voltage);
+
+    // The wires that a click would take away turn red, one that can only be turned around is blue
+    private void ShowPointedWires(WireSituation now)
     {
         bool isDoomed = now.Problem == WireProblem.AlreadyConnected;
-        bool isMarked = now.Pointed != null && !(isDoomed && now.IsJustWired);
-        if (isMarked && WorldController.Models.TryGetModel(now.Pointed.InstanceID, out markedWire[0]))
-            Preview.Highlight(markedWire, isDoomed);
+        markedWires.Clear();
+        if (now.Start.IsNone) Mark(now.Pointed);
+        else if (isDoomed && !now.IsJustWired)
+            foreach (Wire wire in existing) Mark(wire);
+
+        if (markedWires.Count > 0) Preview.Highlight(markedWires, isDoomed);
         else Preview.HideHighlight();
     }
 
-    // From the start to the target, or to the cursor if there is none
-    private void ShowWire(WireSituation now)
+    private void Mark(Wire wire)
     {
-        ShowDirection(now);
-        if (now.HasLooseEnd)
-        {
-            looseEnd[0] = now.LooseEnd + Vector3.up * looseEndHeight;
-            Preview.ShowWire(Wire.GetStrands(WirePoints.GetAny(now.Start), looseEnd), Voltage.Low, !now.IsTooLong);
-            return;
-        }
-
-        bool hasNoWire = now.Start == null || now.Target == null ||
-            now.Problem is WireProblem.SameBuilding or WireProblem.AlreadyConnected;
-        if (hasNoWire) Preview.HideWire();
-        else if (now.Problem is WireProblem.None or WireProblem.TooFar)
-            Preview.ShowWire(
-                Wire.GetStrands(now.Start.GetWirePoints(now.AtStart), now.Target.GetWirePoints(now.AtTarget)),
-                WirePoints.GetHighest(now.AtStart, now.AtTarget), now.Problem == WireProblem.None);
-        else
-            Preview.ShowWire(Wire.GetStrands(WirePoints.GetAny(now.Start), WirePoints.GetAny(now.Target)),
-                Voltage.Low, false);
+        if (wire != null && WorldController.Models.TryGetModel(wire.InstanceID, out GameObject model)) markedWires.Add(model);
     }
 
-    // Arrows on the wire that is being drawn, or on the one the player points at. They also show without x-ray.
-    private void ShowDirection(WireSituation now)
+    // From the start to the target, or to the cursor if there is none
+    private void ShowWires(WireSituation now)
     {
-        directions.Clear();
-        if (now.Pointed != null) directions.Add(now.Pointed.Line);
-        else if (now.Start != null && now.Target != null && now.Problem == WireProblem.None)
+        lines.Clear();
+        Voltage voltage = Voltage.Normal;
+        bool isPossible = now.Problem == WireProblem.None && !now.IsTooLong;
+        if (now.HasLooseEnd)
+            for (int point = 0; point < now.Start.Build.Definition.Power.Points.Length; point++)
+            {
+                WireEnd end = new(now.Start.Build, point);
+                if (now.Start.Includes(end)) lines.Add(new WireLine(end.Position, now.LooseEnd + Vector3.up * looseEndHeight));
+            }
+        else if (added.Count > 0)
         {
-            Vector3 atStart = now.Start.GetWireCenter(now.AtStart), atTarget = now.Target.GetWireCenter(now.AtTarget);
-            directions.Add(now.IsBackwards ? (atTarget, atStart) : (atStart, atTarget));
+            voltage = added[0].atStart.Voltage;
+            foreach ((WireEnd atStart, WireEnd atTarget) in added) lines.Add(WireLine.Between(atStart, atTarget));
         }
-        XRay.ShowDirections(directions);
+        else if (!now.Start.IsNone && !now.Target.IsNone &&
+            now.Problem is not (WireProblem.SameBuilding or WireProblem.AlreadyConnected))
+            lines.Add(new WireLine(GetCenter(now.Start.Build), GetCenter(now.Target.Build)));
+        Preview.ShowWire(lines, voltage, isPossible);
+    }
+
+    // On the wires that are being drawn, or on the ones the player points at. They also show without x-ray.
+    private void ShowArrows(WireSituation now)
+    {
+        arrows.Clear();
+        if (now.Start.IsNone && now.Pointed != null) arrows.Add(WireArrows.Of(now.Pointed));
+        foreach (Wire wire in existing)
+            if (now.Problem == WireProblem.AlreadyConnected) arrows.Add(WireArrows.Of(wire));
+        if (now.Problem == WireProblem.None)
+            foreach ((WireEnd atStart, WireEnd atTarget) in added)
+                arrows.Add(now.IsBackwards ? WireArrows.Between(atTarget, atStart) : WireArrows.Between(atStart, atTarget));
+        XRay.ShowDirections(arrows);
     }
 }

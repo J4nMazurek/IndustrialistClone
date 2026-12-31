@@ -43,10 +43,8 @@ public class NoPowerSigns : MonoBehaviour
         }
     }
 
-    // A machine that no power source leads to gets one too, even while it waits for something else.
-    // Having a wire isn't enough, because the poles before it can be without a source.
-    private static bool NeedsSign(Build build) =>
-        build.NeedsPower && build.IsOn && (!build.HasSource || build.GetStatus(out _) == BuildStatus.NoPower);
+    // Also while it waits for something else, so you see it before that arrives
+    private static bool NeedsSign(Build build) => build.NeedsPower && build.IsOn && !build.HasPower;
 
     private void Add(Build build)
     {

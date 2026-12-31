@@ -12,6 +12,7 @@ public class GameRules : MonoBehaviour
     [SerializeField] private PowerRules power = new();
     [SerializeField] private WeatherRules weather = new();
     [SerializeField] private DayRules day = new();
+    [SerializeField] private MoneyRules money = new();
 
     // Awake sets them, so they don't have to be cleaned up between two play sessions
     [NoAutoStaticsCleanup] public static StepRules Steps { get; private set; } = new();
@@ -19,6 +20,7 @@ public class GameRules : MonoBehaviour
     [NoAutoStaticsCleanup] public static PowerRules Power { get; private set; } = new();
     [NoAutoStaticsCleanup] public static WeatherRules Weather { get; private set; } = new();
     [NoAutoStaticsCleanup] public static DayRules Day { get; private set; } = new();
+    [NoAutoStaticsCleanup] public static MoneyRules Money { get; private set; } = new();
 
     private void Awake()
     {
@@ -27,6 +29,7 @@ public class GameRules : MonoBehaviour
         Power = power;
         Weather = weather;
         Day = day;
+        Money = money;
     }
 }
 
@@ -60,18 +63,28 @@ public class PowerRules
 {
     [Tooltip("Metres a wire can go from a building without a reach of its own.")]
     [Min(1f)] public float DefaultReach = 20f;
-    [Tooltip("How many times its own kW a battery passes on, so it can stand in the middle of a line.")]
-    [Min(1f)] public float BatteryPass = 4f;
+    [Tooltip("How many steps of the world power takes from one building to the next. A second has as many steps as Per Second " +
+        "above says. With 1 step and 10 per second it gets through 20 poles in 2 seconds.")]
+    [Range(1, 20)] public int StepsPerHop = 1;
+    [Tooltip("A battery takes in less the fuller it is. This is the part of its kW that is left when it is almost full. " +
+        "Lower = it fills up more slowly at the end.")]
+    [Range(0.001f, 1f)] public float SlowestCharge = 0.05f;
+    [Tooltip("Seconds of its own power that a machine holds. Longer = it speeds up and slows down more gently.")]
+    [Min(0.01f)] public float MachineHolds = 0.25f;
     [Tooltip("Seconds of its own power that a generator holds, because steam comes in bursts.")]
     [Min(0.1f)] public float GeneratorHolds = 2f;
     [Tooltip("Seconds without any power until a machine counts as having none, so its sign doesn't flicker.")]
     [Min(0.01f)] public float DryTime = 1f;
-    [Tooltip("Seconds a building still counts as passing on all it can, so its sign doesn't flicker.")]
+    [Tooltip("Seconds a node still counts as full after it carried all it can, so its sign doesn't flicker.")]
     [Min(0f)] public float FullTime = 1f;
     [Tooltip("How quickly a machine is seen to speed up or slow down when its power changes. Higher = quicker.")]
     [Min(0.1f)] public float SpeedChange = 3f;
     [Tooltip("How far a wire hangs down in the middle, as a part of its length. Counts for wires you place from then on.")]
     [Range(0f, 0.2f)] public float WireSag = 0.06f;
+    [Tooltip("Metres between the wires of a pole in the middle. They bow to the side when its nodes are in line with them, so you can still tell them apart.")]
+    [Min(0f)] public float WireGap = 0.6f;
+    [Tooltip("Metres between the nodes of a pole in the x-ray view, so you can point at each of them.")]
+    [Min(0.1f)] public float NodeSpacing = 1f;
     [Tooltip("Seconds a hand crank keeps turning after the player lets go.")]
     [Min(0.05f)] public float CrankTime = 0.3f;
 }
@@ -152,4 +165,11 @@ public class DayRules
     [Min(1f)] public float FullSun = 1.6f;
     [Tooltip("The part of the night it takes to get dark, and to get light again.")]
     [Range(0.01f, 0.5f)] public float DuskPart = 0.2f;
+}
+
+[Serializable]
+public class MoneyRules
+{
+    [Tooltip("What a new game starts with. What things sell for is the Price on every resource.")]
+    [Min(0f)] public int Start = 1000;
 }

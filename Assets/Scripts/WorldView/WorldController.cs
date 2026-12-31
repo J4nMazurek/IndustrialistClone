@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The link between the rules (World) and what you see and hear. Sits on "World" in the Hierarchy.
-// Tools change the factory only through TryPlace, Remove, TryConnect, TurnAround and PlacePipes, because those
+// Tools change the factory only through TryPlace, Remove, TryConnect, TurnAround, PlacePipes and SetChoice, because those
 // also show the change and remember it for undo.
 [DefaultExecutionOrder(-10)]   // the world moves on before anything shows it
 public class WorldController : MonoBehaviour
@@ -107,7 +107,7 @@ public class WorldController : MonoBehaviour
     }
 
     // Power goes from the first one to the second
-    public bool TryConnect(Build from, Build to, out Wire wire)
+    public bool TryConnect(WireEnd from, WireEnd to, out Wire wire)
     {
         if (!World.TryConnect(from, to, out Wire added))
         {
@@ -119,6 +119,17 @@ public class WorldController : MonoBehaviour
         Show(added);
         Remember(HistoryThing.Wire, 1, 0, () => RemoveWithoutUndo(added), () => RestoreWithoutUndo(added));
         return true;
+    }
+
+    // The same between two whole buildings, with a wire for every color that both have
+    public bool TryConnect(Build from, Build to)
+    {
+        List<(WireEnd from, WireEnd to)> added = new();
+        if (WireRules.Check(WirePick.AllOf(from), WirePick.AllOf(to), added, new()) != WireProblem.None) return false;
+
+        bool hasAdded = false;
+        foreach ((WireEnd start, WireEnd end) in added) hasAdded |= TryConnect(start, end, out _);
+        return hasAdded;
     }
 
     // False if power can only go the way it does now
@@ -140,6 +151,15 @@ public class WorldController : MonoBehaviour
         change.RefreshModels();
         models.RefreshPipes();
         Remember(HistoryThing.Pipe, change.AddedCount, 0, change.Undo, change.Redo);
+    }
+
+    // What the player picks for a building, like what a sorter sends straight on. Null = nothing.
+    public void SetChoice(Build build, ResourceDefinition choice)
+    {
+        ResourceDefinition old = build.Choice;
+        if (choice == old) return;
+        build.Choice = choice;
+        Remember(HistoryThing.Choice, 0, 0, () => build.Choice = old, () => build.Choice = choice);
     }
 
     // Undo and redo return what happened, for the player. Null if there was nothing to do.

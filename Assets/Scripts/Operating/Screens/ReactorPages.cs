@@ -96,7 +96,7 @@ public class ReactorRodPage : ScreenPage
         int x = Margin + 238;
         Canvas.Text(x, 20, "Slider", Look.Text);
         Canvas.Text(x, 32, Percent(rods.Target), Look.Bright, 2);
-        Canvas.Text(x, 60, rods.IsDropping ? "Dropped" : rods.AreMoving ? "Moving" : "Still", rods.IsDropping ? Look.Danger : Look.Text);
+        Canvas.Text(x, 60, rods.IsDropping ? "Dropped" : rods.AreHeld ? "Wait" : rods.AreMoving ? "Moving" : "Still", rods.IsDropping ? Look.Danger : rods.AreHeld ? Look.Warning : Look.Text);
         if (rods.HotSpot > 1f) Canvas.Text(x, 74, "Uneven", Look.Warning);
     }
 }

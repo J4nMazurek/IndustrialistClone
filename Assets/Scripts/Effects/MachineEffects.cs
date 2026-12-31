@@ -15,6 +15,7 @@ public class MachineEffects : MonoBehaviour
     [SerializeField] private ParticleSystem clouds;
     [SerializeField] private ParticleSystem sparks;
     [SerializeField] private MachineLights lights;
+    [SerializeField] private MachineLights floodlights;
 
     [Header("When it shows")]
     [Tooltip("Metres, in first person.")]
@@ -37,6 +38,7 @@ public class MachineEffects : MonoBehaviour
     private readonly Dictionary<int, EffectSource[]> sources = new();   // by instance ID
     private readonly List<EffectSource> nearSources = new();
     private readonly List<EffectSource> nearLights = new();
+    private readonly List<EffectSource> nearFloodlights = new();
     private Material cloudMaterial;   // a copy, because its opacity changes
     private float opacity = 1f;
     private float nextSearch;
@@ -56,7 +58,7 @@ public class MachineEffects : MonoBehaviour
         foreach (BuildEffect effect in effects)
         {
             Transform point = System.Array.Find(parts, part => part.name == effect.Point);
-            if (point) found.Add(new EffectSource(animator, effect, point));
+            if (point) found.Add(new EffectSource(animator, effect, point, model.transform.parent.rotation));
             else Debug.LogWarning($"{build.Definition.name} has no point {effect.Point} in its model.", build.Definition);
         }
         sources[build.InstanceID] = found.ToArray();
@@ -70,7 +72,9 @@ public class MachineEffects : MonoBehaviour
         {
             nearSources.Remove(source);
             nearLights.Remove(source);
+            nearFloodlights.Remove(source);
             lights.Remove(source);
+            floodlights.Remove(source);
         }
     }
 
@@ -109,16 +113,24 @@ public class MachineEffects : MonoBehaviour
         Vector3 center = GetViewCenter(view, out float distance);
         nearSources.Clear();
         nearLights.Clear();
+        nearFloodlights.Clear();
         foreach (EffectSource[] machine in sources.Values)
             foreach (EffectSource source in machine)
             {
                 source.Distance = Vector3.Distance(center, source.Point.position);
                 if (source.Distance >= distance) continue;
-                if (source.Effect.Kind == EffectKind.Light) nearLights.Add(source);
-                else nearSources.Add(source);
+                GetNearList(source.Effect.Kind).Add(source);
             }
         lights.GiveTo(nearLights);
+        floodlights.GiveTo(nearFloodlights);
     }
+
+    private List<EffectSource> GetNearList(EffectKind kind) => kind switch
+    {
+        EffectKind.Light => nearLights,
+        EffectKind.Floodlight => nearFloodlights,
+        _ => nearSources
+    };
 
     // The top-down camera is far up with a narrow view, so there it counts from the middle of what it shows
     private Vector3 GetViewCenter(Camera view, out float distance)

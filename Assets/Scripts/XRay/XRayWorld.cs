@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Everything that is built, as the x-ray view shows it: pipes with their contents and arrows, wires with their
@@ -5,7 +6,8 @@ using UnityEngine;
 // What moves is in two lists of values that the shader looks up, so those are all that is new every frame.
 public class XRayWorld
 {
-    // The states start with one for everything that stands still, then come the pipe networks, then the wires.
+    // The states start with one for everything that stands still, then come the pipe networks, then the wires, then the
+    // nodes of poles and batteries.
     // Pipes stay in the mesh when only wires change, so theirs can't depend on how many wires there are.
     private const int FirstNetworkState = 1;
 
@@ -19,13 +21,15 @@ public class XRayWorld
     private readonly PipeArrows pipes = new();
     private readonly AllPipeContents networks;
     private readonly WirePulses pulses;
+    private readonly List<PowerNode> passingNodes = new();   // the ones that can be full
     private readonly ResourcePictures pictures;
-    private readonly XRayBuffer states;     // how far things moved, for every network and wire
+    private readonly XRayBuffer states;     // how far things moved, for every network and wire, and which nodes are full
     private readonly XRayBuffer contents;   // what is inside, for every network
     private int shownRevision = -1;
     private int pipeVertices = -1;          // how much of the mesh the pipes are, -1 = they have to be filled in
 
     private int FirstWireState => FirstNetworkState + networks.All.Count;
+    private int FirstNodeState => FirstWireState + pulses.Count;
 
     public XRayWorld(Material material, XRayLook look, WirePulseSettings pulseSettings, PipeContentsSettings contentsSettings)
     {
@@ -78,14 +82,28 @@ public class XRayWorld
         for (int i = 0; i < pulses.Count; i++) AddWireArrows(pulses.GetWire(i));
         foreach (Build build in world.Builds.Values)
             markers.AddPorts(world, build.Definition, build.Rotation, build.Position, false);
-        XRayShape powerNode = new()
-        {
-            Kind = XRayKind.Power, Forward = Vector2.up, Size = look.PowerNodeSize,
-            Color = look.PowerColor, Layer = XRayLayer.Power
-        };
-        foreach (Build build in world.Builds.Values)
-            markers.AddPowerNodes(build.Definition, build.Rotation, build.Position, powerNode);
+        passingNodes.Clear();
+        foreach (Build build in world.Builds.Values) AddPowerNodes(build);
         Mesh.Upload();
+    }
+
+    private void AddPowerNodes(Build build)
+    {
+        PowerDefinition power = build.Definition.Power;
+        if (power.Points.Length == 0) return;
+
+        int firstState = FirstNodeState + passingNodes.Count;
+        if (power.CanPassOn) passingNodes.AddRange(build.PowerNodes);
+        XRayShape marker = new()
+        {
+            Kind = XRayKind.Power, Size = XRayMarkers.FitSize(build, look.PowerNodeSize), Layer = XRayLayer.Power
+        };
+        for (int point = 0; point < power.Points.Length; point++)
+        {
+            WireEnd end = new(build, point);
+            marker.State = power.CanPassOn ? firstState + end.Node.Index : 0;
+            markers.AddPowerNode(end, marker);
+        }
     }
 
     private void FillPipes()
@@ -125,39 +143,36 @@ public class XRayWorld
         (int)cell.OpenSides | (int)cell.MovesIn << 4 | (int)cell.MovesOut << 8 |
         ((int)cell.Step & (ItemPlaces.Count - 1)) << 12 | (cell.Pipe.Kind == ResourceKind.Fluid ? 1 << 16 : 0);
 
-    // One line for the whole wire, also where the model has several side by side
     private void AddWire(Wire wire, int state)
     {
-        (Vector3 from, Vector3 to) = wire.Line;
-        Vector2 along = new(to.x - from.x, to.z - from.z);
+        WireLine line = wire.XRayLine;
+        Vector2 along = new(line.To.x - line.From.x, line.To.z - line.From.z);
         float length = along.magnitude;
         if (length < ShortestWire) return;
 
         XRayShape shape = new()
         {
             Kind = XRayKind.Wire, Forward = along / length, Size = look.GetWireThickness(wire.Voltage),
-            Color = look.PowerColor, Layer = XRayLayer.Power, State = state
+            Color = look.GetPowerColor(wire.Color), Layer = XRayLayer.Power, State = state
         };
         int pieces = Mathf.Clamp(Mathf.CeilToInt(length / WirePiece), 2, 16);
-        Vector3 last = from;
+        Vector3 last = line.From;
         for (int i = 1; i <= pieces; i++)
         {
-            Vector3 next = Wire.GetPoint(from, to, i / (float)pieces);
+            Vector3 next = line.GetPoint(i / (float)pieces);
+            shape.Forward = new Vector2(next.x - last.x, next.z - last.z).normalized;
             Mesh.AddWirePiece(shape, last, next, length * (i - 1) / pieces, length * i / pieces);
             last = next;
         }
     }
 
-    private void AddWireArrows(Wire wire)
-    {
-        (Vector3 from, Vector3 to) = wire.Line;
-        markers.AddWireArrows(from, to, look.WireArrowSize, XRayLayer.Power);
-    }
+    private void AddWireArrows(Wire wire) =>
+        markers.AddWireArrows(WireArrows.Of(wire), look.WireArrowSize, XRayLayer.Power);
 
     // Sends what moved to the graphics card
     public void UploadValues()
     {
-        int stateCount = FirstWireState + pulses.Count;
+        int stateCount = FirstNodeState + passingNodes.Count;
         int contentsCount = 0;
         foreach (PipeContents inside in networks.All) contentsCount += inside.ValueCount;
         states.MakeRoom(stateCount);
@@ -171,6 +186,7 @@ public class XRayWorld
             start += inside.ValueCount;
         }
         for (int i = 0; i < pulses.Count; i++) states.Values[state++] = pulses.GetState(i);
+        foreach (PowerNode node in passingNodes) states.Values[state++] = new Vector4(node.IsFull ? 1f : 0f, 0f);
 
         states.Upload(stateCount);
         contents.Upload(contentsCount);

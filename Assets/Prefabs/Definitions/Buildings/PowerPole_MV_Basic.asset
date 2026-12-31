@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: PowerPole_MV_Basic
   m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
   <Key>k__BackingField: powerpolemvbasic
-  <DisplayName>k__BackingField: Basic Medium Voltage Pole
+  <DisplayName>k__BackingField: Double Pole
   <Prefab>k__BackingField: {fileID: 1683728177310982868, guid: bda89e48b250ab94d91fe7b1d8ff0193, type: 3}
   <Size>k__BackingField: {x: 1, y: 1}
   <Category>k__BackingField: 3
@@ -24,12 +24,37 @@ MonoBehaviour:
   Recipes: []
   <Power>k__BackingField:
     Role: 4
-    Kilowatts: 3000
+    Kilowatts: 1500
     Source: 0
     Stores: 0
     OwnReach: 45
     Points:
     - Position: {x: 0.3399999, y: 4.1099997, z: 0.0000001796538}
-      Voltage: 1
+      Voltage: 0
+      Node: 0
     - Position: {x: -0.34000015, y: 4.1099997, z: 0.0000001796538}
-      Voltage: 1
+      Voltage: 0
+      Node: 1
+  <Task>k__BackingField: {fileID: 0}
+  <HasChoice>k__BackingField: 0
+  <ChoiceHint>k__BackingField: 
+  <LowerPipe>k__BackingField: {fileID: 0}
+  <UpperPipe>k__BackingField: {fileID: 0}
+  <Clips>k__BackingField:
+    Cycle: {fileID: 0}
+    Start: {fileID: 0}
+    Run: {fileID: 0}
+    Stop: {fileID: 0}
+    Level: {fileID: 0}
+    Day: {fileID: 0}
+    Idle: {fileID: 7946890655521061032, guid: 23b6128cc32349b4e958dbf9692ca019, type: 3}
+    CycleEast: {fileID: 0}
+    CycleNorth: {fileID: 0}
+    CycleSouth: {fileID: 0}
+    CycleStore: {fileID: 0}
+    CycleFetch: {fileID: 0}
+    CycleAlarm: {fileID: 0}
+    Fill: {fileID: 0}
+    Leave: {fileID: 0}
+    Return: {fileID: 0}
+  <Effects>k__BackingField: []
