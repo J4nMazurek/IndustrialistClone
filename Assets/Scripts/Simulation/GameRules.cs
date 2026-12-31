@@ -12,6 +12,7 @@ public class GameRules : MonoBehaviour
     [SerializeField] private PowerRules power = new();
     [SerializeField] private WeatherRules weather = new();
     [SerializeField] private DayRules day = new();
+    [SerializeField] private MoneyRules money = new();
 
     // Awake sets them, so they don't have to be cleaned up between two play sessions
     [NoAutoStaticsCleanup] public static StepRules Steps { get; private set; } = new();
@@ -19,6 +20,7 @@ public class GameRules : MonoBehaviour
     [NoAutoStaticsCleanup] public static PowerRules Power { get; private set; } = new();
     [NoAutoStaticsCleanup] public static WeatherRules Weather { get; private set; } = new();
     [NoAutoStaticsCleanup] public static DayRules Day { get; private set; } = new();
+    [NoAutoStaticsCleanup] public static MoneyRules Money { get; private set; } = new();
 
     private void Awake()
     {
@@ -27,6 +29,7 @@ public class GameRules : MonoBehaviour
         Power = power;
         Weather = weather;
         Day = day;
+        Money = money;
     }
 }
 
@@ -152,4 +155,11 @@ public class DayRules
     [Min(1f)] public float FullSun = 1.6f;
     [Tooltip("The part of the night it takes to get dark, and to get light again.")]
     [Range(0.01f, 0.5f)] public float DuskPart = 0.2f;
+}
+
+[Serializable]
+public class MoneyRules
+{
+    [Tooltip("What a new game starts with. What things sell for is the Price on every resource.")]
+    [Min(0f)] public int Start = 1000;
 }
