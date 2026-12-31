@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: MachiningCenter
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: machiningcenter
+  <DisplayName>k__BackingField: Machining Center
+  <Prefab>k__BackingField: {fileID: 330308437351728386, guid: 55482b325d771061a9ee4950f041329c, type: 3}
+  <Size>k__BackingField: {x: 12, y: 8}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 8
+  <Tier>k__BackingField: 3
+  <MenuOrder>k__BackingField: 64
+  <Icon>k__BackingField: {fileID: 21300000, guid: 8ab3a1ae10cbcdc7b2f025ac9ee536ac, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 80
+    PipeCell: {x: 12, y: 6}
+  - Direction: 0
+    Kind: 0
+    Capacity: 160
+    PipeCell: {x: 12, y: 3}
+  - Direction: 0
+    Kind: 1
+    Capacity: 40
+    PipeCell: {x: 12, y: 1}
+  - Direction: 1
+    Kind: 0
+    Capacity: 8
+    PipeCell: {x: -1, y: 3}
+  Recipes:
+  - {fileID: 11400000, guid: 619543dd762ca41fd593a21f5be1979e, type: 2}
+  - {fileID: 11400000, guid: 7a1902822edf86246085c9e27834a98e, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 600
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 5.2, y: 3, z: 3.2}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

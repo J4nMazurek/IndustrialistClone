@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: AmmoniaPlant
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: ammoniaplant
+  <DisplayName>k__BackingField: Ammonia Plant
+  <Prefab>k__BackingField: {fileID: 1041519518216651768, guid: 91a0fdf03fec2f6b57155ae4ba642947, type: 3}
+  <Size>k__BackingField: {x: 14, y: 11}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 11
+  <Tier>k__BackingField: 2
+  <MenuOrder>k__BackingField: 51
+  <Icon>k__BackingField: {fileID: 21300000, guid: 51998e27d0e49213359fc968017a70da, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 240
+    PipeCell: {x: 14, y: 8}
+  - Direction: 0
+    Kind: 1
+    Capacity: 720
+    PipeCell: {x: 14, y: 2}
+  - Direction: 1
+    Kind: 1
+    Capacity: 480
+    PipeCell: {x: -1, y: 5}
+  Recipes:
+  - {fileID: 11400000, guid: 5facc7b7f4e1b2e496b687f8564c1ef7, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 600
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 6.2, y: 3, z: 4.7}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

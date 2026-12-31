@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: TireFactory
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: tirefactory
+  <DisplayName>k__BackingField: Tire Factory
+  <Prefab>k__BackingField: {fileID: 649989576609237450, guid: 2ef9beff2303644d18b73d752f0f4792, type: 3}
+  <Size>k__BackingField: {x: 12, y: 8}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 9
+  <Tier>k__BackingField: 2
+  <MenuOrder>k__BackingField: 52
+  <Icon>k__BackingField: {fileID: 21300000, guid: 1574bd5bfd83843395d1ff86b3536465, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 32
+    PipeCell: {x: 12, y: 0}
+  - Direction: 0
+    Kind: 0
+    Capacity: 16
+    PipeCell: {x: 12, y: 2}
+  - Direction: 0
+    Kind: 0
+    Capacity: 8
+    PipeCell: {x: 12, y: 6}
+  - Direction: 1
+    Kind: 0
+    Capacity: 16
+    PipeCell: {x: -1, y: 3}
+  Recipes:
+  - {fileID: 11400000, guid: 9f6391b24f8cbfc06d19a6385e1c81cd, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 250
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 5.2, y: 3, z: 3.2}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

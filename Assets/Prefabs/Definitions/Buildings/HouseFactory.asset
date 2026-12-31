@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: HouseFactory
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: housefactory
+  <DisplayName>k__BackingField: House Factory
+  <Prefab>k__BackingField: {fileID: 835983129857469172, guid: 7b50ae111bd6a3a403fbb78537d60435, type: 3}
+  <Size>k__BackingField: {x: 18, y: 14}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 9
+  <Tier>k__BackingField: 3
+  <MenuOrder>k__BackingField: 59
+  <Icon>k__BackingField: {fileID: 21300000, guid: 9d8378b6ec200d7ac579650063317626, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 16
+    PipeCell: {x: 18, y: 12}
+  - Direction: 0
+    Kind: 0
+    Capacity: 240
+    PipeCell: {x: 18, y: 9}
+  - Direction: 0
+    Kind: 0
+    Capacity: 120
+    PipeCell: {x: 18, y: 7}
+  - Direction: 0
+    Kind: 0
+    Capacity: 40
+    PipeCell: {x: 18, y: 4}
+  - Direction: 0
+    Kind: 0
+    Capacity: 80
+    PipeCell: {x: 18, y: 1}
+  - Direction: 1
+    Kind: 0
+    Capacity: 4
+    PipeCell: {x: -1, y: 7}
+  Recipes:
+  - {fileID: 11400000, guid: 9401e1741baab61577ce2af16cd82f82, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 500
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 8.2, y: 3, z: 6.2}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

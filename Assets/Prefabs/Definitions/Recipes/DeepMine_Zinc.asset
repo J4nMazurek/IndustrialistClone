@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7598bd7152dca54bb1ad6501dbc7364, type: 3}
+  m_Name: DeepMine_Zinc
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeDefinition
+  Key: deepmine_zinc
+  Inputs:
+  - Resource: {fileID: 11400000, guid: 45854aaf67a927f6c49db68aaf06f69b, type: 2}
+    Amount: 1
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  - Resource: {fileID: 11400000, guid: 46c23c0c761846d469bb2dbf47325b33, type: 2}
+    Amount: 200
+    NeedsAbove: 0
+    NeedsBelow: 60
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  Outputs:
+  - Resource: {fileID: 11400000, guid: 53315400bc5be9e50c321c2c206ea5c9, type: 2}
+    Amount: 120
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  - Resource: {fileID: 11400000, guid: e62c262abd4f9df9a4daeeb68f8d4649, type: 2}
+    Amount: 80
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  - Resource: {fileID: 11400000, guid: 0ad63a00f5ffda2f3c88a641a06e5434, type: 2}
+    Amount: 30
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  - Resource: {fileID: 11400000, guid: e5d8132c9ccb36449aa6e2cafc66b352, type: 2}
+    Amount: 120
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  - Resource: {fileID: 11400000, guid: 8d84dbd509f770548b8377c6a60e3134, type: 2}
+    Amount: 200
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  Duration: 40

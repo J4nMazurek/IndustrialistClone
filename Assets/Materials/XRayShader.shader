@@ -197,9 +197,10 @@ Shader "Custom/XRay"
                 half4 color : COLOR;
             };
 
-            // The number of a power node: its color, and how it is lit up. See XRayMarkers.AddPowerNode.
+            // The number of a power node: its color, how it is lit up and what is on it. See XRayMarkers.AddPowerNode.
             int GetNodeColor (float number) { return (int)(number + 0.5) & 3; }
-            int GetLight (float number) { return (int)(number + 0.5) >> 2; }
+            int GetLight (float number) { return ((int)(number + 0.5) >> 2) & 3; }
+            int GetNodeMark (float number) { return (int)(number + 0.5) >> 4; }   // 0 = a bolt, 1 = the way in, 2 = output 1 and so on
 
             // For pipes, see XRayWorld.PackPipe for the number
             void ReadContents (inout Varyings o, float4 state)
@@ -495,6 +496,12 @@ Shader "Custom/XRay"
                 return result;
             }
 
+            float Bar (float2 p, float2 halfSize)
+            {
+                float2 q = abs(p) - halfSize;
+                return max(q.x, q.y);
+            }
+
             // Every color has its own shape too, for players who can't tell the colors apart: a circle for red, a square
             // for blue, a triangle for white, and a diamond for what fits all of them
             float NodeShape (float2 p, int color)
@@ -504,6 +511,32 @@ Shader "Custom/XRay"
                 if (color == 2) return max(q.x, q.y) - 0.68;
                 if (color == 3) return max(-p.y - 0.62, dot(float2(q.x, p.y), float2(0.8575, 0.5145)) - 0.5);
                 return (q.x + q.y - 0.95) * 0.7071;
+            }
+
+            // A digit from 1 to 9, out of seven bars like on a pocket calculator
+            float Digit (float2 p, int digit)
+            {
+                // Which of the bars are on: 1 top, 2 right above, 4 right below, 8 bottom, 16 left below, 32 left above, 64 middle
+                static const int BARS[10] = { 63, 6, 91, 79, 102, 109, 125, 7, 127, 111 };
+                const float2 lying = float2(0.27, 0.075), standing = float2(0.075, 0.27);
+                int bars = BARS[clamp(digit, 0, 9)];
+                if (digit == 1) p.x += 0.19;   // in the middle
+                float d = 10;
+                if (bars & 1) d = min(d, Bar(p - float2(0, 0.39), lying));
+                if (bars & 2) d = min(d, Bar(p - float2(0.195, 0.195), standing));
+                if (bars & 4) d = min(d, Bar(p - float2(0.195, -0.195), standing));
+                if (bars & 8) d = min(d, Bar(p - float2(0, -0.39), lying));
+                if (bars & 16) d = min(d, Bar(p - float2(-0.195, -0.195), standing));
+                if (bars & 32) d = min(d, Bar(p - float2(-0.195, 0.195), standing));
+                if (bars & 64) d = min(d, Bar(p, lying));
+                return d;
+            }
+
+            // An arrow down onto a bar
+            float WayIn (float2 p)
+            {
+                float d = min(Bar(p - float2(0, 0.3), float2(0.08, 0.26)), Bar(p - float2(0, -0.42), float2(0.3, 0.075)));
+                return min(d, max(p.y - 0.06, dot(float2(abs(p.x), p.y), float2(0.77, -0.64)) - 0.2));
             }
 
             // A badge with a bolt. If a tool lights it up it has a ring, and a cross instead if it's refused.
@@ -516,7 +549,9 @@ Shader "Custom/XRay"
                 float2 q = abs(p);
                 float cross = max(abs(q.x - q.y) * 0.7071 - 0.1, q.x + q.y - 0.72);
                 float2 middle = nodeColor == 3 ? p * 1.3 + float2(0, 0.2) : p;   // a triangle has less room
-                float mark = Cover(light == REFUSED ? cross : Bolt(middle), pixels) * Cover(d, pixels);
+                int sign = GetNodeMark(number);
+                float symbol = light == REFUSED ? cross : sign == 0 ? Bolt(middle) : sign == 1 ? WayIn(p) : Digit(p, sign - 1);
+                float mark = Cover(symbol, pixels) * Cover(d, pixels);
                 result.rgb = lerp(result.rgb, half3(0.01, 0.01, 0.02), mark * 0.9);
                 if (light > 0)
                 {
@@ -550,12 +585,6 @@ Shader "Custom/XRay"
             {
                 float2 side = normalize(float2(height, width));
                 return max(-p.y, dot(float2(abs(p.x), p.y - height), side));
-            }
-
-            float Bar (float2 p, float2 halfSize)
-            {
-                float2 q = abs(p) - halfSize;
-                return max(q.x, q.y);
             }
 
             float FixtureSymbol (float2 p, int fixture)

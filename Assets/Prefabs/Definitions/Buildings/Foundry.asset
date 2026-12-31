@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: Foundry
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: foundry
+  <DisplayName>k__BackingField: Foundry
+  <Prefab>k__BackingField: {fileID: 912079396244678834, guid: 32e0b8b3ca53dacac71f59a8ede98f9d, type: 3}
+  <Size>k__BackingField: {x: 26, y: 20}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 8
+  <Tier>k__BackingField: 3
+  <MenuOrder>k__BackingField: 54
+  <Icon>k__BackingField: {fileID: 21300000, guid: 11e1d925f7cc3c5f49586fcdb6c1f17e, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 960
+    PipeCell: {x: 26, y: 16}
+  - Direction: 0
+    Kind: 0
+    Capacity: 64
+    PipeCell: {x: 26, y: 9}
+  - Direction: 0
+    Kind: 1
+    Capacity: 1200
+    PipeCell: {x: 26, y: 3}
+  - Direction: 1
+    Kind: 0
+    Capacity: 1040
+    PipeCell: {x: -1, y: 16}
+  - Direction: 1
+    Kind: 0
+    Capacity: 240
+    PipeCell: {x: -1, y: 9}
+  - Direction: 1
+    Kind: 1
+    Capacity: 1200
+    PipeCell: {x: -1, y: 3}
+  Recipes:
+  - {fileID: 11400000, guid: f5ee589ae75939b18da29fa2d548e922, type: 2}
+  - {fileID: 11400000, guid: 2a304aa029b6316570734984d9215892, type: 2}
+  - {fileID: 11400000, guid: e314d8f5fffc8b3f1d90e94b717127bb, type: 2}
+  - {fileID: 11400000, guid: a621b142aea163755ed7338e6c99a374, type: 2}
+  - {fileID: 11400000, guid: b1170ab8c86d4a23ae41845b637831a4, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 3000
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 12.2, y: 3, z: 9.2}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

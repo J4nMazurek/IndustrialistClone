@@ -10,9 +10,13 @@ public class PowerNode
     public Build Build { get; }
     public int Index { get; }
     public NodeColor Color { get; }
+    public bool CanGive { get; }
+    public bool CanTake { get; }
+    public bool CanPassOn => CanGive && CanTake;
     public List<Wire> Wires { get; } = new();   // both the ones that bring power and the ones that take it away
 
     public double Stored { get; set; }         // kJ. As a float, small amounts would get lost in a full battery.
+    public float Limit { get; set; }           // kW it can send. The player can lower it on some buildings.
     public float Arrives { get; private set; }   // kW, in the last hop
     public float Leaves { get; private set; }
     public bool IsFull => fullTime > 0f;       // it carries all it can, so what comes after it may get too little
@@ -25,6 +29,7 @@ public class PowerNode
 
     private readonly PowerDefinition power;
     private double sent, taken;
+    private double handedOver;   // kJ to other nodes of the same building since the last hop
     private double usualFlow;   // kJ that a hop took away lately
     private float fullTime;   // seconds it still counts as full
 
@@ -34,6 +39,10 @@ public class PowerNode
         Index = index;
         power = build.Definition.Power;
         Color = power.GetColor(index);
+        Limit = power.Kilowatts;
+        WireWay way = power.GetWay(index);
+        CanGive = power.CanGive && way != WireWay.In;
+        CanTake = power.CanTake && way != WireWay.Out;
     }
 
     public bool HasWireIn
@@ -62,8 +71,8 @@ public class PowerNode
     public void StartHop(float seconds)
     {
         sent = taken = 0.0;
-        Left = power.CanGive ? Math.Min(Stored, power.Kilowatts * seconds) : 0.0;
-        Room = Math.Max(0.0, GetRoom(seconds));
+        Left = CanGive && Build.IsOn ? Math.Min(Stored, Limit * seconds) : 0.0;
+        Room = CanTake && Build.IsOn ? Math.Max(0.0, GetRoom(seconds)) : 0.0;
     }
 
     private double GetRoom(float seconds)
@@ -98,13 +107,28 @@ public class PowerNode
         taken += amount;
     }
 
+    // kJ that a way out of a building should hold: a bit more than its wires took lately, so that can grow, and never
+    // more than its limit. If it held all it may send, one drill would keep going for a minute after a switch goes off.
+    public double GetSupply(float seconds) =>
+        Math.Min(Limit * seconds, usualFlow * 1.5 + power.Kilowatts * seconds * 0.01);
+
+    // For a building that shares power out over its own nodes. Give it less than it has.
+    public void HandOver(PowerNode other, double amount)
+    {
+        Stored -= amount;
+        handedOver += amount;
+        other.Stored += amount;
+    }
+
     public void EndHop(float seconds)
     {
         Stored += taken - sent;
+        sent += handedOver;
+        handedOver = 0.0;
         usualFlow = Math.Max(sent, usualFlow * 0.9);
         Arrives = (float)taken / seconds;
         Leaves = (float)sent / seconds;
-        bool carriesAll = power.CanPassOn && Leaves >= power.Kilowatts * AlmostAll;
+        bool carriesAll = power.CanPassOn && CanGive && Limit > 0f && Leaves >= Limit * AlmostAll;
         fullTime = carriesAll ? Math.Max(GameRules.Power.FullTime, seconds) : fullTime - seconds;
     }
 

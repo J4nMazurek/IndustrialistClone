@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: Sawmill
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: sawmill
+  <DisplayName>k__BackingField: Sawmill
+  <Prefab>k__BackingField: {fileID: 229305241691192317, guid: a39ff10bf0e657a7819ac75b1e182cac, type: 3}
+  <Size>k__BackingField: {x: 11, y: 6}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 9
+  <Tier>k__BackingField: 1
+  <MenuOrder>k__BackingField: 54
+  <Icon>k__BackingField: {fileID: 21300000, guid: 45d8012889b5af7ad295733311684691, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 32
+    PipeCell: {x: 11, y: 3}
+  - Direction: 1
+    Kind: 0
+    Capacity: 96
+    PipeCell: {x: -1, y: 3}
+  Recipes:
+  - {fileID: 11400000, guid: bf5ff2a7cdaa924951bebade794b152f, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 80
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 4.7, y: 3, z: 2.2}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

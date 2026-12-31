@@ -18,6 +18,7 @@ public class RecipeBookView
     private readonly RecipeBook book;
     private readonly RecipeItemList items;
     private readonly RecipeCards cards = new();
+    private readonly ScrollView itemScroll;
     private readonly ScrollView page;
     private readonly VisualElement trailRow;
     private readonly VisualElement pageBody;
@@ -30,8 +31,10 @@ public class RecipeBookView
         page = root.Q<ScrollView>("recipe-page");
         trailRow = root.Q("trail");
         pageBody = root.Q("page-body");
-        items = new RecipeItemList(root.Q("item-list"), book.Resources);
+        itemScroll = root.Q<ScrollView>("item-scroll");
+        items = new RecipeItemList(root.Q("item-list"), root.Q("item-groups"), book.Resources);
         items.Clicked += OpenFresh;
+        items.GroupPicked += ShowGroup;
 
         cards.ThingClicked += Follow;
         cards.BuildWanted += machine => BuildWanted?.Invoke(machine);
@@ -105,8 +108,15 @@ public class RecipeBookView
         PlayFrom(pageBody, "turning");
     }
 
+    private void ShowGroup()
+    {
+        if (Search.HasQuery) Search.Clear();   // refreshes too
+        else RefreshItems();
+    }
+
     private void RefreshItems()
     {
+        itemScroll.scrollOffset = Vector2.zero;
         items.Refresh(Search.Query);
         if (trail.Count > 0) items.Mark(trail[^1]);
     }
@@ -133,7 +143,9 @@ public class RecipeBookView
         else if (trail[^1] is ResourceDefinition resource)
         {
             AddPageTitle(resource.Icon, resource.DisplayName);
-            pageBody.Add(Text(resource.CanBeSold ? $"A depot pays {Price(resource.Price)} for one" : "Nobody buys this", "page-price"));
+            pageBody.Add(resource.CanBeSold
+                ? Text($"A depot pays {Price(resource.Price)} for one", "page-price")
+                : Text("Nobody buys this", "page-no-price"));
             AddRecipes("How to make it", book.GetMakers(resource), resource, "No machine makes this yet.");
             AddRecipes("What it's used for", book.GetUsers(resource), resource, "No machine uses this yet.");
         }

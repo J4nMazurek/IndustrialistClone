@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: SteamGenerator
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: steamgenerator
+  <DisplayName>k__BackingField: Steam Generator
+  <Prefab>k__BackingField: {fileID: 850987713153105487, guid: 66c05c7e2b68e3af8271787545fcbd01, type: 3}
+  <Size>k__BackingField: {x: 14, y: 10}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 0
+  <Section>k__BackingField: 12
+  <Tier>k__BackingField: 3
+  <MenuOrder>k__BackingField: 50
+  <Icon>k__BackingField: {fileID: 21300000, guid: d433d42f928a8a60d4925322ea91cfcf, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 1600
+    PipeCell: {x: 14, y: 7}
+  - Direction: 0
+    Kind: 1
+    Capacity: 4800
+    PipeCell: {x: 14, y: 2}
+  - Direction: 1
+    Kind: 1
+    Capacity: 1600
+    PipeCell: {x: -1, y: 7}
+  - Direction: 1
+    Kind: 1
+    Capacity: 4800
+    PipeCell: {x: -1, y: 2}
+  Recipes:
+  - {fileID: 11400000, guid: 6281edf2e2616338da89aaf8940ad0c9, type: 2}
+  <Power>k__BackingField:
+    Role: 0
+    Kilowatts: 0
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points: []
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

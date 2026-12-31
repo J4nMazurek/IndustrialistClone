@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: PowerSwitch
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: powerswitch
+  <DisplayName>k__BackingField: Power Switch
+  <Prefab>k__BackingField: {fileID: 1133990727108553411, guid: 72c596cc3448f7094f22396938d341b0, type: 3}
+  <Size>k__BackingField: {x: 2, y: 2}
+  <Description>k__BackingField: 'Click it to cut the power behind it, and again to let it through'
+  <Category>k__BackingField: 0
+  <Section>k__BackingField: 14
+  <Tier>k__BackingField: 1
+  <MenuOrder>k__BackingField: 50
+  <Icon>k__BackingField: {fileID: 21300000, guid: 8cc62ddf486876e6b777f38b5f38aeaa, type: 3}
+  Nodes: []
+  Recipes: []
+  <Power>k__BackingField:
+    Role: 4
+    Kilowatts: 8000
+    Source: 0
+    Stores: 0
+    OwnReach: 35
+    Points:
+    - Position: {x: 0, y: 3, z: 0}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 11400000, guid: 57f94d6fe57231f4d7f9792052d2708b, type: 2}
+  <Effects>k__BackingField: []

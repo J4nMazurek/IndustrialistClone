@@ -20,6 +20,7 @@ public class ModelPart
 
     public string FullName => $"{Kind}_{Name}";
     public bool IsControl => Kind <= PartKind.Knob;   // something on the ControlBoard
+    public bool IsBar => Kind == PartKind.Glow && End != Tip;   // it has an _End, so it gets longer instead of brighter
 }
 
 // The parts of a model that do something in operate mode, and the rooms inside it. Sits on the prefab of the building.

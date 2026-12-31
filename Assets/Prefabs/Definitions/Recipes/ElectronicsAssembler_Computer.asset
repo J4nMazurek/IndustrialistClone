@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7598bd7152dca54bb1ad6501dbc7364, type: 3}
+  m_Name: ElectronicsAssembler_Computer
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeDefinition
+  Key: electronicsassembler_computer
+  Inputs:
+  - Resource: {fileID: 11400000, guid: c3619c95200dc69d2e11e734844bc5d6, type: 2}
+    Amount: 4
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  - Resource: {fileID: 11400000, guid: 79bcb347b936c9a429317cec5904f0ba, type: 2}
+    Amount: 2
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  - Resource: {fileID: 11400000, guid: f6401013def66f044be914495079078e, type: 2}
+    Amount: 1
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  Outputs:
+  - Resource: {fileID: 11400000, guid: 2ccf7adae590e8d494ac7b76fdc572f6, type: 2}
+    Amount: 1
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  Duration: 15

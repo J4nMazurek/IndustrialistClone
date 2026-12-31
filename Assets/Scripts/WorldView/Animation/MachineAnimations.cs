@@ -28,9 +28,13 @@ public class MachineAnimations : MonoBehaviour
     {
         if (build.Fixture != null) return new FixtureAnimator(build, model, settings);
 
+        if (build.Task is PowerControlTask control) return new BreakerAnimator(build, control, model, settings);
+
         BuildClips clips = build.Definition.Clips;
         if (clips.CanRun) return new RunningAnimator(build, new ClipPlayer(model), settings);
         if (clips.Day != null) return new SolarAnimator(build, new ClipPlayer(model), settings);
+        if (clips.Level != null && build.Task is MeterTask meter)
+            return new MeterAnimator(build, meter, model, new ClipPlayer(model), settings);
         if (clips.Level != null) return new LevelAnimator(build, new ClipPlayer(model), settings);
         switch (build.Task)
         {

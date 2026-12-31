@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: PolymerPlant
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: polymerplant
+  <DisplayName>k__BackingField: Polymer Plant
+  <Prefab>k__BackingField: {fileID: 339197268228004569, guid: f212f437e4c71a14be129644a1ac9f81, type: 3}
+  <Size>k__BackingField: {x: 12, y: 9}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 10
+  <Tier>k__BackingField: 2
+  <MenuOrder>k__BackingField: 54
+  <Icon>k__BackingField: {fileID: 21300000, guid: 3ec5e359ceef34bb4f1a60209d01ea92, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 240
+    PipeCell: {x: 12, y: 5}
+  - Direction: 0
+    Kind: 1
+    Capacity: 160
+    PipeCell: {x: 12, y: 2}
+  - Direction: 1
+    Kind: 0
+    Capacity: 400
+    PipeCell: {x: -1, y: 4}
+  Recipes:
+  - {fileID: 11400000, guid: 7afffb7610e77a7998219c2b40f3258d, type: 2}
+  - {fileID: 11400000, guid: 14f9ab3c479da8bb152d6991c53e99e1, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 350
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 5.2, y: 3, z: 3.7}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

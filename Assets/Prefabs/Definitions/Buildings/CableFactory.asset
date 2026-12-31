@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: CableFactory
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: cablefactory
+  <DisplayName>k__BackingField: Cable Factory
+  <Prefab>k__BackingField: {fileID: 138356448034038308, guid: 4f57c97edb72438500f6c03c311b1bfb, type: 3}
+  <Size>k__BackingField: {x: 11, y: 5}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 13
+  <Tier>k__BackingField: 1
+  <MenuOrder>k__BackingField: 51
+  <Icon>k__BackingField: {fileID: 21300000, guid: 8d13bc5262278b21b91b460449a5bec0, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 80
+    PipeCell: {x: 11, y: 3}
+  - Direction: 0
+    Kind: 0
+    Capacity: 40
+    PipeCell: {x: 11, y: 1}
+  - Direction: 1
+    Kind: 0
+    Capacity: 80
+    PipeCell: {x: -1, y: 2}
+  Recipes:
+  - {fileID: 11400000, guid: 63c246f4e508adca804864e432be7a15, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 90
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 4.7, y: 3, z: 1.7}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

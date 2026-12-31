@@ -12,6 +12,7 @@ public struct WireSituation
     public WireProblem Problem;
     public int WireCount;
     public NodeColor Color;        // of the wire, if it is a single one
+    public PowerNode TargetNode;   // where the first wire goes to, or null
     public bool IsBackwards;       // power goes to the start
     public bool CanTurn;           // this wire, or the one it points at, can also go the other way
 
@@ -51,7 +52,8 @@ public struct WireSituation
     {
         string title = "the " + pick.Build.Definition.Title;
         if (pick.Build.PowerNodes.Length == 1) return title;
-        return pick.IsAll ? "all colors of " + title : $"{HUDTexts.GetName(pick.Color)} of {title}";
+        if (pick.Node is PowerNode node) return $"{HUDTexts.GetName(node)} of {title}";
+        return pick.Build.Definition.Power.HasWays ? title : "all colors of " + title;
     }
 
     private string GetPointedHint()
@@ -106,6 +108,7 @@ public struct WireSituation
     private string DescribeTarget()
     {
         string title = "the " + Target.Build.Definition.Title;
+        if (Target.Build.Definition.Power.HasWays && TargetNode != null) title = $"{HUDTexts.GetName(TargetNode)} of {title}";
         if (WireCount > 1) return $"{title} with {WireCount} wires";
         return Color == NodeColor.None ? title : $"{title} with {HUDTexts.GetName(Color)}";
     }

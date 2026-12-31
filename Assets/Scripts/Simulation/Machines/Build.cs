@@ -275,6 +275,7 @@ public class Build
         }
         IsWorking = false;
         ProductionProgress = 0f;
+        Task?.FinishJob();
     }
 
     // How hot something comes out

@@ -178,7 +178,7 @@ public class WorldController : MonoBehaviour
     // False if power can only go the way it does now
     public bool TurnAround(Wire wire)
     {
-        if (!WireRules.CanSend(wire.To, wire.From)) return false;
+        if (!WireRules.CanSend(wire.ToNode, wire.FromNode)) return false;
         TurnWithoutUndo(wire);
         Remember(HistoryThing.Wire, 0, 0, () => TurnWithoutUndo(wire), () => TurnWithoutUndo(wire));
         return true;

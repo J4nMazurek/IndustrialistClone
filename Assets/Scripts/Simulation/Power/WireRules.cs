@@ -16,10 +16,15 @@ public static class WireRules
     public static bool CanSend(Build from, Build to) =>
         from.Definition.Power.CanGive && to.Definition.Power.CanTake;
 
+    public static bool CanSend(PowerNode from, PowerNode to) => from.CanGive && to.CanTake;
+
     // Whether power goes from the last to the first. A generator only gives and a machine only takes, so with those it
     // doesn't matter where the player starts. isWanted = the player wants it backwards, which happens if it can.
     public static bool IsBackwards(Build first, Build last, bool isWanted = false) =>
         isWanted ? CanSend(last, first) : !CanSend(first, last) && CanSend(last, first);
+
+    public static bool IsBackwards(PowerNode first, PowerNode last, bool isWanted = false) =>
+        isWanted && CanSend(last, first) || !CanSend(first, last);
 
     public static bool CanConnect(Build a, Build b) =>
         Check(WirePick.AllOf(a), WirePick.AllOf(b)) == WireProblem.None;
@@ -34,6 +39,8 @@ public static class WireRules
         WireProblem problem = CheckBuildings(a.Build, b.Build);
         if (problem != WireProblem.None) return problem;
         if (a.Voltage != b.Voltage) return WireProblem.WrongVoltage;
+        problem = CheckWays(a.Node, b.Node);
+        if (problem != WireProblem.None) return problem;
         if (!Fits(a.Node.Color, b.Node.Color)) return WireProblem.OtherColor;
         if (FindWire(a.Node, b.Node) != null) return WireProblem.AlreadyConnected;
         return IsTooFar(a.Build, b.Build, a.Voltage) ? WireProblem.TooFar : WireProblem.None;
@@ -47,6 +54,12 @@ public static class WireRules
         if (!powerA.CanTake && !powerB.CanTake) return WireProblem.BothGive;
         if (!powerA.CanGive && !powerB.CanGive) return WireProblem.BothTake;
         return WireProblem.None;
+    }
+
+    private static WireProblem CheckWays(PowerNode a, PowerNode b)
+    {
+        if (CanSend(a, b) || CanSend(b, a)) return WireProblem.None;
+        return a.CanTake ? WireProblem.BothTake : WireProblem.BothGive;
     }
 
     private static bool Fits(NodeColor a, NodeColor b) => a == b || a == NodeColor.None || b == NodeColor.None;
@@ -89,10 +102,18 @@ public static class WireRules
         existing.Clear();
         WireProblem problem = CheckBuildings(a.Build, b.Build);
         if (problem != WireProblem.None) return problem;
+        a = PickNode(a, b, true);
+        b = PickNode(b, a, false);
         if (!TryFindVoltage(a, b, out Voltage voltage)) return WireProblem.WrongVoltage;
 
-        FindPairs(GetEnds(a, b, voltage), GetEnds(b, a, voltage), a.IsAll && b.IsAll, added);
+        FindPairs(GetEnds(a, b, voltage), GetEnds(b, a, voltage), a.IsWhole && b.IsWhole, added);
         if (added.Count == 0) return WireProblem.OtherColor;
+        problem = CheckWays(added[0].a.Node, added[0].b.Node);
+        if (problem != WireProblem.None)
+        {
+            added.Clear();
+            return problem;
+        }
 
         for (int i = added.Count - 1; i >= 0; i--)
         {
@@ -103,6 +124,26 @@ public static class WireRules
         }
         if (added.Count == 0) return WireProblem.AlreadyConnected;
         return IsTooFar(a.Build, b.Build, voltage) ? WireProblem.TooFar : WireProblem.None;
+    }
+
+    // A building with a way in and several ways out only gets one wire at a time: the way in if power goes to it, or
+    // else the first way out that is still free. If they are connected already, it is about that wire.
+    private static WirePick PickNode(WirePick pick, WirePick other, bool isStart)
+    {
+        PowerDefinition power = pick.Build.Definition.Power;
+        if (!pick.IsAll || !power.HasWays) return pick;
+
+        PowerDefinition otherPower = other.Build.Definition.Power;
+        bool gives = otherPower.CanPassOn ? isStart : otherPower.CanTake;
+        int best = -1;
+        for (int point = 0; point < power.Points.Length; point++)
+        {
+            PowerNode node = new WireEnd(pick.Build, point).Node;
+            if (node.CanGive != gives) continue;
+            if (node.Wires.Exists(wire => wire.GetOther(node).Build == other.Build)) return WirePick.One(new WireEnd(pick.Build, point));
+            if (best < 0 || (node.Wires.Count == 0 && new WireEnd(pick.Build, best).Node.Wires.Count > 0)) best = point;
+        }
+        return best < 0 ? pick : WirePick.One(new WireEnd(pick.Build, best));
     }
 
     // Two Substations fit in two ways. That takes the shortest, or the high voltage if they are equal.

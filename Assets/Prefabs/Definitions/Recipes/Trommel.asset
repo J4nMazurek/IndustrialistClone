@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7598bd7152dca54bb1ad6501dbc7364, type: 3}
+  m_Name: Trommel
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeDefinition
+  Key: trommel
+  Inputs:
+  - Resource: {fileID: 11400000, guid: b26ebfdb98db4076b86e43413a81a563, type: 2}
+    Amount: 30
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  - Resource: {fileID: 11400000, guid: 46c23c0c761846d469bb2dbf47325b33, type: 2}
+    Amount: 90
+    NeedsAbove: 0
+    NeedsBelow: 60
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  Outputs:
+  - Resource: {fileID: 11400000, guid: 941f1103f2d0ecb20c74a0f1dae6f4cf, type: 2}
+    Amount: 3
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  - Resource: {fileID: 11400000, guid: 121297be9dffb5f449f56f3d47e68b2e, type: 2}
+    Amount: 24
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  - Resource: {fileID: 11400000, guid: 8d84dbd509f770548b8377c6a60e3134, type: 2}
+    Amount: 90
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  Duration: 10

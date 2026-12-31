@@ -21,6 +21,12 @@ public class ScreenLook
     public Color32 Warning = new(255, 150, 30, 255);
     public Color32 Danger = new(255, 50, 40, 255);
 
+    [Header("The paper of a recorder")]
+    public Color32 Paper = new(150, 142, 118, 255);
+    public Color32 PaperLines = new(120, 126, 108, 255);
+    public Color32 PaperText = new(40, 40, 38, 255);
+    public Color32 Ink = new(150, 14, 10, 255);
+
     public Color32 Get(AlertLevel level) => level switch
     {
         AlertLevel.Danger => Danger,

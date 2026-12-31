@@ -4,7 +4,7 @@ using System.Collections.Generic;
 public static class WireDirection
 {
     // Not from a generator or to a machine, because there power can only go one way
-    public static bool CanTurn(Wire wire) => WireRules.CanSend(wire.To, wire.From);
+    public static bool CanTurn(Wire wire) => WireRules.CanSend(wire.ToNode, wire.FromNode);
 
     // The wires that have to turn around, so the whole line goes the other way than this wire does now.
     // The ones that already do are left out, so it also repairs a line that points both ways.
@@ -23,7 +23,7 @@ public static class WireDirection
     private static void Follow(Wire start, PowerNode end, bool leadsAway, List<Wire> wrong)
     {
         Wire wire = start;
-        while (end.Build.Definition.Power.CanPassOn && end.Wires.Count == 2)
+        while (end.CanPassOn && end.Wires.Count == 2)
         {
             wire = end.Wires[0] == wire ? end.Wires[1] : end.Wires[0];
             if (wire == start) return;   // all the way around a circle

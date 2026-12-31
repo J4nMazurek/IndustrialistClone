@@ -49,12 +49,13 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | I want to change... | Where |
 |---|---|
 | A building: size, ports, recipes, power, place in the menu, effects | `Assets/Prefabs/Definitions/Buildings`, one asset per building |
-| What a silo, depot, sorter, incinerator, floodlight or siren does: times, loads, speed, reach | `Tasks`, next to `Buildings`. How much they hold is the *Capacity* of their ports, on the building. |
+| What a silo, depot, sorter, incinerator, floodlight, siren, power meter or launch does: times, loads, speed, reach, pay | `Tasks`, next to `Buildings`. How much they hold is the *Capacity* of their ports, on the building. |
 | What something sells for | *Price* on the resource. 0 = nobody buys it. |
 | A recipe, a resource or a pipe | `Recipes`, `Resources` and `Pipes`, next to `Buildings` |
 | The Nuclear Reactor: heat, rods, pumps, pressure, xenon, limits, the automatic mode, and what it burns | `Tasks > NuclearReactor`, next to `Buildings` |
 | The font of the screens on machines | `Assets/UI/Screens/PixelFont.txt`: every sign is drawn with `#` |
 | Which key does what | `Assets/InputSystem/InputSystem_Actions.inputactions`. Ctrl+C, X, T, F and so on are in `HUDShortcuts.cs`. The keys written on the buttons are plain text in `GameHUD.uxml`, and hints that name a key are in the scripts of the tools, so change those too. |
+| The pages of the build menu, their names and their order | `MenuSections.cs`. The groups of the recipe book are in `RecipeItemList.cs`. |
 | How the HUD looks | `Assets/UI/Styles/GameHUD.uss`. What is on it is in `Assets/UI/Documents/GameHUD.uxml`. |
 | The texts of the HUD | `HUDTexts.cs`, `InspectTexts.cs`, `FixtureTexts.cs`, `TaskTexts.cs` and `StatusSign.cs`. What a tool says is in the folder of that tool. |
 
@@ -65,9 +66,9 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 1. Put the prefab in `Assets/Prefabs/Build Prefabs`, with an empty object named `Node_Power_01`, `Node_Power_02`... at every place a wire can go. One is enough, unless it is a pole with several colours.
    For a model from the modelling script, **Tools > Import Machines** makes the prefab and the icon. It also sets the size and the ports of a definition with the same name. Importing again brings the shared materials up to date, but keeps every value that was changed in the Inspector.
 2. Put its icon in `Assets/Textures/Build Icons`, with the same name as the definition you are going to make.
-3. In `Assets/Prefabs/Definitions/Buildings`, choose **Create > Definitions > Build**. Fill in a unique key, the prefab, the size in cells, the ports (*Nodes*), the recipes, the power and the place in the menu. Copying a building that looks like it (Ctrl+D) is quicker, but change the key.
-4. Run **Tools > Fill Build Menu**. It adds the building to the menu and links its icon, wire points and animations.
-5. Set *Voltage* on the wire points of a building for high voltage. *Node* says which power node a point belongs to: 0 is red, 1 blue, 2 white, and then it starts again. Points with the same number are joined inside the building, like in the Substation. A building where all points have node 0 fits every colour.
+3. In `Assets/Prefabs/Definitions/Buildings`, choose **Create > Definitions > Build**. Fill in a unique key, the prefab, the size in cells, the ports (*Nodes*), the recipes, the power and the place in the menu. In the Factory tab every *Section* is a page, and *Tier* says under which heading a building is on it. Copying a building that looks like it (Ctrl+D) is quicker, but change the key.
+4. Run **Tools > Fill Build Menu**. It adds the building to the menu and links its icon, wire points and animations. A machine with several recipes can have a clip for each: `HeavyWorks_CycleTruck` goes with the recipe `HeavyWorks_Truck`, and the other recipes show `HeavyWorks_Cycle`.
+5. Set *Voltage* on the wire points of a building for high voltage. *Node* says which power node a point belongs to: 0 is red, 1 blue, 2 white, and then it starts again. Points with the same number are joined inside the building, like in the Substation. A building where all points have node 0 fits every colour. *Way* is *Both* for almost everything. With *In* and *Out* the points have no colours, and the task of the building brings the power from one to the others, like in the Power Control.
 
 **A junction:** a building with a *Lower Pipe* and an *Upper Pipe*. It has to be square with a cell in the middle, and its four ports are *Through*. The rest works by itself.
 
@@ -76,7 +77,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | Name | What it does |
 |---|---|
 | `Button_`, `Switch_`, `Lever_`, `Slider_`, `Knob_` | Can be used in operate mode |
-| `Lamp_`, `Needle_`, `Spin_`, `Move_`, `Glow_` | Shows something |
+| `Lamp_`, `Needle_`, `Spin_`, `Move_`, `Glow_` | Shows something. A `Glow_` with an `_End` is a bar that gets longer, others get brighter. |
 | `Screen_` | A flat rectangle with text on it. `Screen_Main` works on every machine. |
 | `Switch_Power` | Turns the machine on and off. Works on every machine. |
 | `Door_` | Opens when you come close |
@@ -137,6 +138,7 @@ What stands before the first `#` is on the front page. A page has no scroll bar,
 | signal | One thing on a control board that can be read, and often also set: on or off, how full it is, its power (`Signal`). The hand of the player and logic both use it, and the last one wins. `BuildSignals` lists what every building has. |
 | wire point | A place for the end of a wire. It belongs to a power node. |
 | power node | Holds a bit of power and passes it on (`PowerNode`). A pole can have several, each with its own colour. They never mix. |
+| way in, output | The power nodes of a Power Control. Wires to the first only give power, wires from the others only take it. In the x-ray view they are an arrow and the numbers 1 to 4. |
 | hop | All power moves on by one building, ten times a second |
 | cell | One square metre of the grid |
 | junction | A building where two lines of pipe cross without joining |

@@ -52,7 +52,7 @@ public static class InspectTexts
 
     private static bool HasPowerProblem(Build build) => build.Definition.Power.Role switch
     {
-        PowerRole.Pole => IsAnyFull(build) || !HasWireIn(build),
+        PowerRole.Pole => (IsAnyFull(build) && !build.Definition.Power.HasWays) || !HasWireIn(build),
         PowerRole.Battery => !HasWireIn(build),
         _ => false
     };
@@ -107,6 +107,8 @@ public static class InspectTexts
     public static string GetNoPowerReason(Build build)
     {
         if (build.Wires.Count == 0) return "Needs a wire to a power source";
+        foreach (Wire wire in build.Wires)
+            if (!wire.From.IsOn) return $"The {wire.From.Definition.Title} before it is off";
         return FindFullSource(build) is Build full ? DescribeFull(full) : "No power comes in";
     }
 
@@ -164,16 +166,16 @@ public static class InspectTexts
     // "Red, 800 kW". The kW are what leaves it.
     public static string GetNodeFlow(PowerNode node)
     {
-        string name = node.Color == NodeColor.None ? "Carries" : GetName(node.Color);
+        string name = node.CanPassOn && node.Color == NodeColor.None ? "Carries" : GetName(node);
         return $"{char.ToUpperInvariant(name[0])}{name.Substring(1)} {Power(node.Leaves)}";
     }
 
     public static string GetNodeState(PowerNode node)
     {
         if (node.Wires.Count == 0) return "Not connected";
-        if (!node.HasWireIn) return "No wire in";
-        if (!node.HasWireOut) return "No wire out";
-        string most = Power(node.Build.Definition.Power.Kilowatts);
+        if (node.CanTake && !node.HasWireIn) return "No wire in";
+        if (node.CanGive && !node.HasWireOut) return "No wire out";
+        string most = Power(node.Limit);
         return node.IsFull ? $"Full, {most} at most" : $"of {most}";
     }
 

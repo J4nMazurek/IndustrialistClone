@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: AluminaRefinery
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: aluminarefinery
+  <DisplayName>k__BackingField: Alumina Refinery
+  <Prefab>k__BackingField: {fileID: 15063829080190071, guid: ff6e5a2548cdea834e0a99a52dad50d5, type: 3}
+  <Size>k__BackingField: {x: 18, y: 14}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 8
+  <Tier>k__BackingField: 2
+  <MenuOrder>k__BackingField: 57
+  <Icon>k__BackingField: {fileID: 21300000, guid: a79f4b55669e3ecea17319630f52b2cd, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 240
+    PipeCell: {x: 18, y: 11}
+  - Direction: 0
+    Kind: 0
+    Capacity: 40
+    PipeCell: {x: 18, y: 7}
+  - Direction: 0
+    Kind: 1
+    Capacity: 480
+    PipeCell: {x: 18, y: 2}
+  - Direction: 1
+    Kind: 0
+    Capacity: 120
+    PipeCell: {x: -1, y: 7}
+  - Direction: 1
+    Kind: 0
+    Capacity: 96
+    PipeCell: {x: -1, y: 11}
+  - Direction: 1
+    Kind: 1
+    Capacity: 480
+    PipeCell: {x: -1, y: 2}
+  Recipes:
+  - {fileID: 11400000, guid: 47a22740c76b3104dedaf4f4e6532990, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 500
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 8.2, y: 3, z: 6.2}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

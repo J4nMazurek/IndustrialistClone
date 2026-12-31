@@ -263,7 +263,7 @@ public class World
     public bool TryConnect(WireEnd from, WireEnd to, out Wire wire)
     {
         wire = null;
-        if (!WireRules.CanSend(from.Build, to.Build)) return false;
+        if (!WireRules.CanSend(from.Node, to.Node)) return false;
         if (WireRules.Check(from, to) != WireProblem.None) return false;
 
         wire = new Wire(nextInstanceID++, from, to);
@@ -274,7 +274,7 @@ public class World
     // False if power can only go the way it does now
     public bool TurnAround(Wire wire)
     {
-        if (!WireRules.CanSend(wire.To, wire.From)) return false;
+        if (!WireRules.CanSend(wire.ToNode, wire.FromNode)) return false;
         wire.TurnAround();
         WiresChanged();
         return true;

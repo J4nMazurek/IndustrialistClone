@@ -8,6 +8,9 @@ public class BuildClips
 {
     [Tooltip("One whole job. It takes as long as the recipe.")]
     public AnimationClip Cycle;
+    [Tooltip("For recipes that look different. The others show Cycle. Tools > Fill Build Menu fills it in: " +
+        "HeavyWorks_CycleTruck in the model goes with the recipe HeavyWorks_Truck.")]
+    public RecipeClip[] CycleOfRecipe = { };
     [Tooltip("Getting up to speed.")]
     public AnimationClip Start;
     [Tooltip("Repeats for as long as it's on.")]
@@ -41,8 +44,22 @@ public class BuildClips
 
     public bool CanRun => Start != null && Run != null && Stop != null;
 
+    public AnimationClip GetCycle(RecipeDefinition recipe)
+    {
+        foreach (RecipeClip other in CycleOfRecipe)
+            if (other.Recipe == recipe && other.Clip != null) return other.Clip;
+        return Cycle;
+    }
+
     // For buildings that send things several ways, see IHasWays
     public AnimationClip[] Ways => CycleStore != null
         ? new[] { CycleStore, CycleFetch }
         : new[] { CycleEast, CycleNorth, CycleSouth };
+}
+
+[Serializable]
+public class RecipeClip
+{
+    public RecipeDefinition Recipe;
+    public AnimationClip Clip;
 }

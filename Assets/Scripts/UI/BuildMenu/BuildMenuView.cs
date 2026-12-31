@@ -5,16 +5,16 @@ using UnityEngine.UIElements;
 using static HUDParts;
 using static HUDTexts;
 
-// The build menu: the list of buildings, by category and section or as search results.
-// Which category, section and order a building has is on its definition.
+// The build menu: the list of buildings, by category and section or as search results. There are so many factories that
+// every section of those is a page of its own, ordered by tier.
+// Which category, section, tier and order a building has is on its definition.
 public class BuildMenuView
 {
     // In the order of BuildCategory. In lower case they are also the names of the tabs in GameHUD.uxml
     // ("power-tab") and of the colours in GameHUD.uss ("category-power").
     private static readonly string[] CategoryNames = { "Power", "Factory", "Extractor", "Logistics", "Pipes" };
 
-    // In the order of BuildSection
-    private static readonly string[] SectionNames = { "Tier 1", "Tier 2", "Storage", "Power lines", "Depots", "Junctions", "Fixtures" };
+    private const BuildCategory PagedCategory = BuildCategory.Factory;
 
     public event Action<BuildDefinition> BuildWanted;
     public event Action<BuildDefinition> RecipesWanted;
@@ -25,11 +25,14 @@ public class BuildMenuView
     private readonly ScrollView list;
     private readonly Label detailName, detailSize, detailHint;
     private readonly Button[] tabs = new Button[CategoryNames.Length];
+    private readonly VisualElement pageRow;
+    private readonly Dictionary<BuildSection, Button> pages = new();
 
     private readonly RecipeBook book;
     private readonly List<BuildDefinition> buildings = new();   // sorted
 
     private BuildCategory category = BuildCategory.Factory;
+    private BuildSection page;         // of the paged category
     private BuildDefinition first;     // what enter picks
     private VisualElement marked;      // the last tile pointed at
 
@@ -38,6 +41,7 @@ public class BuildMenuView
         this.root = root;
         this.book = book;
         list = root.Q<ScrollView>("build-list");
+        pageRow = root.Q("build-pages");
         detailName = root.Q<Label>("detail-name");
         detailSize = root.Q<Label>("detail-size");
         detailHint = root.Q<Label>("detail-hint");
@@ -56,6 +60,7 @@ public class BuildMenuView
         foreach (BuildDefinition definition in definitions)
             if (definition != null && !versions.Contains(definition)) buildings.Add(definition);
         buildings.Sort(CompareOrder);
+        CreatePages();
 
         Search = new HUDSearch(root.Q<TextField>("build-search"));
         Search.Changed += Refresh;
@@ -66,9 +71,30 @@ public class BuildMenuView
     private static int CompareOrder(BuildDefinition a, BuildDefinition b)
     {
         if (a.Category != b.Category) return a.Category.CompareTo(b.Category);
-        if (a.Section != b.Section) return a.Section.CompareTo(b.Section);
+        if (a.Section != b.Section) return MenuSections.GetOrder(a.Section).CompareTo(MenuSections.GetOrder(b.Section));
+        if (a.Category == PagedCategory && a.Tier != b.Tier) return a.Tier.CompareTo(b.Tier);
         if (a.MenuOrder != b.MenuOrder) return a.MenuOrder.CompareTo(b.MenuOrder);
         return string.CompareOrdinal(a.Title, b.Title);
+    }
+
+    // One button for every section of the paged category
+    private void CreatePages()
+    {
+        foreach (BuildDefinition building in buildings)
+        {
+            BuildSection section = building.Section;
+            if (building.Category != PagedCategory || pages.ContainsKey(section)) continue;
+            if (pages.Count == 0) page = section;
+            Button button = CreateButton("chip", () => ShowPage(section), Text(MenuSections.GetName(section)));
+            pages.Add(section, button);
+            pageRow.Add(button);
+        }
+    }
+
+    private void ShowPage(BuildSection section)
+    {
+        page = section;
+        Refresh();
     }
 
     private void ShowCategory(BuildCategory newCategory)
@@ -93,24 +119,13 @@ public class BuildMenuView
         first = null;
         marked = null;
 
-        // The buildings are sorted, so a new section starts wherever the category or the section changes
-        VisualElement tiles = null;
-        BuildDefinition previous = null;
-        foreach (BuildDefinition building in buildings)
-        {
-            if (Search.HasQuery ? !IsFound(building) : building.Category != category) continue;
+        bool showsPages = !Search.HasQuery && category == PagedCategory;
+        pageRow.EnableInClassList("shown", showsPages);
+        foreach ((BuildSection section, Button button) in pages) button.EnableInClassList("selected", section == page);
 
-            bool startsSection = previous == null ||
-                previous.Category != building.Category || previous.Section != building.Section;
-            if (startsSection) tiles = AddSection(building);
-            previous = building;
-
-            Button tile = CreateTile(building);
-            tiles.Add(CreateBox("tile-cell", tile));
-            if (first != null) continue;
-            first = building;
-            Mark(building, tile);
-        }
+        if (Search.HasQuery) ShowFound();
+        else ShowBuildings(buildings.FindAll(building =>
+            building.Category == category && (!showsPages || building.Section == page)), GetHeading);
 
         if (first != null) return;
         detailName.text = detailSize.text = detailHint.text = "";
@@ -119,26 +134,48 @@ public class BuildMenuView
             : "There are no buildings in this category.", "empty"));
     }
 
-    // By its own name, or by what it makes
-    private bool IsFound(BuildDefinition building)
+    // First the ones with that name, then the ones that make something with that name
+    private void ShowFound()
     {
-        if (Matches(building.Title, Search.Query)) return true;
+        ShowBuildings(buildings.FindAll(HasFoundName), _ => "Buildings");
+        ShowBuildings(buildings.FindAll(building => !HasFoundName(building) && MakesFound(building)), _ => $"Makes \"{Search.Query}\"");
+    }
+
+    private bool HasFoundName(BuildDefinition building) => Matches(building.Title, Search.Query);
+
+    private bool MakesFound(BuildDefinition building)
+    {
         foreach (RecipeBook.Entry entry in book.GetRecipes(building))
             foreach (ResourceAmount output in entry.Recipe.Outputs)
                 if (Matches(output.Name, Search.Query)) return true;
         return false;
     }
 
-    // Returns the box for its tiles
-    private VisualElement AddSection(BuildDefinition building)
-    {
-        string title = SectionNames[(int)building.Section];
-        if (Search.HasQuery) title = CategoryNames[(int)building.Category] + ", " + title.ToLowerInvariant();
+    private static string GetHeading(BuildDefinition building) =>
+        building.Category == PagedCategory ? $"Tier {building.Tier}" : MenuSections.GetName(building.Section);
 
-        VisualElement tiles = CreateBox("tiles");
-        list.Add(Text(title, "section-title"));
-        list.Add(tiles);
-        return tiles;
+    // With a new heading wherever that changes
+    private void ShowBuildings(List<BuildDefinition> shown, Func<BuildDefinition, string> getHeading)
+    {
+        VisualElement tiles = null;
+        string last = null;
+        foreach (BuildDefinition building in shown)
+        {
+            string heading = getHeading(building);
+            if (heading != last)
+            {
+                tiles = CreateBox("tiles");
+                list.Add(Text(heading, "section-title"));
+                list.Add(tiles);
+                last = heading;
+            }
+
+            Button tile = CreateTile(building);
+            tiles.Add(CreateBox("tile-cell", tile));
+            if (first != null) continue;
+            first = building;
+            Mark(building, tile);
+        }
     }
 
     private Button CreateTile(BuildDefinition building)

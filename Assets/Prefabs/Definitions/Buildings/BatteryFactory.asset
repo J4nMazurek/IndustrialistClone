@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: BatteryFactory
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: batteryfactory
+  <DisplayName>k__BackingField: Battery Factory
+  <Prefab>k__BackingField: {fileID: 145390675704618516, guid: fc41fd980a9897625d4e718521d4197f, type: 3}
+  <Size>k__BackingField: {x: 18, y: 10}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 13
+  <Tier>k__BackingField: 3
+  <MenuOrder>k__BackingField: 52
+  <Icon>k__BackingField: {fileID: 21300000, guid: a237457162bab3b03c57a16235a282f7, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 40
+    PipeCell: {x: 18, y: 8}
+  - Direction: 0
+    Kind: 0
+    Capacity: 8
+    PipeCell: {x: 18, y: 6}
+  - Direction: 0
+    Kind: 0
+    Capacity: 40
+    PipeCell: {x: 18, y: 3}
+  - Direction: 0
+    Kind: 0
+    Capacity: 20
+    PipeCell: {x: 18, y: 1}
+  - Direction: 1
+    Kind: 0
+    Capacity: 80
+    PipeCell: {x: -1, y: 5}
+  Recipes:
+  - {fileID: 11400000, guid: d8bb636ca6e804e63d14cf17307b83b8, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 1200
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 8.2, y: 3, z: 4.2}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

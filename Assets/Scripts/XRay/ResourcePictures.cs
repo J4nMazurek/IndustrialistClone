@@ -8,7 +8,7 @@ public class ResourcePictures
 {
     public const int Size = 64;   // pixels
 
-    private const int MostPictures = 128;
+    private const int MostPictures = 256;
 
     public RenderTexture Texture { get; }
 

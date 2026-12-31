@@ -2,9 +2,13 @@ using System;
 using UnityEngine;
 
 // Where a building is listed in the build menu. The numbers are saved in the definitions,
-// so add new ones at the end.
+// so add new ones at the end. MenuSections has the order they are shown in and their names.
 public enum BuildCategory { Power, Factory, Extractor, Logistics, Pipes }
-public enum BuildSection { Tier1, Tier2, Storage, PowerLines, Depots, Junctions, Fixtures }
+public enum BuildSection
+{
+    Tier1, Tier2, Storage, PowerLines, Depots, Junctions, Fixtures,
+    Tier3, Metal, Goods, Oil, Chemistry, Nuclear, Products, Control
+}
 
 // Everything that is the same for every building of one kind.
 // What a single placed building is doing is in Build.
@@ -29,6 +33,9 @@ public class BuildDefinition : ScriptableObject
     [field: SerializeField] public BuildCategory Category { get; private set; } = BuildCategory.Factory;
 
     [field: SerializeField] public BuildSection Section { get; private set; }
+
+    [field: Tooltip("How far into the game it is, from 1 to 3. The menu only shows it in sections about one subject, like Metal.")]
+    [field: SerializeField, Range(1, 3)] public int Tier { get; private set; } = 1;
 
     [field: Tooltip("The manuals that lie in the building, one for every part of the model named Manual_... .")]
     [field: SerializeField] public ManualDefinition[] Manuals { get; private set; } = { };

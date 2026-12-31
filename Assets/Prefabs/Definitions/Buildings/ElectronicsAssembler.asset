@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: ElectronicsAssembler
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: electronicsassembler
+  <DisplayName>k__BackingField: Electronics Assembler
+  <Prefab>k__BackingField: {fileID: 785879919419543444, guid: 6fe61dce538e04a73a3ea1987fcb9142, type: 3}
+  <Size>k__BackingField: {x: 12, y: 8}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 13
+  <Tier>k__BackingField: 2
+  <MenuOrder>k__BackingField: 54
+  <Icon>k__BackingField: {fileID: 21300000, guid: 62d9aa321587a0c73a7678bbcb6d291d, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 24
+    PipeCell: {x: 12, y: 6}
+  - Direction: 0
+    Kind: 0
+    Capacity: 24
+    PipeCell: {x: 12, y: 3}
+  - Direction: 0
+    Kind: 0
+    Capacity: 12
+    PipeCell: {x: 12, y: 1}
+  - Direction: 1
+    Kind: 0
+    Capacity: 12
+    PipeCell: {x: -1, y: 3}
+  Recipes:
+  - {fileID: 11400000, guid: 532f11d683dec2e26472a603ba0f7971, type: 2}
+  - {fileID: 11400000, guid: 2ab2b37b2f741a100220f9bf6e042b79, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 300
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 5.2, y: 3, z: 3.2}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

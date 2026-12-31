@@ -75,6 +75,7 @@
                     <ui:TextField name="build-search" class="search" placeholder-text="Type a machine, or what it makes"/>
                     <ui:Button name="close-button" text="Close" class="close"/>
                 </ui:VisualElement>
+                <ui:VisualElement name="build-pages" class="chips"/>
                 <ui:ScrollView name="build-list" mode="Vertical" horizontal-scroller-visibility="Hidden"/>
                 <ui:VisualElement name="detail">
                     <ui:Label name="detail-name"/>
@@ -91,9 +92,12 @@
                     <ui:Button name="close-book-button" text="Close" class="close"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="book-body">
-                    <ui:ScrollView name="item-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
-                        <ui:VisualElement name="item-list"/>
-                    </ui:ScrollView>
+                    <ui:VisualElement name="book-items">
+                        <ui:VisualElement name="item-groups" class="chips"/>
+                        <ui:ScrollView name="item-scroll" class="item-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+                            <ui:VisualElement name="item-list"/>
+                        </ui:ScrollView>
+                    </ui:VisualElement>
                     <ui:ScrollView name="recipe-page" mode="Vertical" horizontal-scroller-visibility="Hidden">
                         <ui:VisualElement name="trail"/>
                         <ui:VisualElement name="page-body"/>
@@ -105,14 +109,15 @@
             <ui:VisualElement class="board">
                 <ui:VisualElement class="board-head">
                     <ui:Label name="choice-title" text="Sorter" class="board-title"/>
-                    <ui:TextField name="choice-search" class="search" placeholder-text="Type an item"/>
+                    <ui:TextField name="choice-search" class="search" placeholder-text="Search"/>
                     <ui:Button name="close-choice-button" text="Close" class="close"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="choice-head">
                     <ui:Label name="choice-hint" picking-mode="Ignore"/>
                     <ui:Button name="choice-nothing" text="Nothing"/>
                 </ui:VisualElement>
-                <ui:ScrollView name="choice-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+                <ui:VisualElement name="choice-groups" class="chips"/>
+                <ui:ScrollView name="choice-scroll" class="item-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
                     <ui:VisualElement name="choice-list"/>
                 </ui:ScrollView>
             </ui:VisualElement>

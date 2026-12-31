@@ -10,6 +10,10 @@ public enum PowerSource { Recipe, Sun, Wind, Hand }   // what a generator needs 
 // A color only fits the same color. None fits all of them: that is what buildings with a single node have.
 public enum NodeColor { None, Red, Blue, White }
 
+// Which way power goes through a wire point. In and Out are for a building that shares power out inside, like the
+// Power Control. The numbers are saved in the definitions.
+public enum WireWay { Both, In, Out }
+
 // Where a wire can be attached
 [Serializable]
 public struct WirePoint
@@ -20,6 +24,9 @@ public struct WirePoint
     [Tooltip("The power node it belongs to, from 0. Nodes 0, 1 and 2 are red, blue and white, and then it starts again. " +
         "Two points with the same number are joined inside the building, like in the Substation.")]
     [Min(0)] public int Node;
+    [Tooltip("Both for almost everything. A building with a way in and ways out has no colors, and its task brings power from " +
+        "one node to the others.")]
+    public WireWay Way;
 }
 
 // What a building does with power
@@ -59,7 +66,17 @@ public class PowerDefinition
         }
     }
 
-    public NodeColor GetColor(int node) => NodeCount == 1 ? NodeColor.None : (NodeColor)(1 + node % ColorCount);
+    public NodeColor GetColor(int node) =>
+        NodeCount == 1 || HasWays ? NodeColor.None : (NodeColor)(1 + node % ColorCount);
+
+    public bool HasWays => Array.Exists(Points, point => point.Way != WireWay.Both);
+
+    public WireWay GetWay(int node)
+    {
+        foreach (WirePoint point in Points)
+            if (point.Node == node) return point.Way;
+        return WireWay.Both;
+    }
 
     public bool HasHigh => Has(Voltage.High);
     public bool HasNormal => Has(Voltage.Normal);
@@ -91,7 +108,7 @@ public class PowerDefinition
             row.Add(i);
             middle += Points[i].Position;
         }
-        if (row.Count < 2 || NodeCount == 1) return;
+        if (row.Count < 2 || NodeCount == 1 || HasWays) return;
 
         middle /= row.Count;
         row.Sort((a, b) => Points[a].Position.x.CompareTo(Points[b].Position.x));

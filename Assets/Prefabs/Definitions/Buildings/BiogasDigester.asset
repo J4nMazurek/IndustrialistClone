@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: BiogasDigester
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: biogasdigester
+  <DisplayName>k__BackingField: Biogas Digester
+  <Prefab>k__BackingField: {fileID: 811015269401732557, guid: d95b9395bb58492c253177f6fa530d42, type: 3}
+  <Size>k__BackingField: {x: 14, y: 12}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 11
+  <Tier>k__BackingField: 2
+  <MenuOrder>k__BackingField: 55
+  <Icon>k__BackingField: {fileID: 21300000, guid: ca5564a0bdbd31543d0fba49558c8586, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 16
+    PipeCell: {x: 14, y: 9}
+  - Direction: 0
+    Kind: 0
+    Capacity: 48
+    PipeCell: {x: 14, y: 3}
+  - Direction: 1
+    Kind: 1
+    Capacity: 320
+    PipeCell: {x: -1, y: 9}
+  - Direction: 1
+    Kind: 0
+    Capacity: 32
+    PipeCell: {x: -1, y: 3}
+  Recipes:
+  - {fileID: 11400000, guid: ff35719924c844d850da5f740f02e709, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 60
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 6.2, y: 3, z: 5.2}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

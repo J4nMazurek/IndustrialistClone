@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7598bd7152dca54bb1ad6501dbc7364, type: 3}
+  m_Name: TunnelKiln_Clay
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeDefinition
+  Key: tunnelkiln_clay
+  Inputs:
+  - Resource: {fileID: 11400000, guid: 6824c5f89df2856bcba30e6172a22089, type: 2}
+    Amount: 40
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  - Resource: {fileID: 11400000, guid: 121297be9dffb5f449f56f3d47e68b2e, type: 2}
+    Amount: 20
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  - Resource: {fileID: 11400000, guid: b6f77f92d2f03ad49b8c1e9d875154af, type: 2}
+    Amount: 40
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  Outputs:
+  - Resource: {fileID: 11400000, guid: 006e108e8f169d04de87aaf85b706b58, type: 2}
+    Amount: 60
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  Duration: 16

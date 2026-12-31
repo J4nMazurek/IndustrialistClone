@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: UraniumMill
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: uraniummill
+  <DisplayName>k__BackingField: Uranium Mill
+  <Prefab>k__BackingField: {fileID: 693201256097759882, guid: b5ec1936514631a0d67672802e1942fa, type: 3}
+  <Size>k__BackingField: {x: 18, y: 14}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 12
+  <Tier>k__BackingField: 2
+  <MenuOrder>k__BackingField: 50
+  <Icon>k__BackingField: {fileID: 21300000, guid: 91c44313045c959a4afb6f321ec4f095, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 160
+    PipeCell: {x: 18, y: 11}
+  - Direction: 0
+    Kind: 1
+    Capacity: 160
+    PipeCell: {x: 18, y: 7}
+  - Direction: 0
+    Kind: 1
+    Capacity: 320
+    PipeCell: {x: 18, y: 2}
+  - Direction: 1
+    Kind: 0
+    Capacity: 48
+    PipeCell: {x: -1, y: 7}
+  - Direction: 1
+    Kind: 0
+    Capacity: 80
+    PipeCell: {x: -1, y: 11}
+  - Direction: 1
+    Kind: 1
+    Capacity: 400
+    PipeCell: {x: -1, y: 2}
+  Recipes:
+  - {fileID: 11400000, guid: 5d8a632aea09e585bd1896822c77744b, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 500
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 8.2, y: 3, z: 6.2}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

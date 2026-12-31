@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: LithiumPonds
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: lithiumponds
+  <DisplayName>k__BackingField: Lithium Ponds
+  <Prefab>k__BackingField: {fileID: 1089410314993735544, guid: a0b351bbba8c06d56a4e82cb93599c36, type: 3}
+  <Size>k__BackingField: {x: 34, y: 24}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 2
+  <Section>k__BackingField: 7
+  <Tier>k__BackingField: 2
+  <MenuOrder>k__BackingField: 54
+  <Icon>k__BackingField: {fileID: 21300000, guid: 0b87d85549cac53c7b35dbe4ef6ca337, type: 3}
+  Nodes:
+  - Direction: 1
+    Kind: 1
+    Capacity: 1200
+    PipeCell: {x: -1, y: 11}
+  Recipes:
+  - {fileID: 11400000, guid: 68ac0a1c6ca7b295e8b40a24eea4ffeb, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 120
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 16.2, y: 3, z: 11.2}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

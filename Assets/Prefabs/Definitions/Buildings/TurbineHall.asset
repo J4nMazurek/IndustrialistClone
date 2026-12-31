@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: TurbineHall
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: turbinehall
+  <DisplayName>k__BackingField: Turbine Hall
+  <Prefab>k__BackingField: {fileID: 447972730409766992, guid: a115f7219bf9acab8ebeb8187496b82e, type: 3}
+  <Size>k__BackingField: {x: 28, y: 14}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 0
+  <Section>k__BackingField: 7
+  <Tier>k__BackingField: 3
+  <MenuOrder>k__BackingField: 51
+  <Icon>k__BackingField: {fileID: 21300000, guid: 7eebf04c851005d65b75bf02e25557ce, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 1200
+    PipeCell: {x: 28, y: 7}
+  - Direction: 1
+    Kind: 1
+    Capacity: 1200
+    PipeCell: {x: -1, y: 7}
+  Recipes:
+  - {fileID: 11400000, guid: f9828e01a6c07358d902d8c35316ed48, type: 2}
+  <Power>k__BackingField:
+    Role: 2
+    Kilowatts: 13500
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 13.2, y: 3, z: 6.2}
+      Voltage: 2
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

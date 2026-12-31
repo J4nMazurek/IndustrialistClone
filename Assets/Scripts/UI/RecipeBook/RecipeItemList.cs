@@ -5,40 +5,53 @@ using UnityEngine.UIElements;
 using static HUDParts;
 using static HUDTexts;
 
-// The left side of the recipe book: all items and fluids in columns, or those the search finds.
+// All items and fluids by group, or those the search finds. The buttons above the list show one group at a time.
+// The recipe book has one, and so has the panel to pick something for a building.
 public class RecipeItemList
 {
-    // The same as in GameHUD.uss, so change them together
-    private const float ItemHeight = 33f;         // height of .item
-    private const float GroupTitleHeight = 29f;   // height of .group-title
-    private const int ColumnCount = 3;            // as many as fit, .item-column is 163 wide
-
-    private const float SpareItems = 1.1f;        // room at the end of a column, because groups don't split evenly
-    private const float FewestItems = 10f;        // a column is at least this many items high
+    // From what comes out of the ground to what is sold. The enum can't have this order, because its numbers are saved.
+    private static readonly ResourceGroup[] Order =
+    {
+        ResourceGroup.Raw, ResourceGroup.Crushed, ResourceGroup.Metal, ResourceGroup.Parts, ResourceGroup.Materials,
+        ResourceGroup.Goods, ResourceGroup.Fluids, ResourceGroup.Nuclear, ResourceGroup.Waste
+    };
 
     public event Action<ResourceDefinition> Clicked;
+    public event Action GroupPicked;
 
     public ResourceDefinition First { get; private set; }   // what enter opens, null if nothing was found
 
     private readonly VisualElement root;
+    private readonly VisualElement groupRow;
     private readonly IReadOnlyList<ResourceDefinition> resources;
     private readonly Dictionary<ResourceDefinition, Button> buttons = new();
+    private ResourceGroup? shownGroup;   // null = all of them
 
-    public RecipeItemList(VisualElement root, IReadOnlyList<ResourceDefinition> resources)
+    public RecipeItemList(VisualElement root, VisualElement groupRow, IReadOnlyList<ResourceDefinition> resources)
     {
         this.root = root;
+        this.groupRow = groupRow;
         this.resources = resources;
     }
 
+    // A search looks through all groups
     public void Refresh(string query)
     {
+        bool isSearching = query.Length > 0;
         root.Clear();
         buttons.Clear();
+        First = null;
 
-        List<ResourceDefinition> found = Find(query);
-        First = found.Count > 0 ? found[0] : null;
-        if (found.Count == 0) root.Add(Text($"No item is called \"{query}\".", "empty"));
-        else FillColumns(found);
+        groupRow.Clear();
+        AddGroupButton("All", null, isSearching);
+        foreach (ResourceGroup group in Order)
+        {
+            List<ResourceDefinition> all = Find(group, "");
+            if (all.Count == 0) continue;
+            AddGroupButton(group.ToString(), group, isSearching);
+            if (isSearching || shownGroup == null || shownGroup == group) AddGroup(group, isSearching ? Find(group, query) : all);
+        }
+        if (First == null) root.Add(Text($"No item is called \"{query}\".", "empty"));
     }
 
     // Shows which one is open. It can also be a machine, then none of them is.
@@ -48,52 +61,37 @@ public class RecipeItemList
             button.EnableInClassList("selected", resource == open);
     }
 
-    private List<ResourceDefinition> Find(string query)
+    private List<ResourceDefinition> Find(ResourceGroup group, string query)
     {
         List<ResourceDefinition> found = new();
         foreach (ResourceDefinition resource in resources)
-            if (Matches(resource.DisplayName, query) || Matches(resource.HotName ?? "", query)) found.Add(resource);
+            if (resource.Group == group && (Matches(resource.DisplayName, query) || Matches(resource.HotName ?? "", query)))
+                found.Add(resource);
         return found;
     }
 
-    // Fills the columns evenly, and keeps a title together with its first item
-    private void FillColumns(List<ResourceDefinition> found)
+    private void AddGroupButton(string title, ResourceGroup? group, bool isSearching)
     {
-        float columnHeight = GetColumnHeight(found);
-        VisualElement column = null;
-        float used = 0f;
-        for (int i = 0; i < found.Count; i++)
+        Button button = CreateButton("chip", () =>
         {
-            float height = GetHeight(found, i);
-            bool isFull = used + height > columnHeight && root.childCount < ColumnCount;
-            if (column == null || isFull)
-            {
-                column = CreateBox("item-column");
-                root.Add(column);
-                used = 0f;
-            }
-            used += height;
-
-            if (StartsGroup(found, i)) column.Add(Text(found[i].Group.ToString(), "group-title"));
-            column.Add(AddButton(found[i]));
-        }
+            shownGroup = group;
+            GroupPicked?.Invoke();
+        }, Text(title));
+        button.EnableInClassList("selected", !isSearching && shownGroup == group);
+        groupRow.Add(button);
     }
 
-    private static float GetColumnHeight(List<ResourceDefinition> found)
+    private void AddGroup(ResourceGroup group, List<ResourceDefinition> found)
     {
-        float total = 0f;
-        for (int i = 0; i < found.Count; i++) total += GetHeight(found, i);
-        return Mathf.Max(total / ColumnCount + SpareItems * ItemHeight, FewestItems * ItemHeight);
+        if (found.Count == 0) return;
+        VisualElement items = CreateBox("items");
+        foreach (ResourceDefinition resource in found) items.Add(CreateItem(resource));
+        root.Add(Text(group.ToString(), "group-title"));
+        root.Add(items);
+        First ??= found[0];
     }
 
-    // With the title of its group above it, if it is the first one
-    private static float GetHeight(List<ResourceDefinition> found, int index) =>
-        StartsGroup(found, index) ? ItemHeight + GroupTitleHeight : ItemHeight;
-
-    private static bool StartsGroup(List<ResourceDefinition> found, int index) =>
-        index == 0 || found[index - 1].Group != found[index].Group;
-
-    private Button AddButton(ResourceDefinition resource)
+    private Button CreateItem(ResourceDefinition resource)
     {
         Button button = CreateButton("item", () => Clicked?.Invoke(resource),
             Picture(resource.Icon, "item-icon"),

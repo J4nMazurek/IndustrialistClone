@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7598bd7152dca54bb1ad6501dbc7364, type: 3}
+  m_Name: ExtrusionPress_ZirconiumTube
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeDefinition
+  Key: extrusionpress_zirconiumtube
+  Inputs:
+  - Resource: {fileID: 11400000, guid: 361b5f5d1a819cf6773b9f3dcb693685, type: 2}
+    Amount: 10
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  Outputs:
+  - Resource: {fileID: 11400000, guid: c771e565738814af48b9b78cad632712, type: 2}
+    Amount: 5
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  Duration: 10

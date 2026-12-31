@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: PowerMeter
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: powermeter
+  <DisplayName>k__BackingField: Power Meter
+  <Prefab>k__BackingField: {fileID: 1098698137680612236, guid: 827340d85999a0d24024a2ede32e3cb9, type: 3}
+  <Size>k__BackingField: {x: 2, y: 2}
+  <Description>k__BackingField: 'Shows how much power goes through, now and in all'
+  <Category>k__BackingField: 0
+  <Section>k__BackingField: 14
+  <Tier>k__BackingField: 1
+  <MenuOrder>k__BackingField: 51
+  <Icon>k__BackingField: {fileID: 21300000, guid: 9010a6385460e90824620a0a1e675590, type: 3}
+  Nodes: []
+  Recipes: []
+  <Power>k__BackingField:
+    Role: 4
+    Kilowatts: 8000
+    Source: 0
+    Stores: 0
+    OwnReach: 35
+    Points:
+    - Position: {x: 0, y: 3, z: 0}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 11400000, guid: e549e254badd4065d8cce6907d3625f8, type: 2}
+  <Effects>k__BackingField: []

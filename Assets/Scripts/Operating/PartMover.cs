@@ -1,6 +1,7 @@
 using UnityEngine;
 
-// Moves one part of a model to a value from 0 to 1: a cap that slides, a handle that turns over, a needle or a wheel.
+// Moves one part of a model to a value from 0 to 1: a cap that slides, a handle that turns over, a needle, a wheel,
+// or a glowing bar that gets longer.
 public class PartMover
 {
     private const float RoundTurn = 270f;   // degrees of a knob or a needle from 0 to 1
@@ -12,6 +13,8 @@ public class PartMover
     private readonly Vector3 slide;               // from 0 to 1
     private readonly Quaternion turn;             // the same
     private readonly Vector3 axis;
+    private readonly Vector3 restScale;
+    private readonly int length;                  // the side of a bar that grows: 0 = x, 1 = y, 2 = z
 
     public Transform Part => part;
     public float Shown { get; private set; }
@@ -22,6 +25,7 @@ public class PartMover
         part = info.Part;
         restPosition = part.localPosition;
         restRotation = part.localRotation;
+        restScale = part.localScale;
 
         // Everything is worked out in the space of its parent, so it goes along when that moves
         Vector3 origin = part.position;
@@ -30,6 +34,18 @@ public class PartMover
         slide = end;
         axis = tip.normalized;
         turn = kind is PartKind.Switch or PartKind.Lever ? Quaternion.FromToRotation(tip, end) : Quaternion.identity;
+        if (kind != PartKind.Glow) return;
+
+        Shown = 1f;   // a bar is full in the model
+        length = GetLongestSide(part.InverseTransformVector(model.TransformPoint(info.End) - origin));
+    }
+
+    private static int GetLongestSide(Vector3 direction)
+    {
+        int longest = 0;
+        for (int i = 1; i < 3; i++)
+            if (Mathf.Abs(direction[i]) > Mathf.Abs(direction[longest])) longest = i;
+        return longest;
     }
 
     private Vector3 ToParent(Vector3 direction) =>
@@ -48,6 +64,11 @@ public class PartMover
             case PartKind.Knob:
             case PartKind.Needle:
                 part.localRotation = Quaternion.AngleAxis(value * RoundTurn, axis) * restRotation;
+                break;
+            case PartKind.Glow:
+                Vector3 scale = restScale;
+                scale[length] *= value;
+                part.localScale = scale;
                 break;
             default:
                 part.localPosition = restPosition + slide * value;

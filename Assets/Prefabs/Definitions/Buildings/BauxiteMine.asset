@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: BauxiteMine
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: bauxitemine
+  <DisplayName>k__BackingField: Bauxite Mine
+  <Prefab>k__BackingField: {fileID: 830575485536614508, guid: e0bd5be843d92bb50fbd57e823bc3e30, type: 3}
+  <Size>k__BackingField: {x: 14, y: 8}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 2
+  <Section>k__BackingField: 1
+  <Tier>k__BackingField: 2
+  <MenuOrder>k__BackingField: 50
+  <Icon>k__BackingField: {fileID: 21300000, guid: 8fac50c3444d32657ade39e24bf4dc5f, type: 3}
+  Nodes:
+  - Direction: 1
+    Kind: 0
+    Capacity: 288
+    PipeCell: {x: -1, y: 3}
+  Recipes:
+  - {fileID: 11400000, guid: d5d1e50a4bf4a5f90d20ba33992f4164, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 250
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 6.2, y: 3, z: 3.2}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

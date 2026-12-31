@@ -46,7 +46,10 @@ public readonly struct WirePick : IEquatable<WirePick>
 
     public bool IsNone => Build == null;
     public bool IsAll => point == All;
-    public NodeColor Color => IsNone || IsAll ? NodeColor.None : new WireEnd(Build, point).Node.Color;
+    // A single node of a building with a way in and ways out also gets a wire to every color of a pole
+    public bool IsWhole => IsAll || Build.Definition.Power.HasWays;
+    public PowerNode Node => IsNone || IsAll ? null : new WireEnd(Build, point).Node;
+    public NodeColor Color => Node?.Color ?? NodeColor.None;
     public bool Includes(WireEnd end) => Build == end.Build && (IsAll || point == end.Point);
 
     public bool Equals(WirePick other) => Build == other.Build && point == other.point;

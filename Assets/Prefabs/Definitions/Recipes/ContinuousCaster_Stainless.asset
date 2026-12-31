@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7598bd7152dca54bb1ad6501dbc7364, type: 3}
+  m_Name: ContinuousCaster_Stainless
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeDefinition
+  Key: continuouscaster_stainless
+  Inputs:
+  - Resource: {fileID: 11400000, guid: fe916b9759539223f471dee8d17024aa, type: 2}
+    Amount: 1200
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  - Resource: {fileID: 11400000, guid: 46c23c0c761846d469bb2dbf47325b33, type: 2}
+    Amount: 400
+    NeedsAbove: 0
+    NeedsBelow: 60
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  Outputs:
+  - Resource: {fileID: 11400000, guid: 31c93257306d645838d9a829be4083ef, type: 2}
+    Amount: 126
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 0
+    HeatsBy: {x: 0, y: 0}
+  - Resource: {fileID: 11400000, guid: 46c23c0c761846d469bb2dbf47325b33, type: 2}
+    Amount: 400
+    NeedsAbove: 0
+    NeedsBelow: 0
+    Temperature: 80
+    HeatsBy: {x: 0, y: 0}
+  Duration: 12

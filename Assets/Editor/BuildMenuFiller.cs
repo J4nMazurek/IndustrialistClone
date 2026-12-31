@@ -63,8 +63,31 @@ public static class BuildMenuFiller
             string part = asset.name.Substring(asset.name.LastIndexOf('_') + 1);
             SerializedProperty clip = target.FindProperty($"<{nameof(BuildDefinition.Clips)}>k__BackingField.{part}");
             if (clip != null) clip.objectReferenceValue = asset;
+            else if (part.StartsWith(nameof(BuildClips.Cycle))) FillRecipeClip(definition, target, asset, part);
         }
         target.ApplyModifiedProperties();
+    }
+
+    // HeavyWorks_CycleTruck belongs to the recipe HeavyWorks_Truck
+    private static void FillRecipeClip(BuildDefinition definition, SerializedObject target, Object clip, string part)
+    {
+        string ending = "_" + part.Substring(nameof(BuildClips.Cycle).Length);
+        RecipeDefinition recipe = System.Array.Find(definition.Recipes, other => other != null && other.name.EndsWith(ending));
+        if (recipe == null)
+        {
+            Debug.LogWarning($"{definition.name} has no recipe that ends in {ending} for the clip {clip.name}.", definition);
+            return;
+        }
+
+        SerializedProperty list = target.FindProperty(
+            $"<{nameof(BuildDefinition.Clips)}>k__BackingField.{nameof(BuildClips.CycleOfRecipe)}");
+        int index = 0;
+        while (index < list.arraySize && GetRecipe(index).objectReferenceValue != recipe) index++;
+        if (index == list.arraySize) list.arraySize++;
+        GetRecipe(index).objectReferenceValue = recipe;
+        list.GetArrayElementAtIndex(index).FindPropertyRelative(nameof(RecipeClip.Clip)).objectReferenceValue = clip;
+
+        SerializedProperty GetRecipe(int i) => list.GetArrayElementAtIndex(i).FindPropertyRelative(nameof(RecipeClip.Recipe));
     }
 
     // Only changes the positions. New points start at the voltage of the first one, and on a pole each gets a node of

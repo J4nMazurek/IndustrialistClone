@@ -15,6 +15,9 @@ public abstract class BuildTask
     // Every step of the world, after the recipe if there is one
     public abstract void Tick(float deltaTime);
 
+    // When the recipe of its building is done once more
+    public virtual void FinishJob() { }
+
     // ---- Only for buildings without any recipe ----
 
     public virtual BuildStatus Status => BuildStatus.NoRecipe;

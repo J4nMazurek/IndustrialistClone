@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: HeavyWorks
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: heavyworks
+  <DisplayName>k__BackingField: Heavy Works
+  <Prefab>k__BackingField: {fileID: 476274078875006129, guid: 84e37c371fba7649f1795bdf3126d0f0, type: 3}
+  <Size>k__BackingField: {x: 32, y: 16}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 13
+  <Tier>k__BackingField: 3
+  <MenuOrder>k__BackingField: 56
+  <Icon>k__BackingField: {fileID: 21300000, guid: 34bc6f1dfdafcce7e81b8de45d43da8e, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 480
+    PipeCell: {x: 32, y: 13}
+  - Direction: 0
+    Kind: 0
+    Capacity: 160
+    PipeCell: {x: 32, y: 9}
+  - Direction: 0
+    Kind: 0
+    Capacity: 80
+    PipeCell: {x: 32, y: 5}
+  - Direction: 0
+    Kind: 0
+    Capacity: 160
+    PipeCell: {x: 32, y: 1}
+  - Direction: 1
+    Kind: 0
+    Capacity: 4
+    PipeCell: {x: -1, y: 7}
+  Recipes:
+  - {fileID: 11400000, guid: b70157dca7e63109817ae5e20e1107e9, type: 2}
+  - {fileID: 11400000, guid: 55d1ca0022b9b455ebb27923bca31609, type: 2}
+  - {fileID: 11400000, guid: 0556ad67787801c19d1a40f2d27b55be, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 1500
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 15.2, y: 3, z: 7.2}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

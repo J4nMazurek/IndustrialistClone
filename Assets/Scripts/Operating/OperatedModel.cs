@@ -60,6 +60,11 @@ public class OperatedModel
                 break;
             case PartKind.Glow:
                 if (!part.Part.TryGetComponent(out Renderer glow) || !TryGetReading(part, out Func<float> strength)) break;
+                if (part.IsBar)
+                {
+                    moved.Add(new MovedPart { Mover = new PartMover(part, Model), Get = strength });
+                    break;
+                }
                 Material material = glow.material;
                 glows.Add(new GlowPart { Material = material, Color = material.GetColor(EmissionId), Get = strength });
                 break;

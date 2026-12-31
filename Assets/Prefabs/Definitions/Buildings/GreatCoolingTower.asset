@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: GreatCoolingTower
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: greatcoolingtower
+  <DisplayName>k__BackingField: Great Cooling Tower
+  <Prefab>k__BackingField: {fileID: 788858093216672993, guid: 97861f56ce888b7b7711a0dcc4b5ca72, type: 3}
+  <Size>k__BackingField: {x: 28, y: 28}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 0
+  <Section>k__BackingField: 12
+  <Tier>k__BackingField: 3
+  <MenuOrder>k__BackingField: 51
+  <Icon>k__BackingField: {fileID: 21300000, guid: ecbb5ec4d9f28b60cc6e19020e807a1f, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 1
+    Capacity: 2400
+    PipeCell: {x: 28, y: 13}
+  - Direction: 1
+    Kind: 1
+    Capacity: 2360
+    PipeCell: {x: -1, y: 13}
+  Recipes:
+  - {fileID: 11400000, guid: 4a849698355dab72381e8a9d04c7ec31, type: 2}
+  <Power>k__BackingField:
+    Role: 0
+    Kilowatts: 0
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points: []
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []

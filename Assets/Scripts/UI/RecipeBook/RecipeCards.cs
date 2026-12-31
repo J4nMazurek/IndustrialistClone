@@ -30,7 +30,7 @@ public class RecipeCards
         foreach (ResourceAmount output in recipe.Outputs)
             outputs.Add(CreateAmount(output, recipe, subject, GetHeatAfter(output)));
         if (outputs.childCount == 0)
-            outputs.Add(Text(power.Role == PowerRole.Generator ? Power(power.Kilowatts) : "Nothing", "nothing"));
+            outputs.Add(Text(GetGain(machine), "nothing"));
 
         Button arrow = CreateButton("machine", () => ThingClicked?.Invoke(machine),
             Picture(machine.Icon, "machine-icon"),
@@ -58,6 +58,13 @@ public class RecipeCards
         bool isHot = amount.TypicalTemperature >= GameRules.Heat.HotFrom;
         if (heat != null) button.Add(Name(heat, isHot ? "amount-heat hot" : "amount-heat"));
         return button;
+    }
+
+    // What a recipe without outputs is good for
+    private static string GetGain(BuildDefinition machine)
+    {
+        if (machine.Task is LaunchTaskDefinition launch) return Money(launch.Pays);
+        return machine.Power.Role == PowerRole.Generator ? Power(machine.Power.Kilowatts) : "Nothing";
     }
 
     // What an input has to be. Null if it doesn't matter.

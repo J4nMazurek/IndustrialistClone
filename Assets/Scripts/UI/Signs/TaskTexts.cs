@@ -48,6 +48,8 @@ public static class TaskTexts
                 ? (light.Mode == AutoMode.On ? "Switched on" : "Switched off") + InspectTexts.GetWho(build, BuildSignals.Mode)
                 : light.IsDark ? "On" : "Goes on when it gets dark",
             AlarmTask alarm => GetAlarmState(build, alarm),
+            MeterTask meter when build.Wires.Count > 0 => $"{Energy((float)meter.Total)} went through",
+            PowerControlTask control => GetControlState(build, control),
             _ => null
         };
     }
@@ -59,6 +61,12 @@ public static class TaskTexts
         AlarmTask alarm => alarm.Cause != null || alarm.IsSounding,
         _ => build.IsOn && build.Task is { HasProblem: true }
     };
+
+    private static string GetControlState(Build build, PowerControlTask control)
+    {
+        if (!build.PowerNodes[0].HasWireIn) return "No power comes in";
+        return control.IsInOrder ? $"Output {control.First + 1} gets power first, then the others in order" : "Shares the power evenly over its outputs";
+    }
 
     private static string GetStorageState(StorageTask storage)
     {

@@ -18,6 +18,11 @@ public class AnimationSettings
     [Tooltip("Steps from sunrise to sunset. A panel costs nothing between two steps.")]
     [Range(10, 5000)] public int SolarSteps = 500;
 
+    [Header("The breakers of the Power Control")]
+    [Tooltip("Degrees an arm turns to get down on the bar.")]
+    public float BreakerTurn = 52f;
+    [Min(0.05f)] public float BreakerTime = 0.4f;
+
     [Header("Valves, meters and other pipe fixtures. The degrees their parts turn")]
     [Tooltip("From open to closed.")]
     public float HandleTurn = 90f;

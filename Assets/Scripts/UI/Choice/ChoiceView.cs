@@ -12,7 +12,7 @@ public class ChoiceView
     public HUDSearch Search { get; }
 
     private readonly IReadOnlyList<ResourceDefinition> resources;
-    private readonly VisualElement list;
+    private readonly VisualElement list, groups;
     private readonly ScrollView scroll;
     private readonly Label title, hint;
     private readonly Button nothing;
@@ -24,6 +24,7 @@ public class ChoiceView
     {
         this.resources = resources;
         list = root.Q("choice-list");
+        groups = root.Q("choice-groups");
         scroll = root.Q<ScrollView>("choice-scroll");
         title = root.Q<Label>("choice-title");
         hint = root.Q<Label>("choice-hint");
@@ -40,20 +41,27 @@ public class ChoiceView
         List<ResourceDefinition> fitting = new();
         foreach (ResourceDefinition resource in resources)
             if (build.Definition.Handles(resource.Kind)) fitting.Add(resource);
-        items = new RecipeItemList(list, fitting);
+        items = new RecipeItemList(list, groups, fitting);
         items.Clicked += resource => Picked?.Invoke(resource);
+        items.GroupPicked += ShowGroup;
 
         picked = build.Choice;
         title.text = build.Definition.Title;
         hint.text = HUDParts.Tighten(build.Definition.ChoiceHint);
         nothing.EnableInClassList("selected", picked == null);
-        scroll.scrollOffset = Vector2.zero;
         Refresh();
+    }
+
+    private void ShowGroup()
+    {
+        if (Search.HasQuery) Search.Clear();   // refreshes too
+        else Refresh();
     }
 
     private void Refresh()
     {
         if (items == null) return;   // not opened yet
+        scroll.scrollOffset = Vector2.zero;
         items.Refresh(Search.Query);
         items.Mark(picked);
     }

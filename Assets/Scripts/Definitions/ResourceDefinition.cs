@@ -3,7 +3,7 @@ using UnityEngine;
 // The numbers are saved in the definitions, so add new ones at the end
 public enum ResourceKind { Item, Fluid }
 public enum FluidLook { Liquid, Gas, Molten }   // the same order as in the shader that draws the pipes
-public enum ResourceGroup { Raw, Crushed, Metal, Parts, Materials, Fluids, Waste }
+public enum ResourceGroup { Raw, Crushed, Metal, Parts, Materials, Fluids, Waste, Nuclear, Goods }
 
 // An item or a fluid.
 // Hot Water and Hot Coolant are not resources of their own but names for a fluid that is hot.

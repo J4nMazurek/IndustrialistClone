@@ -2,7 +2,7 @@
 #define MACHINE_SURFACE_INCLUDED
 
 // URP's Lit with the baked map of a machine on top: red = ambient occlusion, green = grime, blue = wear, alpha = 1 minus
-// dust. A material without a map gets plain red, which changes nothing. URP's own files are used as they are. This adds
+// dust. A material without a map isn't changed. URP's own files are used as they are. This adds
 // to them by filling in macros that they have, but that this game doesn't need (for the debug view of mipmaps and for
 // VR). Every pass has to include this file instead of LitInput.hlsl, because the SRP batcher only works if the numbers
 // of the material are the same in all passes.
@@ -11,7 +11,7 @@
 #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/DebugMipmapStreamingMacros.hlsl"
 
 #undef UNITY_TEXTURE_STREAMING_DEBUG_VARS
-#define UNITY_TEXTURE_STREAMING_DEBUG_VARS half4 _WearColor; half _Dirt; half _Wear; half _WearMetallic; half _WearSmoothness
+#define UNITY_TEXTURE_STREAMING_DEBUG_VARS float4 _BakedMap_TexelSize; half4 _WearColor; half _Dirt; half _Wear; half _WearMetallic; half _WearSmoothness
 #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
 
 TEXTURE2D(_BakedMap);   SAMPLER(sampler_BakedMap);
@@ -24,6 +24,9 @@ float _MachineGrungeSize;
 
 void AddBakedMap(float4 machineUV, inout SurfaceData surface)
 {
+    // Without a map Unity gives its own tiny red texture, with an alpha of 0, which would mean dust everywhere
+    if (_BakedMap_TexelSize.z < 32) return;
+
     half4 baked = SAMPLE_TEXTURE2D(_BakedMap, sampler_BakedMap, machineUV.xy);
     half2 grunge = SAMPLE_TEXTURE2D(_GrungeMap, sampler_GrungeMap, machineUV.zw / max(_MachineGrungeSize, 0.01)).rg;
 

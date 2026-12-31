@@ -5,7 +5,7 @@ using UnityEngine;
 // Used for what is built and for what is about to be placed.
 public class XRayMarkers
 {
-    private const int ShapesPerLight = 4;   // color and light share one number, the shader takes them apart
+    private const int ShapesPerLight = 4, LightsPerMark = 4;   // color, light and mark share one number, the shader takes them apart
 
     private readonly XRayMesh mesh;
     private readonly XRayLook look;
@@ -98,8 +98,15 @@ public class XRayMarkers
         marker.Position = end.Marker;
         marker.Forward = Vector2.up;
         marker.Color = light == NodeLight.Refused ? look.RefusedColor : look.GetPowerColor(color);
-        marker.Number = (int)color + ShapesPerLight * (light == null ? 0 : 1 + (int)light);
+        marker.Number = (int)color + ShapesPerLight * ((light == null ? 0 : 1 + (int)light) + LightsPerMark * GetMark(end));
         mesh.Add(marker);
+    }
+
+    // 0 = a bolt, 1 = the way in, 2 and up = output 1 and up
+    private static int GetMark(WireEnd end)
+    {
+        PowerDefinition power = end.Build.Definition.Power;
+        return power.HasWays ? 1 + end.Node.Index : 0;
     }
 
     // All nodes of a building that isn't placed yet

@@ -514,6 +514,29 @@
     font-size: 17px;
 }
 
+/* Small buttons that show one part of a long list */
+.chips {
+    flex-shrink: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+#hud .chip {
+    height: 34px;
+    margin: 0 6px 6px 0;
+    padding: 4px 12px 0 12px;
+    justify-content: center;
+    background-color: var(--white);
+    border-width: 3px;
+    border-color: var(--black);
+    border-radius: 8px;
+}
+
+#hud .chip > Label { font-size: 16px; }
+#hud .chip:hover { background-color: var(--grey); }
+#hud .chip.selected { background-color: var(--black); }
+#hud .chip.selected > Label { color: var(--white); }
+
 /* Scroll bars */
 #hud .unity-scroller--vertical {
     width: 10px;
@@ -599,6 +622,13 @@
 #hud .category-power .board-title { color: var(--black); }
 #hud .category-power .close { color: var(--black); border-color: var(--black); }
 #hud .category-power .close:hover { background-color: var(--black); color: var(--white); }
+
+#build-pages {
+    display: none;
+    padding: 12px 11px 0 14px;
+}
+
+#build-pages.shown { display: flex; }
 
 #build-list {
     flex-grow: 1;
@@ -690,18 +720,24 @@
     flex-direction: row;
 }
 
-#item-scroll {
+#book-items {
     width: 516px;
     flex-shrink: 0;
-    padding: 4px 0 6px 14px;
     background-color: var(--grey);
 }
 
-#item-list { flex-direction: row; }
+#item-groups { padding: 12px 8px 0 14px; }
 
-.item-column {
-    width: 163px;
-    margin-right: 2px;
+.item-scroll {
+    flex-grow: 1;
+    flex-basis: 0;
+    padding: 0 0 6px 14px;
+    background-color: var(--grey);
+}
+
+.items {
+    flex-direction: row;
+    flex-wrap: wrap;
 }
 
 #hud .group-title {
@@ -711,6 +747,7 @@
 }
 
 #hud .item {
+    width: 163px;
     height: 33px;
     padding: 0 4px 0 2px;
     flex-direction: row;
@@ -796,6 +833,7 @@
 }
 
 #hud .page-price { font-size: 17px; color: var(--green); }
+#hud .page-no-price { font-size: 17px; opacity: .6; }
 
 #hud .page-heading {
     margin: 10px 0 5px 0;
@@ -817,7 +855,9 @@
     flex-grow: 1;
     flex-basis: 0;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
+    align-content: center;
 }
 
 .inputs { justify-content: flex-end; }
@@ -828,8 +868,8 @@
 }
 
 #hud .amount {
-    width: 103px;
-    flex-shrink: 1;
+    width: 50%;
+    max-width: 103px;
     padding: 4px 1px 3px 1px;
     align-items: center;
     border-radius: 8px;
@@ -969,14 +1009,10 @@
 #hud #choice-nothing:hover { background-color: var(--grey); }
 #hud #choice-nothing.selected { background-color: var(--black); color: var(--white); }
 
-#choice-scroll {
-    flex-grow: 1;
-    flex-basis: 0;
-    padding: 4px 0 6px 14px;
+#choice-groups {
+    padding: 12px 8px 0 14px;
     background-color: var(--grey);
 }
-
-#choice-list { flex-direction: row; }
 
 /* ---- What is inside the machine or pipe you point at ---- */
 

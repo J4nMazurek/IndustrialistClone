@@ -38,6 +38,7 @@ public static class HUDTexts
             $"makes up to {Power(power.Kilowatts)}",
         PowerRole.Generator => $"makes {Power(power.Kilowatts)}",
         PowerRole.Battery => $"stores {Energy(power.Stores)}, up to {Power(power.Kilowatts)}",
+        PowerRole.Pole when power.HasWays => $"splits up to {Power(power.Kilowatts)} over {power.NodeCount - 1} lines",
         PowerRole.Pole => $"carries {DescribeNodes(power)}, reaches {power.Reach:0} m" + DescribeHighVoltage(power),
         _ => null
     };
@@ -66,6 +67,13 @@ public static class HUDTexts
         NodeColor.White => "white",
         _ => "any color"
     };
+
+    // Its color, or what it is for in a building with a way in and ways out
+    public static string GetName(PowerNode node)
+    {
+        if (node.CanPassOn) return GetName(node.Color);
+        return node.CanTake ? "the way in" : $"output {node.Index}";
+    }
 
     public static bool Matches(string name, string query) =>
         name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;

@@ -6,7 +6,6 @@ using UnityEngine;
 // fewest bends. For that it keeps every cell four times, once for each direction it can be entered in: a "state".
 public class PipeSearch
 {
-    private const int Margin = 16;         // how far a detour may leave the area between the two cells
     private const int MaxCells = 200000;   // keeps a search across the whole map from freezing the game
 
     private static readonly PipeSides[] XFirst =
@@ -38,7 +37,7 @@ public class PipeSearch
     private List<int> next = new();
 
     public PipeSearch(World world, Vector2Int start, Vector2Int end, PipeSides leave, PipeSides arrive,
-        bool flip, HashSet<Vector2Int> avoid)
+        bool flip, HashSet<Vector2Int> avoid, int margin)   // margin: how far a detour may leave the area between the cells
     {
         this.world = world;
         this.start = start;
@@ -47,8 +46,8 @@ public class PipeSearch
         this.arrive = arrive;
         this.avoid = avoid;
         directions = flip ? ZFirst : XFirst;
-        corner = Vector2Int.Min(start, end) - Vector2Int.one * Margin;
-        size = Vector2Int.Max(start, end) + Vector2Int.one * (Margin + 1) - corner;
+        corner = Vector2Int.Min(start, end) - Vector2Int.one * margin;
+        size = Vector2Int.Max(start, end) + Vector2Int.one * (margin + 1) - corner;
     }
 
     // avoidPorts: not through cells in front of a port. upgrade: also through pipes this one can replace, or null.

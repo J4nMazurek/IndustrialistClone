@@ -7,6 +7,7 @@ public static class ScreenPages
         if (build.Board.TryGetScreen(name, out ControlScreen screen)) return new BoardPage(screen);
         if (name == "Main") return new MachinePage(build);
         if (name == "Alarms" && build.Alarms != null) return new AlarmPage(build.Alarms);
+        if (build.Task is MeterTask meter && name == "Paper") return new PaperPage(meter);
         return build.Task is ReactorTask reactor ? CreateReactorPage(reactor, name) : null;
     }
 

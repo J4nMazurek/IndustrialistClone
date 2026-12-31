@@ -127,8 +127,17 @@ public class WireTool : ConstructionTool
             foreach (Wire wire in existing) WorldController.TurnAround(wire);
     }
 
-    private bool CanTurnNew(WirePick target) => !start.IsNone && !target.IsNone &&
-        WireRules.CanSend(start.Build, target.Build) && WireRules.CanSend(target.Build, start.Build);
+    private bool CanTurnNew(WirePick target)
+    {
+        if (start.IsNone || target.IsNone) return false;
+        if (added.Count == 0) return WireRules.CanSend(start.Build, target.Build) && WireRules.CanSend(target.Build, start.Build);
+        (PowerNode from, PowerNode to) = (added[0].atStart.Node, added[0].atTarget.Node);
+        return WireRules.CanSend(from, to) && WireRules.CanSend(to, from);
+    }
+
+    private bool IsBackwards(WirePick target) => added.Count > 0
+        ? WireRules.IsBackwards(added[0].atStart.Node, added[0].atTarget.Node, isTurned)
+        : WireRules.IsBackwards(start.Build, target.Build, isTurned);
 
     private WireSituation Describe(WirePick target, WireProblem problem, Build unwired, Wire pointed, PressState press)
     {
@@ -139,6 +148,7 @@ public class WireTool : ConstructionTool
             Problem = problem,
             WireCount = added.Count > 0 ? added.Count : existing.Count,
             Color = added.Count == 1 ? Wire.GetColor(added[0].atStart.Node, added[0].atTarget.Node) : NodeColor.None,
+            TargetNode = added.Count > 0 ? added[0].atTarget.Node : null,
             Unwired = unwired,
             Pointed = pointed,
             IsHeld = press is PressState.Started or PressState.Held,
@@ -149,7 +159,7 @@ public class WireTool : ConstructionTool
         };
         if (start.IsNone) return situation;
 
-        if (!target.IsNone) situation.IsBackwards = WireRules.IsBackwards(start.Build, target.Build, isTurned);
+        if (!target.IsNone) situation.IsBackwards = IsBackwards(target);
         else if (!Pointer.IsOverHUD && Pointer.TryGetGroundPoint(out situation.LooseEnd))
         {
             situation.HasLooseEnd = true;
@@ -195,6 +205,7 @@ public class WireTool : ConstructionTool
     // A line of one color goes on with that color, also if the player pointed at the whole pole
     private WirePick GetNextPick(WirePick target)
     {
+        if (target.Build.Definition.Power.HasWays) return WirePick.AllOf(target.Build);   // on with a way out
         bool isOneColor = added.Count == 1 && !(start.IsAll && target.IsAll);
         return isOneColor ? WirePick.One(added[0].atTarget) : target;
     }

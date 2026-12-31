@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 777308f2c0b394f46ad158c49de42c04, type: 3}
+  m_Name: PaperMill
+  m_EditorClassIdentifier: Assembly-CSharp::BuildDefinition
+  <Key>k__BackingField: papermill
+  <DisplayName>k__BackingField: Paper Mill
+  <Prefab>k__BackingField: {fileID: 991427192432371173, guid: e42624f36e80b66608bca7c7e8e532cd, type: 3}
+  <Size>k__BackingField: {x: 18, y: 7}
+  <Description>k__BackingField: 
+  <Category>k__BackingField: 1
+  <Section>k__BackingField: 9
+  <Tier>k__BackingField: 2
+  <MenuOrder>k__BackingField: 55
+  <Icon>k__BackingField: {fileID: 21300000, guid: 250400058d5fec69f24d48d660b03ea9, type: 3}
+  Nodes:
+  - Direction: 0
+    Kind: 0
+    Capacity: 40
+    PipeCell: {x: 18, y: 5}
+  - Direction: 0
+    Kind: 1
+    Capacity: 320
+    PipeCell: {x: 18, y: 3}
+  - Direction: 0
+    Kind: 1
+    Capacity: 40
+    PipeCell: {x: 18, y: 1}
+  - Direction: 1
+    Kind: 0
+    Capacity: 320
+    PipeCell: {x: -1, y: 5}
+  - Direction: 1
+    Kind: 1
+    Capacity: 320
+    PipeCell: {x: -1, y: 1}
+  Recipes:
+  - {fileID: 11400000, guid: d50e8dd8d565de76f113ca7a607b84ef, type: 2}
+  <Power>k__BackingField:
+    Role: 1
+    Kilowatts: 350
+    Source: 0
+    Stores: 0
+    OwnReach: 0
+    Points:
+    - Position: {x: 8.2, y: 3, z: 2.7}
+      Voltage: 0
+      Node: 0
+      Way: 0
+  <Task>k__BackingField: {fileID: 0}
+  <Effects>k__BackingField: []
