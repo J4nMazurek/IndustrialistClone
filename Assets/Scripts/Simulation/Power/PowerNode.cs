@@ -71,8 +71,8 @@ public class PowerNode
     public void StartHop(float seconds)
     {
         sent = taken = 0.0;
-        Left = CanGive && Build.IsOn ? Math.Min(Stored, Limit * seconds) : 0.0;
-        Room = CanTake && Build.IsOn ? Math.Max(0.0, GetRoom(seconds)) : 0.0;
+        Left = CanGive && Build.IsActive ? Math.Min(Stored, Limit * seconds) : 0.0;
+        Room = CanTake && Build.IsActive ? Math.Max(0.0, GetRoom(seconds)) : 0.0;
     }
 
     private double GetRoom(float seconds)

@@ -41,7 +41,7 @@ public class WorldController : MonoBehaviour
     private void Update()
     {
         //Debug SANDBOX MONEY KEYBIND
-        if (Keyboard.current.hKey.wasReleasedThisFrame)
+        if (Keyboard.current != null && !GameHUD.IsTyping && Keyboard.current.hKey.wasReleasedThisFrame)
         {
             World.Wallet.Earn(10000000,null);
         }
@@ -56,11 +56,15 @@ public class WorldController : MonoBehaviour
 
     private bool CanPay(long cost) => IsMoving || World.Wallet.CanPay(cost);
 
-    // False if it doesn't fit or is too expensive
-    public bool TryPlace(BuildDefinition definition, int rotation, Vector2Int position, out Build build)
+    // Sandbox buildings are only for Sandbox mode. One that is there already may still be moved.
+    public bool IsAllowed(BuildDefinition definition) => IsMoving || !definition.IsSandbox || World.IsSandbox;
+
+    // False if it doesn't fit or is too expensive or isn't for this mode. The settings are for a copy, and what is drawn on it costs money too.
+    public bool TryPlace(BuildDefinition definition, int rotation, Vector2Int position, out Build build, BuildSettings? settings = null)
     {
         build = null;
-        if (!CanPay(definition.Price) || !World.CanPlace(definition, rotation, position)) return false;
+        long cost = definition.Price + (settings?.Price ?? 0);
+        if (!IsAllowed(definition) || !CanPay(cost) || !World.CanPlace(definition, rotation, position)) return false;
 
         List<Pipe> replaced = RemovePipesUnder(definition, rotation, position);
         if (!World.TryPlace(definition, rotation, position, out build)) return false;
@@ -69,13 +73,14 @@ public class WorldController : MonoBehaviour
         Build placed = build;   // lambdas can't capture an out parameter
         Show(placed);
         models.RefreshPipes();
-        Remember(HistoryThing.Build, 1, 0, Undo, Redo, definition.Price);
+        Remember(HistoryThing.Build, 1, 0, Undo, Redo, cost);
         if (definition.HasInnerPipes)
         {
             FitFixturesAround(new[] { position });
             World.TryGetBuild(position, out build);   // it may be another version by now
             models.RefreshPipes();
         }
+        settings?.Apply(World, build);   // undo takes the whole building away, so this isn't a step of its own
         return true;
 
         // What is in the line goes back to the pipes that were there, and into the building again
@@ -149,6 +154,7 @@ public class WorldController : MonoBehaviour
     {
         long missing = GameRules.Money.Start - World.Wallet.Money;
         if (missing > 0) Remember(HistoryThing.Build, 0, 0, () => { }, () => { }, -missing);
+        World.Wallet.ForgetDebt();
     }
 
     private void RemoveBuild(Build build)
@@ -182,11 +188,13 @@ public class WorldController : MonoBehaviour
     }
 
     // A data cable from something that can be read to something that can be set
-    public bool TryConnect(DataEnd from, DataEnd to, out DataWire wire)
+    public bool TryConnect(DataEnd from, DataEnd to, out DataWire wire) => TryConnect(from, to, false, out wire);
+
+    private bool TryConnect(DataEnd from, DataEnd to, bool isAnyLength, out DataWire wire)
     {
         wire = null;
         long cost = Costs.OfDataWire(from.Build, to.Build);
-        if (!CanPay(cost) || !World.TryConnect(from, to, out DataWire added)) return false;
+        if (!CanPay(cost) || (!isAnyLength && DataWire.IsTooFar(from.Build, to.Build)) || !World.TryConnect(from, to, out DataWire added)) return false;
 
         wire = added;   // lambdas can't capture an out parameter
         models.Add(added);
@@ -228,16 +236,19 @@ public class WorldController : MonoBehaviour
         return true;
     }
 
-    // What the player drew on a circuit board. Cables to connections that are gone go too.
-    public void SetDesign(Build build, CircuitDesign design)
+    // What the player drew on a circuit board. Cables to connections that are gone go too. False if it is too expensive.
+    public bool SetDesign(Build build, CircuitDesign design)
     {
         DesignTask task = (DesignTask)build.Task;
         CircuitDesign old = task.Design;
+        long cost = Costs.OfChange(old, design);
+        if (!CanPay(cost)) return false;
         HashSet<string> keys = task.GetKeys(design);
         foreach (DataWire wire in build.DataWires.ToArray())
             if ((wire.From.Build == build && !keys.Contains(wire.From.Key)) || (wire.To.Build == build && !keys.Contains(wire.To.Key))) RemoveWire(wire);
         Use(design);
-        Remember(HistoryThing.Setting, 0, 0, () => Use(old), () => Use(design));
+        Remember(HistoryThing.Setting, 0, 0, () => Use(old), () => Use(design), cost);
+        return true;
 
         void Use(CircuitDesign next)
         {
@@ -268,7 +279,7 @@ public class WorldController : MonoBehaviour
             BoardTask next = (BoardTask)placed.Task;
             SetDesign(placed, next.Fit(task.Design));
             next.GoOnFrom(task);
-            foreach ((DataEnd from, DataEnd to) in cables) TryConnect(Swap(from), Swap(to), out _);
+            foreach ((DataEnd from, DataEnd to) in cables) TryConnect(Swap(from), Swap(to), true, out _);
             bigger = placed;
 
             DataEnd Swap(DataEnd end) => end.Build == board ? new DataEnd(placed, end.Key) : end;
@@ -330,6 +341,15 @@ public class WorldController : MonoBehaviour
         if (choice == old && isHot == wasHot) return;
         SetChoiceWithoutUndo(build, choice, isHot);
         Remember(HistoryThing.Choice, 0, 0, () => SetChoiceWithoutUndo(build, old, wasHot), () => SetChoiceWithoutUndo(build, choice, isHot));
+    }
+
+    // The recipe of a machine with several. Null = automatic.
+    public void SetRecipe(Build build, RecipeDefinition recipe)
+    {
+        RecipeDefinition old = build.ChosenRecipe;
+        if (recipe == old) return;
+        SetRecipeWithoutUndo(build, recipe);
+        Remember(HistoryThing.Choice, 0, 0, () => SetRecipeWithoutUndo(build, old), () => SetRecipeWithoutUndo(build, recipe));
     }
 
     // After a factory is loaded: the models of everything, without sounds and dust
@@ -420,6 +440,11 @@ public class WorldController : MonoBehaviour
     {
         if (build.Board.TryGetSignal(DispenserTask.HotKey, out Signal hot)) hot.Set(isHot ? 1f : 0f, SetBy.Hand);
         if (build.Board.TryGetSignal(BuildSignals.Choice, out Signal signal)) signal.Set(choice, SetBy.Hand);
+    }
+
+    private static void SetRecipeWithoutUndo(Build build, RecipeDefinition recipe)
+    {
+        if (build.Board.TryGetSignal(BuildSignals.Recipe, out Signal signal)) signal.Set(RecipeTexts.GetNumber(build.Definition, recipe), SetBy.Hand);
     }
 
     private void SetFixtureWithoutUndo(Build build, int setting)

@@ -19,7 +19,7 @@ public class LaunchSettings
 public class LaunchPaySettings
 {
     [Tooltip("Money for every launch.")]
-    [Min(0)] public int Pays = 450000;
+    [Min(0)] public int Pays = 4500000;
     [Tooltip("The extra for one by hand, 0.15 = 15 %.")]
     [Range(0f, 1f)] public float ExtraByHand = 0.15f;
 }

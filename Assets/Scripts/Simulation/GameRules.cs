@@ -13,6 +13,7 @@ public class GameRules : MonoBehaviour
     [SerializeField] private PowerRules power = new();
     [SerializeField] private WeatherRules weather = new();
     [SerializeField] private DayRules day = new();
+    [SerializeField] private LogicRules logic = new();
     [SerializeField] private MoneyRules money = new();
     [SerializeField] private AirRules air = new();
 
@@ -23,6 +24,7 @@ public class GameRules : MonoBehaviour
     [NoAutoStaticsCleanup] public static PowerRules Power { get; private set; } = new();
     [NoAutoStaticsCleanup] public static WeatherRules Weather { get; private set; } = new();
     [NoAutoStaticsCleanup] public static DayRules Day { get; private set; } = new();
+    [NoAutoStaticsCleanup] public static LogicRules Logic { get; private set; } = new();
     [NoAutoStaticsCleanup] public static MoneyRules Money { get; private set; } = new();
     [NoAutoStaticsCleanup] public static AirRules Air { get; private set; } = new();
 
@@ -34,6 +36,7 @@ public class GameRules : MonoBehaviour
         Power = power;
         Weather = weather;
         Day = day;
+        Logic = logic;
         Money = money;
         Air = air;
     }
@@ -183,18 +186,25 @@ public class DayRules
 }
 
 [Serializable]
+public class LogicRules
+{
+    [Tooltip("Metres of data cable between two buildings, along the grid. A building can have a longer reach of its own, like the Relay.")]
+    [Min(1f)] public float Reach = 25f;
+}
+
+[Serializable]
 public class MoneyRules
 {
     [Tooltip("What a new game starts with. What things sell for is the Price on every resource.")]
-    [Min(0f)] public int Start = 2000;
+    [Min(0f)] public int Start = 20000;
     [Tooltip("The part of the price that deleting something gives back. Undo gives back everything.")]
     [Range(0f, 1f)] public float Refund = 0.75f;
     [Tooltip("Dollars for a metre of wire.")]
-    [Min(0f)] public float WirePrice = 0.5f;
+    [Min(0f)] public float WirePrice = 5f;
     [Tooltip("The same for high voltage.")]
-    [Min(0f)] public float HighWirePrice = 5f;
+    [Min(0f)] public float HighWirePrice = 80f;
     [Tooltip("Dollars for a metre of data cable.")]
-    [Min(0f)] public float DataWirePrice = 0.2f;
+    [Min(0f)] public float DataWirePrice = 50f;
 }
 
 // How much every machine pollutes is on its definition

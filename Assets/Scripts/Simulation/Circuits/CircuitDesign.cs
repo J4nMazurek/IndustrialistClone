@@ -9,6 +9,7 @@ public class CircuitPart
     public string Type = "";      // the key of a GateType, "" for a chip
     public string Chip = "";      // the name of the design inside it, in Chips of the design it is on
     public Vector2Int Position;   // bottom-left corner, see PartShape
+    public Vector2Int Size;       // what the player made of it, zero = the usual size of its type, see PartSize
     public int Layer;             // for boards with more than one, always 0 for now
     public float[] Settings = { };
     public string Text = "";
@@ -19,7 +20,7 @@ public class CircuitPart
 
     public CircuitPart Clone() => new()
     {
-        Id = Id, Type = Type, Chip = Chip, Position = Position, Layer = Layer, Settings = (float[])Settings.Clone(), Text = Text
+        Id = Id, Type = Type, Chip = Chip, Position = Position, Size = Size, Layer = Layer, Settings = (float[])Settings.Clone(), Text = Text
     };
 }
 
@@ -110,7 +111,7 @@ public class CircuitDesign
         return false;
     }
 
-    // The real gates in it with everything in its chips, but never more than one above the limit. Chips in chips can be
+    // The room that the gates in it take with everything in its chips, but never more than one above the limit. Chips in chips can be
     // more than fits in a number.
     public int CountGates(int limit) => CountGates(limit, new Dictionary<CircuitDesign, int>());
 
@@ -120,10 +121,25 @@ public class CircuitDesign
         foreach (CircuitPart part in Parts)
         {
             if (part.IsInput || part.IsOutput) continue;
-            count += !part.IsChip ? 1 : Chips.TryGetValue(part.Chip, out CircuitDesign chip) ? chip.CountGates(limit, known) : 0;
+            count += !part.IsChip ? PartPrices.GetRoom(part.Type) : Chips.TryGetValue(part.Chip, out CircuitDesign chip) ? chip.CountGates(limit, known) : 0;
             if (count > limit) break;
         }
         return known[this] = Math.Min(count, limit + 1);
+    }
+
+    // What all of its parts cost together, with everything in its chips: one that is used twice counts twice
+    public long GetPrice() => GetPrice(new Dictionary<CircuitDesign, long>());
+
+    private long GetPrice(Dictionary<CircuitDesign, long> known)
+    {
+        const long highest = 1_000_000_000_000_000;   // chips in chips in chips could be more than fits in a number
+        if (known.TryGetValue(this, out long price)) return price;
+        foreach (CircuitPart part in Parts)
+        {
+            price += !part.IsChip ? PartPrices.GetPrice(part.Type) : Chips.TryGetValue(part.Chip, out CircuitDesign chip) ? chip.GetPrice(known) : 0;
+            price = Math.Min(price, highest);
+        }
+        return known[this] = price;
     }
 
     // Chips that nothing uses anymore don't have to come along

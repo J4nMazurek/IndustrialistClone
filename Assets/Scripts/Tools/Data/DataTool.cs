@@ -43,11 +43,13 @@ public class DataTool : ConstructionTool
         Mark(pointed);
         ShowCable(pointed);
         Hint = Describe(pointed);
-        Cost = Start is DataEnd start && pointed != null ? Costs.OfDataWire(start.Build, pointed) : 0;
+        Cost = Start is DataEnd start && pointed != null && !IsTooFar(pointed) ? Costs.OfDataWire(start.Build, pointed) : 0;
         if (press != PressState.Started) return;
-        if (pointed != null) SignalsWanted?.Invoke(pointed);
+        if (pointed != null && !IsTooFar(pointed)) SignalsWanted?.Invoke(pointed);
         else Effects.Refuse();
     }
+
+    private bool IsTooFar(Build pointed) => Start is DataEnd start && DataWire.IsTooFar(start.Build, pointed);
 
     private Build FindPointed()
     {
@@ -110,6 +112,8 @@ public class DataTool : ConstructionTool
             return pointed != null ? $"Click to see the signals of the {pointed.Definition.Title}" : "Click a building to pick one of its signals";
         string name = $"{start.Build.Definition.Title}: {signal.Name}";
         if (pointed == null) return StartsAtInput ? $"Click what tells {name}" : $"Click what listens to {name}";
-        return $"Click to connect {name} with the {pointed.Definition.Title}";
+        float length = DataWire.GetLength(start.Build, pointed), reach = DataWire.GetReach(start.Build, pointed);
+        if (length > reach) return $"Too far: {length:0} m, and a cable here reaches {reach:0} m. Put a Relay in between, that reaches further";
+        return $"Click to connect {name} with the {pointed.Definition.Title} ({length:0} of {reach:0} m)";
     }
 }

@@ -12,7 +12,7 @@ public class BuildMenuView
 {
     // In the order of BuildCategory. In lower case they are also the names of the tabs in GameHUD.uxml
     // ("power-tab") and of the colours in GameHUD.uss ("category-power").
-    private static readonly string[] CategoryNames = { "Power", "Factory", "Extractor", "Logistics", "Pipes", "Logic" };
+    private static readonly string[] CategoryNames = { "Power", "Factory", "Extractor", "Logistics", "Pipes", "Logic", "Sandbox" };
 
     public event Action<BuildDefinition> BuildWanted;
     public event Action<BuildDefinition> RecipesWanted;
@@ -32,6 +32,7 @@ public class BuildMenuView
     private VisualElement marked;      // the last tile pointed at
 
     private readonly List<(Label label, int price)> prices = new();
+    private bool isSandbox;   // the mode of the factory. Otherwise the sandbox buildings aren't there.
     private (long money, bool isFree)? shownWallet;   // that the prices were coloured for, null = none of them yet
 
     public BuildMenuView(VisualElement root, IReadOnlyList<BuildDefinition> definitions, RecipeBook book)
@@ -89,6 +90,7 @@ public class BuildMenuView
     {
         for (int i = 0; i < tabs.Length; i++)
             tabs[i].EnableInClassList("selected", !Search.HasQuery && i == (int)category);
+        tabs[(int)BuildCategory.Sandbox].style.display = isSandbox ? DisplayStyle.Flex : DisplayStyle.None;
 
         list.Clear();
         prices.Clear();
@@ -110,7 +112,7 @@ public class BuildMenuView
     // First the ones with that name, then the ones that make something with that name
     private void ShowFound()
     {
-        ShowBuildings(buildings.FindAll(HasFoundName), _ => "Buildings");
+        ShowBuildings(buildings.FindAll(building => HasFoundName(building) && (isSandbox || !building.IsSandbox)), _ => "Buildings");
         ShowBuildings(buildings.FindAll(building => !HasFoundName(building) && MakesFound(building)), _ => $"Makes \"{Search.Query}\"");
     }
 
@@ -150,7 +152,7 @@ public class BuildMenuView
 
     private Button CreateTile(BuildDefinition building)
     {
-        Label price = Text(Money(building.Price), "tile-price");
+        Label price = Text(ShortMoney(building.Price), "tile-price");
         prices.Add((price, building.Price));
         Button tile = CreateButton("tile", () => BuildWanted?.Invoke(building),
             Picture(building.Icon, "tile-icon"),
@@ -168,6 +170,12 @@ public class BuildMenuView
     public void ShowPrices(Wallet wallet)
     {
         if (shownWallet == (wallet.Money, wallet.IsFree)) return;
+        if (isSandbox != wallet.IsFree)
+        {
+            isSandbox = wallet.IsFree;
+            if (!isSandbox && category == BuildCategory.Sandbox) category = BuildCategory.Factory;
+            Refresh();
+        }
         shownWallet = (wallet.Money, wallet.IsFree);
         foreach ((Label label, int price) in prices)
         {
@@ -191,7 +199,7 @@ public class BuildMenuView
         detailName.text = building.Title;
         string pollution = DescribePollution(building);
         detailSize.text = size + (power == null ? "" : ", " + power) + (pollution == null ? "" : ", " + pollution);
-        detailHint.text = GetHint(building);
+        detailHint.text = HUDParts.Tighten(GetHint(building));   // a long one takes two lines
     }
 
     private string GetHint(BuildDefinition building)

@@ -23,6 +23,7 @@ public class ControlBoard
         public float Step = 0.05f;      // of a lever or slider, for one tick of the mouse wheel
         public float Turns = 1f;        // of a hand wheel, selector or key, from 0 to 1
         public int Stops = 2;           // places of a selector
+        public NumberEntry Entry;       // for a number that is typed
         public Action Refused;          // somebody tried it while it was locked
         public Func<bool> IsHidden;     // out of reach, like a key under a shut cover
 

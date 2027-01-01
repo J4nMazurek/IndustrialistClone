@@ -30,7 +30,7 @@ public static class MenuSections
         (BuildSection.Boards, "Circuit boards"),
         (BuildSection.Panels, "Control panels"),
         (BuildSection.Buttons, "Buttons, lamps and displays"),
-        (BuildSection.Sensors, "Sensors and breakers"),
+        (BuildSection.Sensors, "Sensors, meters and breakers"),
         (BuildSection.Memory, "Memory"),
         (BuildSection.Time, "Time"),
         (BuildSection.Numbers, "Numbers"),

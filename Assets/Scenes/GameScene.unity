@@ -8217,6 +8217,7 @@ MonoBehaviour:
   manualReader: {fileID: 1131695277}
   saves: {fileID: 465433592}
   noticeTime: 2.5
+  explainTime: 7
   earnedTime: 4
   inspectRefreshTime: 0.2
   clockStep: 10
@@ -9138,8 +9139,10 @@ MonoBehaviour:
   knobPixels: 450
   wheelPixels: 75
   joystickPixels: 170
+  joystickStraight: 0.25
   stickSpeed: 400
   highlight: {fileID: 2100000, guid: 2585bfd33de7e7242a2072e58516dc81, type: 2}
+  square: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
   voice: {fileID: 1131695273}
   click:
     Clip: {fileID: 8300000, guid: f4d61f9b51515d44db2c54cda6f86f0e, type: 3}
@@ -15688,12 +15691,14 @@ MonoBehaviour:
     StartHour: 8
     FullSun: 1.6
     DuskPart: 0.2
+  logic:
+    Reach: 25
   money:
-    Start: 2000
+    Start: 20000
     Refund: 0.75
-    WirePrice: 0.5
-    HighWirePrice: 5
-    DataWirePrice: 0.2
+    WirePrice: 5
+    HighWirePrice: 80
+    DataWirePrice: 50
   air:
     PriceDrop: 0.4
     Minutes: 8

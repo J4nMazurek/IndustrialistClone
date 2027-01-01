@@ -10,6 +10,7 @@ public class PastePlan
 
     public Dictionary<Vector2Int, PlannedPipe> Cells { get; } = new();   // for WorldController.PlacePipes
     public bool Fits { get; private set; }
+    public bool HasWrongMode { get; private set; }   // there is a sandbox building in it, and the player went back to Normal
 
     private World world;
     private BuildCopy copy;
@@ -24,12 +25,17 @@ public class PastePlan
         this.copy = copy;
         this.origin = origin;
         this.ignored = ignored;
+        HasWrongMode = false;
         DoesBuildFit.Clear();
         DoesPipeFit.Clear();
         Cells.Clear();
 
         foreach (BuildCopy.CopiedBuild build in copy.Builds)
-            DoesBuildFit.Add(IsFree(origin + build.Position, build.Size));
+        {
+            bool isWrongMode = IsWrongMode(build);
+            HasWrongMode |= isWrongMode;
+            DoesBuildFit.Add(!isWrongMode && IsFree(origin + build.Position, build.Size));
+        }
 
         bool hasChanges = copy.Builds.Count > 0;
         foreach (BuildCopy.CopiedPipe pipe in copy.Pipes) hasChanges |= PlanPipe(pipe);
@@ -39,6 +45,9 @@ public class PastePlan
             for (int i = 0; i < DoesPipeFit.Count; i++) DoesPipeFit[i] = false;
         Fits = !DoesBuildFit.Contains(false) && !DoesPipeFit.Contains(false);
     }
+
+    // Something that moves was there already, so that may stay
+    private bool IsWrongMode(BuildCopy.CopiedBuild build) => ignored == null && build.Definition.IsSandbox && !world.IsSandbox;
 
     // Like JoinPipesAround it returns whether this changes what is there now
     private bool PlanPipe(BuildCopy.CopiedPipe pipe)

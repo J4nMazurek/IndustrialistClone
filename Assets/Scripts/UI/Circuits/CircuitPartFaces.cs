@@ -5,7 +5,6 @@ public static class CircuitPartFaces
 {
     public delegate void TextDrawer(string text, Rect place, float size, Color32 color, int side);
 
-
     private static readonly Color32 Red = new(255, 70, 50, 255), DarkRed = new(150, 32, 26, 255),
         Paper = new(200, 235, 200, 255), Green = new(150, 235, 60, 255), Grey = new(120, 130, 132, 255), Metal = new(196, 202, 204, 255),
         Black = new(20, 22, 24, 255), White = new(244, 246, 246, 255), Yellow = new(247, 198, 0, 255), Slot = new(44, 48, 52, 255), Glass = new(180, 214, 226, 70);
@@ -26,7 +25,7 @@ public static class CircuitPartFaces
                 break;
             case "Button":
                 mesh.AddCircle(middle, size * 0.36f, Metal);
-                mesh.AddCircle(middle, size * 0.28f, gate.Out[0] > 0.5f ? Red : DarkRed);
+                mesh.AddCircle(middle, size * (gate.IsHeld ? 0.22f : 0.29f), gate.IsHeld || gate.Out[0] > 0.5f ? Red : DarkRed);
                 break;
             case "Switch" or "PanelToggle":
                 mesh.AddBox(middle.x - size * 0.16f, middle.y - size * 0.34f, middle.x + size * 0.16f, middle.y + size * 0.34f, place > 0.5f ? Green : Grey);
@@ -39,7 +38,7 @@ public static class CircuitPartFaces
                 break;
             case "TextDisplay" or "PanelText":
                 Fill(Black);
-                drawText(GateFaces.GetText(gate), Shrink(box, 0.3f * scale), Mathf.Min(2.2f * scale, box.height * 0.5f), Paper, 0);
+                drawText(GateFaces.GetText(gate), Shrink(box, 0.3f * scale), Mathf.Min(box.height * 0.5f, Mathf.Max(2.2f * scale, box.height * 0.3f)), Paper, 0);
                 break;
 
             // Only on a control panel
@@ -59,15 +58,21 @@ public static class CircuitPartFaces
                 if (place > 0.5f) mesh.AddBox(middle.x - size * 0.26f, middle.y - size * 0.07f, middle.x + size * 0.26f, middle.y + size * 0.07f, Black);
                 else mesh.AddBox(middle.x - size * 0.07f, middle.y - size * 0.26f, middle.x + size * 0.07f, middle.y + size * 0.26f, Black);
                 break;
-            case "PanelSelector" or "PanelKnob":
-                mesh.AddCircle(middle, size * 0.46f, Grey);
-                mesh.AddCircle(middle, size * 0.36f, Black);
-                AddNeedle(place, size * 0.36f, White);
+            case PanelTypes.Selector or PanelTypes.Knob:
+                Fill(Black);
+                PanelScaleFaces.DrawAround(gate, box, mesh, drawText);
+                mesh.AddCircle(middle, size * 0.31f, Grey);
+                mesh.AddCircle(middle, size * 0.26f, Black);
+                AddNeedle(place, size * 0.27f, White);
+                break;
+            case PanelTypes.Number:
+                PanelScaleFaces.DrawKeypad(gate, box, mesh, drawText);
                 break;
             case "PanelLever" or "PanelSlider":
                 Fill(Metal);
-                mesh.AddBox(middle.x - box.width * 0.12f, box.y + box.height * 0.08f, middle.x + box.width * 0.12f, box.yMax - box.height * 0.08f, Slot);
-                float handle = Mathf.Lerp(box.yMax - box.height * 0.16f, box.y + box.height * 0.16f, place);
+                PanelScaleFaces.DrawEnds(gate, box, mesh, drawText);
+                mesh.AddBox(middle.x - box.width * 0.12f, box.y + box.height * 0.13f, middle.x + box.width * 0.12f, box.yMax - box.height * 0.13f, Slot);
+                float handle = Mathf.Lerp(box.yMax - box.height * 0.2f, box.y + box.height * 0.2f, place);
                 mesh.AddBox(middle.x - box.width * 0.36f, handle - box.height * 0.07f, middle.x + box.width * 0.36f, handle + box.height * 0.07f, gate.Type.Key == "PanelLever" ? Red : Black);
                 break;
             case PanelTypes.Cover:
@@ -81,6 +86,7 @@ public static class CircuitPartFaces
             case "PanelGauge":
                 mesh.AddCircle(middle, size * 0.48f, Black);
                 mesh.AddCircle(middle, size * 0.42f, White);
+                PanelScaleFaces.DrawDial(gate, box, mesh, drawText);
                 AddNeedle(PanelTypes.GetPart(gate), size * 0.36f, Red);
                 break;
             case "PanelBar":
@@ -90,8 +96,7 @@ public static class CircuitPartFaces
                 break;
             case PanelTypes.Graph:
                 Fill(Black);
-                for (int i = 0; i < 12; i++)   // only a hint, the real one is on the screen in the world
-                    mesh.AddBox(Mathf.Lerp(box.x, box.xMax, 0.08f + i * 0.07f), box.y + box.height * (0.55f + 0.22f * Mathf.Sin(i * 0.9f)), Mathf.Lerp(box.x, box.xMax, 0.15f + i * 0.07f), box.y + box.height * (0.61f + 0.22f * Mathf.Sin(i * 0.9f)), Green);
+                PanelScaleFaces.DrawGraph(gate, box, scale, mesh, drawText);
                 break;
             case PanelTypes.Label:
                 Fill(Black);
@@ -104,9 +109,9 @@ public static class CircuitPartFaces
         // From the bottom left over the top to the bottom right
         void AddNeedle(float part, float length, Color32 color)
         {
-            float angle = (part - 0.5f) * PanelTypes.DialTurn * Mathf.Deg2Rad;
+            float angle = PanelTypes.GetAngle(gate, part) * Mathf.Deg2Rad;
             Vector2 way = new(Mathf.Sin(angle), -Mathf.Cos(angle));
-            for (int i = 0; i <= 8; i++) mesh.AddCircle(middle + way * (length * i / 8f), Mathf.Max(1f, size * 0.035f), color);
+            for (int i = 0; i <= 12; i++) mesh.AddCircle(middle + way * (length * i / 12f), Mathf.Max(1f, size * 0.022f), color);
         }
     }
 

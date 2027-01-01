@@ -6,21 +6,24 @@ using UnityEngine;
 // The keys never change, because saved factories will use them. Add new ones instead.
 public static class BuildSignals
 {
-    public const string On = "On", Open = "Open", Limit = "Limit", Choice = "Choice", Mode = "Mode";
+    public const string On = "On", Open = "Open", Limit = "Limit", Choice = "Choice", Mode = "Mode", Recipe = "Recipe";
 
     // In the order of BuildStatus
     private static readonly string[] statusNames =
-        { "Has no recipe", "Works", "Ready", "Waits for something", "Too cold", "Too hot", "Output is full", "No power", "Off" };
+        { "Has no recipe", "Works", "Ready", "Waits for something", "Too cold", "Too hot", "Output is full", "No power", "Off", "Wrong mode" };
 
     public static ControlBoard CreateBoard(Build build)
     {
         ControlBoard board = new();
         if (build.CanSwitch) board.AddOnOff(On, "On", () => build.IsOn, isOn => build.IsOn = isOn);
         if (build.Definition.HasChoice) AddChoice(board, build);
+        if (build.CanChooseRecipe) AddRecipeChoice(board, build);
         if (build.IsMachine && build.Task is not { TellsStatus: false }) AddStatus(board, build);
         if (build.Definition.Recipes.Length > 0) AddRecipe(board, build);
         AddPower(board, build);
-        if (build.Definition.Pollution != 0f)
+        if (build.ThrowsAway)
+            board.AddNumber("Pollution", () => "Pollution it makes", "%", 0f, GameRules.Air.Dirtiest, () => build.Pollution + build.Dirt);
+        else if (build.Definition.Pollution != 0f)
             board.AddNumber("Pollution", () => "Pollution it makes", "%", 0f, build.Definition.Pollution, () => build.Pollution);
         if (build.Fixture != null) AddFixture(board, build);
         if (build.Alarms != null) AddAlarms(board, build.Alarms);
@@ -38,6 +41,18 @@ public static class BuildSignals
             else build.Choice = choice;
         }
     });
+
+    // 0 = automatic, 1 and up are the recipes in the order of the panel
+    private static void AddRecipeChoice(ControlBoard board, Build build)
+    {
+        string[] names = RecipeTexts.GetNames(build.Definition);
+        board.AddSignal(new Signal
+        {
+            Key = Recipe, GetName = () => "Recipe", Kind = SignalKind.Options, Options = names, Max = names.Length - 1,
+            Get = () => RecipeTexts.GetNumber(build.Definition, build.ChosenRecipe),
+            Change = number => build.ChooseRecipe(number < 0.5f ? null : build.Definition.Recipes[Mathf.RoundToInt(number) - 1])
+        });
+    }
 
     private static void AddStatus(ControlBoard board, Build build)
     {
@@ -61,13 +76,13 @@ public static class BuildSignals
             {
                 int slot = inputs++;
                 AddPort(board, node, $"Input{inputs}", build.GetInput(slot), build.GetInputCapacity(slot), () =>
-                    GetName(build.GetInput(slot), build.ActiveRecipe?.Inputs, slot, "Input"));
+                    GetName(build.GetInput(slot), build.PortRecipe?.Inputs, slot, "Input"));
             }
             else if (node.Direction == NodeDirection.Output)
             {
                 int slot = outputs++;
                 AddPort(board, node, $"Output{outputs}", build.GetOutput(slot), build.GetOutputCapacity(slot), () =>
-                    GetName(build.GetOutput(slot), build.ActiveRecipe?.Outputs, slot, "Output"));
+                    GetName(build.GetOutput(slot), build.PortRecipe?.Outputs, slot, "Output"));
             }
         }
     }

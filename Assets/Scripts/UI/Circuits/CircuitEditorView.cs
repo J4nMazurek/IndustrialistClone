@@ -12,7 +12,7 @@ public class CircuitEditorView
     private const int LongestName = 40;
     private const string UsualHint = "Click a pin to start a wire. Drag to select or move. The wheel zooms, the right button moves the view";
 
-    private const string PanelHint = "Drag to select or move. The wheel zooms, the right button moves the view";
+    private const string PanelHint = "Drag a part to move it, or its edges to resize it. The wheel zooms, the right button moves the view";
 
     private static readonly (GateGroup group, string title)[] PanelGroups = { (GateGroup.Control, "To work with"), (GateGroup.Meter, "To look at") };
     private static readonly (GateGroup group, string title)[] Groups =
@@ -37,13 +37,17 @@ public class CircuitEditorView
     private string Noun => editor.Design.IsPanel ? "panel" : "board";
 
     private readonly BlueprintFiles files;
+    private readonly Wallet wallet;
     private Build build;
+    private GateSettingsView settings;      // of the part that is selected, or null
+    private Label pressText;                // on the button that presses it, or null
+    private bool isOpen;
     private string askedToDelete;
     private float hintUntil;
     private int undoSteps, redoSteps;       // only what was done since it opened, the rest belongs to the factory
     private int lastStepFrame = -1;
 
-    public CircuitEditorView(VisualElement root, IReadOnlyList<BuildDefinition> definitions, SaveGames saves)
+    public CircuitEditorView(VisualElement root, IReadOnlyList<BuildDefinition> definitions, SaveGames saves, Wallet wallet)
     {
         this.root = root;
         files = saves.Blueprints;
@@ -60,6 +64,8 @@ public class CircuitEditorView
         partsTab = root.Q<Button>("circuit-parts-tab");
         savedTab = root.Q<Button>("circuit-saved-tab");
         upgradeButton = root.Q<Button>("circuit-upgrade");
+        this.wallet = wallet;
+        editor.CanPay = design => wallet.CanPay(Costs.OfChange(editor.Task.Design, design));
         canvas = new CircuitCanvas(editor);
         root.Q("circuit-middle").Insert(0, canvas);
 
@@ -88,6 +94,12 @@ public class CircuitEditorView
         };
         editor.Refused += text => ShowHint(text, true);
         editor.SelectionChanged += FillSide;
+        editor.Flushing += () => settings?.Take();
+        // Without a field to type in, the keys are for the board
+        root.RegisterCallback<FocusOutEvent>(change =>
+        {
+            if (change.relatedTarget == null) canvas.schedule.Execute(FocusBoard);
+        });
         canvas.RegisterCallback<KeyDownEvent>(UseKey);
         root.schedule.Execute(RefreshHint).Every(RefreshTime);
 
@@ -107,16 +119,24 @@ public class CircuitEditorView
         nameField.SetValueWithoutNotify(editor.Design.Name);
         BuildDefinition bigger = (build.Task as BoardTask)?.Definition.Bigger;
         upgradeButton.style.display = bigger != null ? DisplayStyle.Flex : DisplayStyle.None;
-        if (bigger != null) upgradeButton.text = $"Bigger board: {HUDTexts.Money(bigger.Price - build.Definition.Price)}";
+        if (bigger != null) upgradeButton.text = wallet.IsFree ? "Bigger board" : $"Bigger board: {HUDTexts.ShortMoney(bigger.Price - build.Definition.Price)}";
         ShowTab(false);
         RefreshAll();
         canvas.Fit();
+        isOpen = true;
         canvas.schedule.Execute(() => canvas.Focus());
+    }
+
+    private void FocusBoard()
+    {
+        if (isOpen && root.focusController is { focusedElement: null }) canvas.Focus();
     }
 
     public void Close()
     {
+        isOpen = false;
         editor.Flush();
+        editor.LetPartGo();
         nameField.Blur();
         canvas.Blur();
     }
@@ -188,6 +208,7 @@ public class CircuitEditorView
 
     private void Redo()
     {
+        editor.Flush();
         if (redoSteps == 0)
         {
             ShowHint("There is nothing to redo", true);
@@ -240,7 +261,9 @@ public class CircuitEditorView
 
     private void RefreshHint()
     {
-        if (editor.Task == null || Time.unscaledTime < hintUntil) return;
+        if (editor.Task == null) return;
+        if (pressText != null && editor.FindPressable(GetOnlySelected()) is Gate pressed) pressText.text = DescribePress(pressed);
+        if (Time.unscaledTime < hintUntil) return;
         string text = GetHint();
         hint.RemoveFromClassList("problem");
         if (hint.text != text) hint.text = text;
@@ -248,12 +271,20 @@ public class CircuitEditorView
 
     private string GetHint()
     {
-        if (editor.Held != null) return "Click to put it down. Right click to stop";
+        if (editor.Held != null)
+        {
+            long price = wallet.IsFree ? 0 : editor.Held.GetPrice();
+            return price > 0 ? $"Click to put it down for {HUDTexts.Money(price)}. Right click to stop" : "Click to put it down. Right click to stop";
+        }
         if (editor.PointedPin is var pin && pin != null) return DescribePin(pin.Value.part, pin.Value.pin, pin.Value.isInput);
+        if (editor.PointedHandle != Vector2Int.zero) return "Drag to make it bigger or smaller";
         if (editor.WireStart != null) return "Click a pin to connect it, or the board for a corner. Right click takes one back";
+        if (editor.CanPressPointed) return $"Click to {DescribePress(editor.FindPressable(editor.PointedPart)).ToLowerInvariant()}, drag to move it";
         if (!editor.Design.IsPanel) return UsualHint;
         return editor.Design.Find(editor.PointedPart) is { Text: { Length: > 0 } text } ? text.Split('\n')[0] : PanelHint;
     }
+
+    private static string DescribePress(Gate gate) => GateTypes.IsButton(gate.Type) ? "Press it" : Gate.IsOn(gate.Memory[0]) ? "Turn it off" : "Turn it on";
 
     private string DescribePin(int part, string key, bool isInput)
     {
@@ -271,7 +302,8 @@ public class CircuitEditorView
     {
         if (editor.Task == null) return;
         int most = editor.Task.MostGates;
-        count.text = editor.Design.IsPanel ? $"{editor.Design.Parts.Count} parts" : $"{editor.Task.Design.CountGates(most)} of {most} gates";
+        string price = wallet.IsFree ? "" : $", {HUDTexts.ShortMoney(editor.Task.Design.GetPrice())}";
+        count.text = (editor.Design.IsPanel ? $"{editor.Design.Parts.Count} parts" : $"{editor.Task.Design.CountGates(most)} of {most} gates") + price;
     }
 
     private void FillCrumbs()
@@ -315,7 +347,15 @@ public class CircuitEditorView
                 else if (icons.TryGetValue(type.Key, out Sprite icon)) tile.Add(Picture(icon, "circuit-icon"));
                 else tile.AddToClassList(type.Key == GateTypes.BoardInput ? "circuit-in" : "circuit-out");
                 tile.Add(Name(type.Name.Replace(" Gate", ""), "circuit-tile-name"));
-                tile.RegisterCallback<PointerEnterEvent>(_ => ShowHint($"{type.Name}: {type.Description}"));
+                int price = PartPrices.GetPrice(type.Key), room = PartPrices.GetRoom(type.Key);
+                if (price > 0 && !wallet.IsFree)
+                {
+                    tile.AddToClassList("priced");
+                    tile.Add(Text(HUDTexts.ShortMoney(price), "circuit-tile-price"));
+                }
+                string needs = room > 1 ? $". Takes the room of {room} gates" : "";
+                tile.RegisterCallback<PointerEnterEvent>(_ => ShowHint($"{type.Name}: {type.Description}{needs}"));
+                tile.RegisterCallback<PointerLeaveEvent>(_ => hintUntil = 0f);
                 tiles.Add(tile);
             }
         }
@@ -430,11 +470,10 @@ public class CircuitEditorView
     private void FillSide()
     {
         side.Clear();
+        settings = null;
+        pressText = null;
         CircuitDesign design = editor.Design;
-        int only = 0;
-        if (editor.Selection.Count == 1)
-            foreach (int id in editor.Selection) only = id;
-        CircuitPart part = design.Find(only);
+        CircuitPart part = design.Find(GetOnlySelected());
 
         if (part is { IsChip: true })
         {
@@ -452,10 +491,21 @@ public class CircuitEditorView
             Gate gate = new(type, part.Settings) { Text = part.Text };
             side.Add(Name(type.Name, "circuit-side-title"));
             side.Add(Name(type.Description, "gate-about"));
-            GateSettingsView settings = new(gate, isInWorld: false);
-            settings.Changed += () => editor.ChangeSettings(part.Id, gate);
+            if (editor.FindPressable(part.Id) is Gate pressable)
+                side.Add(CreateButton("circuit-action press", () =>
+                {
+                    editor.PressPart(part.Id);
+                    editor.LetPartGo();
+                }, pressText = Text(DescribePress(pressable))));
+            settings = new GateSettingsView(gate, isInWorld: false);
+            settings.Changed += () =>
+            {
+                if (!editor.ChangeSettings(part.Id, gate)) FillSide();   // with what it still is
+            };
             settings.Finished += editor.Flush;
             side.Add(settings);
+            if (PanelTypes.HasNumber(type)) side.Add(new PanelValueView(editor, part.Id));
+            if (type.CanResize()) side.Add(new PartSizeView(editor, part));
         }
         else if (editor.Selection.Count > 1 && design.IsPanel) side.Add(Name($"{editor.Selection.Count} parts", "circuit-side-title"));
         else if (editor.Selection.Count > 1) AddChipMaker();
@@ -464,6 +514,14 @@ public class CircuitEditorView
 
         if (editor.Selection.Count > 0) side.Add(CreateButton("circuit-action", () => Copy(), Text("Copy")));
         if (editor.Selection.Count > 0 || editor.SelectedWire != null) side.Add(CreateButton("circuit-action danger", editor.Delete, Text("Delete")));
+    }
+
+    // 0 = nothing, or more than one
+    private int GetOnlySelected()
+    {
+        foreach (int id in editor.Selection)
+            if (editor.Selection.Count == 1) return id;
+        return 0;
     }
 
     private void AddChipMaker()
@@ -492,7 +550,7 @@ public class CircuitEditorView
         side.Add(CreateLegend("off", "Off"));
         side.Add(CreateLegend("on", "On"));
         side.Add(CreateLegend("number", "A number, like a bus"));
-        side.Add(Name("The board is running. Buttons and switches on it work with a click, and wires light up at once", "gate-about"));
+        side.Add(Name("The board is running, and wires light up at once. Click a button or switch on it to use it, here or when you stand in front of the board", "gate-about"));
         side.Add(Name("Inputs and outputs are what the board has in the factory. Lay data cables to them", "gate-about"));
         side.Add(Name("Ctrl C, X, V\nCtrl Z, Y\nDelete\nF: see everything", "gate-about"));
     }

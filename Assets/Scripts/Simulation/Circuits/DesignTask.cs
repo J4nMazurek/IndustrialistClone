@@ -33,8 +33,9 @@ public abstract class DesignTask : BuildTask
     // What comes out of a pin
     public abstract float GetValue(IReadOnlyList<int> path, int part, string pin);
 
-    // Buttons and switches in the editor
+    // Buttons and switches that are drawn on it. A button stays in until LetGo.
     public virtual void Press(IReadOnlyList<int> path, int part) { }
+    public virtual void LetGo(IReadOnlyList<int> path, int part) { }
 
     protected abstract void WriteState();
     protected abstract void ReadState();

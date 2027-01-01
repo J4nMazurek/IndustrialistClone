@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // What a machine is doing, or why it isn't. Add new ones at the end: logic uses the numbers (BuildSignals).
-public enum BuildStatus { NoRecipe, Working, Ready, MissingInput, TooCold, TooHot, OutputFull, NoPower, Off }
+public enum BuildStatus { NoRecipe, Working, Ready, MissingInput, TooCold, TooHot, OutputFull, NoPower, Off, WrongMode }
 
 // One placed building: what is inside it, how far its job is and how much power it gets.
 // What is the same for every building of its kind is in its BuildDefinition.
@@ -19,6 +19,10 @@ public class Build
 
     public NodeState[] Nodes => nodes.All;          // same order as Definition.Nodes
     public RecipeDefinition ActiveRecipe { get; private set; }
+    public RecipeDefinition ChosenRecipe { get; private set; }   // by the player or logic. Null = automatic, it takes what arrives
+    public RecipeDefinition NextRecipe { get; private set; }     // comes after the job that runs now, mostly null
+    public RecipeDefinition PortRecipe => NextRecipe ?? ActiveRecipe;   // what its ports are for
+    public bool CanChooseRecipe => Definition.Recipes.Length > 1 && Task is not { RunsRecipe: false };
     public bool IsWorking { get; private set; }
     public float ProductionProgress { get; private set; }   // 0 to 1
     public bool TakesFromGround => ActiveRecipe != null && ActiveRecipe.Inputs.Length == 0;   // pumps, drills and so on
@@ -32,7 +36,9 @@ public class Build
     public float PowerDemand => Definition.Power.Kilowatts;   // kW of a machine at this moment. Only this says how much.
     public bool HasPower => timeWithoutPower < GameRules.Power.DryTime;
     public bool HasLostPower => hasHadPower && GetStatus(out _) == BuildStatus.NoPower;   // for the alarm
-    public bool CanRun => IsOn && (!NeedsPower || HasPower);   // whatever its work is
+    public bool CanRun => IsActive && (!NeedsPower || HasPower);   // whatever its work is
+    public bool IsActive => IsOn && !IsWrongMode;
+    public bool IsWrongMode => Definition.IsSandbox && World is { IsSandbox: false };   // it only works in Sandbox mode
 
     // How fast it works in this step, 1 = full speed. Everything that slows a machine down comes together here.
     public float WorkSpeed => (NeedsPower && !IsOutOfHands ? powerShare : 1f) * (Task?.JobSpeed ?? 1f);
@@ -69,6 +75,9 @@ public class Build
 
     // Who set one of its signals last, without making a board for it
     public SetBy WasSetBy(string key) => board != null && board.TryGetSignal(key, out Signal signal) ? signal.LastSetBy : SetBy.Nobody;
+
+    public Stock Leftovers => leftovers;    // what the recipe before this one left in the inputs
+    private readonly Stock leftovers = new();
 
     private readonly MachineNodes nodes;
     private readonly Generator generator;    // null for everything else
@@ -162,11 +171,55 @@ public class Build
         if (recipe != null) nodes.CheckRecipe(recipe);
 
         ActiveRecipe = recipe;
+        NextRecipe = null;
         picksRecipe = recipe == null;
         IsWorking = false;
         ProductionProgress = 0f;
         passProgress = 0f;
         nodes.Clear();
+        leftovers.Clear();
+    }
+
+    // The setting of the player: it only does this one from now on, after the job that runs. Null = automatic, and then it
+    // goes on with what it has until something else arrives.
+    public void ChooseRecipe(RecipeDefinition recipe)
+    {
+        if (!CanChooseRecipe || recipe == ChosenRecipe) return;
+        ChosenRecipe = recipe;
+        picksRecipe = recipe == null;
+        if (recipe == null || recipe == PortRecipe) return;
+
+        nodes.CheckRecipe(recipe);
+        if (IsWorking) NextRecipe = recipe == ActiveRecipe ? null : recipe;
+        else ActiveRecipe = recipe;
+        passProgress = 0f;
+
+        // What the new one can't use would block its ports. What is in the outputs leaves by itself.
+        for (int i = 0; i < Nodes.Length; i++)
+        {
+            int slot = nodes.GetInputSlot(i);
+            if (slot < 0 || MachineNodes.Needs(recipe, slot, Nodes[i].Resource)) continue;
+            leftovers.Add(Nodes[i].Resource, Nodes[i].Amount, Nodes[i].Temperature);
+            Nodes[i].Clear();
+        }
+        UseLeftovers();
+    }
+
+    // They go back into the pipe they came from as soon as that has room, or are used when their recipe comes back
+    private void UseLeftovers()
+    {
+        for (int i = leftovers.Contents.Count - 1; i >= 0; i--)
+        {
+            ResourceDefinition resource = leftovers.Contents[i].Resource;
+            for (int node = 0; node < Nodes.Length && leftovers.GetAmount(resource) > 0; node++)
+            {
+                int slot = nodes.GetInputSlot(node);
+                if (slot < 0 || Definition.Nodes[node].Kind != resource.Kind) continue;
+                if (!MachineNodes.Needs(PortRecipe, slot, resource)) World?.GiveBack(this, node, leftovers, resource);
+                else if (Nodes[node].Resource == null || Nodes[node].Resource == resource)
+                    leftovers.MoveTo(Nodes[node], resource, Definition.Nodes[node].Capacity - Nodes[node].Amount);
+            }
+        }
     }
 
     // ---- Power ----
@@ -219,12 +272,13 @@ public class Build
 
     public void Tick(float deltaTime, Weather weather = null)
     {
+        if (leftovers.Amount > 0) UseLeftovers();
         bool hasWorked = Work(deltaTime);
         Task?.Tick(deltaTime);
         Fixture?.Tick(deltaTime);
         if (Definition.Pollution != 0f) World?.Air.Add(Pollution);
         if (generator == null) return;
-        if (IsOn) PowerNodes[0].Stored = generator.Run(PowerNodes[0].Stored, hasWorked, weather, deltaTime);
+        if (IsActive) PowerNodes[0].Stored = generator.Run(PowerNodes[0].Stored, hasWorked, weather, deltaTime);
         else generator.Rest();
     }
 
@@ -232,12 +286,17 @@ public class Build
     public float Pollution =>
         GetStatus(out _) is BuildStatus.Working or BuildStatus.Ready ? Definition.Pollution * Mathf.Clamp01(WorkSpeed) : 0f;
 
+    // What burning things or letting them run away adds to that
+    public bool ThrowsAway => Task is { ThrowsAway: true } || Fixture is Drain;
+    public float Dirt => Fixture is Drain drain ? drain.Dirt : Task?.Dirt ?? 0f;
+
     // slot is the input or output of the recipe that holds the machine up
     public BuildStatus GetStatus(out int slot)
     {
         slot = 0;
         if (IsOutOfHands) return BuildStatus.Working;
-        if (!IsOn) return BuildStatus.Off;   // what stops every kind of building comes first
+        if (IsWrongMode) return BuildStatus.WrongMode;   // what stops every kind of building comes first
+        if (!IsOn) return BuildStatus.Off;
         if (Task is { RunsRecipe: false }) return Task.GetStatus(out slot);
         if (ActiveRecipe == null) return Task?.Status ?? BuildStatus.NoRecipe;
 
@@ -289,6 +348,9 @@ public class Build
         IsWorking = false;
         ProductionProgress = 0f;
         Task?.FinishJob();
+        if (NextRecipe == null) return;
+        ActiveRecipe = NextRecipe;
+        NextRecipe = null;
     }
 
     // How hot something comes out
@@ -312,7 +374,7 @@ public class Build
         if (outputSlot < 0) return;
 
         passProgress = Mathf.Min(passProgress + deltaTime / ActiveRecipe.Duration, 1f);
-        if (passProgress < Finished || !nodes.HasRoom(outputSlot, input.Amount)) return;
+        if (passProgress < Finished || !nodes.HasRoom(outputSlot, input)) return;
 
         passProgress = 0f;
         NodeState node = nodes.GetInput(inputSlot);
@@ -334,8 +396,8 @@ public class Build
 
         NodeState node = Nodes[nodeIndex];
         bool isAccepted = Task != null && Task.Accepts(slot, resource);
-        if (isAccepted && node.Amount > 0 && node.Resource != resource) return 0;   // one kind at a time
-        if (!isAccepted && !MachineNodes.Needs(ActiveRecipe, slot, resource) && !TryPickRecipe(slot, resource)) return 0;
+        if (node.Amount > 0 && node.Resource != resource) return 0;   // one kind at a time
+        if (!isAccepted && !MachineNodes.Needs(PortRecipe, slot, resource) && !TryPickRecipe(slot, resource)) return 0;
 
         int accepted = Mathf.Min(amount, Definition.Nodes[nodeIndex].Capacity - node.Amount);
         if (accepted <= 0) return 0;

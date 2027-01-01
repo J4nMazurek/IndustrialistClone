@@ -43,6 +43,7 @@ public class Generator
         PowerSource.Sun => weather?.Sun ?? 1f,
         PowerSource.Wind => weather?.Wind ?? 1f,
         PowerSource.Hand => crankTime > 0f ? 1f : 0f,
+        PowerSource.Nothing => 1f,
         _ => hasWorked ? 1f : 0f
     };
 

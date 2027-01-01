@@ -28,15 +28,19 @@ public static class ScreenPages
         _ => null
     };
 
-    // "P5" is part 5 of the panel
+    // "P5" is part 5 of the panel, and "P5_Scale" what is printed around it
     private static ScreenPage CreatePanelPage(PanelTask task, string name)
     {
-        if (!int.TryParse(name.Substring(1), out int part) || task.FindGate(null, part) is not Gate gate) return null;
+        bool isScale = name.EndsWith(PanelModel.ScaleEnding);
+        string number = isScale ? name.Substring(1, name.Length - 1 - PanelModel.ScaleEnding.Length) : name.Substring(1);
+        if (!int.TryParse(number, out int part) || task.FindGate(null, part) is not Gate gate) return null;
+        if (isScale) return gate.Type.Key == "PanelGauge" ? new PanelDialPage(gate) : new PanelScalePage(gate);
         return gate.Type.Key switch
         {
             "PanelDigits" => new GateNumberPage(gate, true),
             "PanelText" => new GateTextPage(gate, true),
             PanelTypes.Graph => new PanelGraphPage(task, part, gate.Text),
+            PanelTypes.Number => new PanelNumberPage(gate, task.GetEntry(part)),
             PanelTypes.Label => new PanelLabelPage(gate.Text),
             _ => null
         };

@@ -28,7 +28,7 @@ public static class PortUses
         }
 
         // The recipes of a task that does the work itself only say what fits, all of them together
-        if (build.ActiveRecipe != null && build.Task is not { RunsRecipe: false }) Add(build, node, build.ActiveRecipe, uses);
+        if (build.PortRecipe != null && build.Task is not { RunsRecipe: false }) Add(build, node, build.PortRecipe, uses);
         else foreach (RecipeDefinition recipe in build.Definition.Recipes) Add(build, node, recipe, uses);
     }
 

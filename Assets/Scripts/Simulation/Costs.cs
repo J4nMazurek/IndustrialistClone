@@ -18,6 +18,16 @@ public static class Costs
         return cost;
     }
 
+    // With what the player drew on it, for a circuit board or control panel
+    public static long OfBuild(Build build) => build.Definition.Price + ((build.Task as DesignTask)?.Design.GetPrice() ?? 0);
+
+    // What another drawing costs more, or gives back when it is less
+    public static long OfChange(CircuitDesign old, CircuitDesign next)
+    {
+        long more = next.GetPrice() - old.GetPrice();
+        return more >= 0 ? more : -GetRefund(-more);
+    }
+
     public static long OfDataWire(Build from, Build to) => Mathf.CeilToInt(DataWire.GetLength(from, to) * GameRules.Money.DataWirePrice);
 
     // Only new pipes, and for a better one the difference
@@ -30,7 +40,7 @@ public static class Costs
     }
 
     public static long GetRefund(long price) => (long)(price * GameRules.Money.Refund);
-    public static long GetRefund(Build build) => GetRefund(build.Definition.Price);
+    public static long GetRefund(Build build) => GetRefund(OfBuild(build));
     public static long GetRefund(Pipe pipe) => GetRefund(pipe.Definition.Price);
     public static long GetRefund(Wire wire) => GetRefund(OfWire(wire.Start, wire.End));
     public static long GetRefund(DataWire wire) => GetRefund(OfDataWire(wire.From.Build, wire.To.Build));

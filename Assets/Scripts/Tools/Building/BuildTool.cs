@@ -22,6 +22,7 @@ public class BuildTool : ConstructionTool
         private readonly Build target;
         private readonly int revision;
         private readonly long payable;   // how many of them there is money for
+        private readonly bool isSandbox;
 
         public RowState(BuildRow row, World world, int longestRow)
         {
@@ -33,14 +34,17 @@ public class BuildTool : ConstructionTool
             source = row.Source;
             target = row.Target;
             revision = world.Revision;
+            isSandbox = world.IsSandbox;
             payable = world.Wallet.IsFree ? longestRow : Math.Min(longestRow, world.Wallet.Money / Math.Max(1, row.Definition.Price));
         }
 
         public bool IsSameAs(RowState other) =>
             start == other.start && pull == other.pull && rotation == other.rotation && definition == other.definition &&
             isChained == other.isChained && source == other.source && target == other.target && revision == other.revision &&
-            payable == other.payable;
+            payable == other.payable && isSandbox == other.isSandbox;
     }
+
+    public event Action<Build> Placed;   // once for a row, with its last one
 
     // Set it before the tool starts
     public BuildDefinition Building { get; set; }
@@ -234,7 +238,8 @@ public class BuildTool : ConstructionTool
             row.LastPlaced = placed;
         }
         if (row.Target != null && previous != null) Connect(previous, row.Target);
-        if (!hasPlaced && !isOnlyWire) Effects.Refuse();
+        if (hasPlaced) Placed?.Invoke(row.LastPlaced);
+        else if (!isOnlyWire) Effects.Refuse();
     }
 
     // Two that follow each other in the row

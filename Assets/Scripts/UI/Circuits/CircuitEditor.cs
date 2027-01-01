@@ -5,16 +5,20 @@ using UnityEngine;
 // Drawing on a circuit board: what is selected, what is in hand and what a click does. It knows nothing of pixels or
 // keys, CircuitEditorView does that. All places are in units of the board.
 // The board in the factory gets every change at once and keeps running, so the player sees what it does.
-public class CircuitEditor
+public partial class CircuitEditor
 {
     private const int ChipSize = 32;            // cells to work in inside a chip
     private const float PinReach = 0.95f, WireReach = 0.6f, DragDistance = 0.6f;
+    private const float PressedDragDistance = 1.4f;   // more for a button, or a shaky press would move it
 
-    public enum Drag { None, Move, Box, Wire }
+    public enum Drag { None, Move, Box, Wire, Resize }
 
     public event Action<CircuitDesign> Changed;      // the whole board, for the building
     public event Action<string> Refused;
     public event Action SelectionChanged;
+    public event Action Flushing;                    // the fields beside the board hand over what was typed
+
+    public Func<CircuitDesign, bool> CanPay { get; set; } = _ => true;   // for the whole board, as it would become
 
     public DesignTask Task { get; private set; }
     public CircuitDesign Design => levels[^1];       // of the chip that is open, or the board itself
@@ -44,7 +48,8 @@ public class CircuitEditor
     private readonly Dictionary<CircuitWire, List<Vector2Int>> cornersBefore = new();
     private Vector2Int moved;
     private bool isPressed;
-    private int pressedPart;        // it is selected or pressed when the button comes up without a drag
+    private int pressedPart;        // it is the only one selected when the button comes up without a drag
+    private int heldPart;           // the button or switch the mouse is pressing, 0 = none
     private bool isTouched;         // a setting changed that the board doesn't know yet
 
     public void Open(DesignTask task)
@@ -112,9 +117,11 @@ public class CircuitEditor
         Pointer = place;
         PointedPin = FindPin(place);
         PointedPart = PointedPin?.part ?? FindPart(place);
+        PointedHandle = Dragging == Drag.Resize ? grabbed : PointedPin == null ? FindHandle(place) : Vector2Int.zero;
         if (Held != null) MoveHeld();
-        else if (isPressed && Dragging == Drag.None && Vector2.Distance(place, DragStart) > DragDistance) StartDrag();
+        else if (isPressed && Dragging == Drag.None && Vector2.Distance(place, DragStart) > (heldPart != 0 ? PressedDragDistance : DragDistance)) StartDrag();
         if (Dragging == Drag.Move) MoveSelection();
+        else if (Dragging == Drag.Resize) ResizePart();
         Version++;
     }
 
@@ -129,7 +136,9 @@ public class CircuitEditor
             isPressed = true;
             DragStart = place;
             pressedPart = 0;
+            grabbed = PointedHandle;
             if (PointedPin is var pin && pin != null) StartWire(pin.Value);
+            else if (grabbed != Vector2Int.zero) pressedPart = Resizable.Id;
             else if (PointedPart != 0)
             {
                 pressedPart = PointedPart;
@@ -141,6 +150,7 @@ public class CircuitEditor
                 }
                 SelectedWire = null;
                 Tell();
+                if (!adds && Selection.Count == 1) PressPart(PointedPart);
             }
             else if (FindWire(place) is CircuitWire wire)
             {
@@ -158,17 +168,16 @@ public class CircuitEditor
         if (!isPressed) return;
         PointAt(place);
         isPressed = false;
+        LetPartGo();
         switch (Dragging)
         {
             case Drag.Wire:   // dragged from pin to pin; let go anywhere else it stays in hand
                 if (PointedPin is var pin && pin != null && pin.Value.isInput != WireStart?.isInput) ContinueWire();
                 break;
             case Drag.Move: EndMove(); break;
+            case Drag.Resize: EndResize(); break;
             case Drag.Box: SelectBox(adds); break;
-            case Drag.None when pressedPart != 0 && !adds:
-                if (Selection.Count > 1) Select(new[] { pressedPart });
-                else PressPart(pressedPart);
-                break;
+            case Drag.None when pressedPart != 0 && !adds && Selection.Count > 1: Select(new[] { pressedPart }); break;
         }
         Dragging = Drag.None;
         Version++;
@@ -187,12 +196,19 @@ public class CircuitEditor
             Dragging = Drag.None;
             isPressed = false;
         }
+        else if (Dragging == Drag.Resize)
+        {
+            PutSizeBack();
+            Dragging = Drag.None;
+            isPressed = false;
+        }
         else return false;
         return true;
     }
 
     private void DropAll()
     {
+        LetPartGo();
         Held = null;
         WireStart = null;
         WireCorners.Clear();
@@ -203,15 +219,37 @@ public class CircuitEditor
 
     private void StartDrag()
     {
+        // It is moved and not pressed after all, so a switch goes back
+        if (FindPressable(heldPart) is Gate held && GateTypes.IsSwitch(held.Type)) Task.Press(path, heldPart);
+        LetPartGo();
         if (WireStart != null) Dragging = Drag.Wire;
+        else if (grabbed != Vector2Int.zero) StartResize();
         else if (pressedPart != 0 && Selection.Contains(pressedPart)) StartMove();
         else if (SelectedWire == null) Dragging = Drag.Box;
     }
 
-    // Buttons and switches on a board work with a click
-    private void PressPart(int part)
+    // ---- Buttons and switches on the board ----
+
+    // Null = it is something else
+    public Gate FindPressable(int part) => part != 0 && FindGate(part) is Gate gate && GateTypes.IsPressable(gate.Type) ? gate : null;
+
+    // The mouse is on one, and pressing it would work
+    public bool CanPressPointed => Held == null && WireStart == null && PointedPin == null && Dragging == Drag.None && FindPressable(PointedPart) != null;
+
+    // A button stays in until LetPartGo
+    public void PressPart(int part)
     {
-        if (FindGate(part) is Gate gate && (GateTypes.IsButton(gate.Type) || GateTypes.IsSwitch(gate.Type))) Task.Press(path, part);
+        if (FindPressable(part) == null) return;
+        Task.Press(path, part);
+        heldPart = part;
+        Version++;
+    }
+
+    public void LetPartGo()
+    {
+        if (heldPart != 0) Task.LetGo(path, heldPart);
+        heldPart = 0;
+        Version++;
     }
 
     // ---- Finding ----
@@ -278,7 +316,11 @@ public class CircuitEditor
         Tell();
     }
 
-    public void SelectAll() => Select(Design.Parts.ConvertAll(part => part.Id));
+    public void SelectAll()
+    {
+        Flush();
+        Select(Design.Parts.ConvertAll(part => part.Id));
+    }
 
     private void SelectBox(bool adds)
     {
@@ -440,6 +482,7 @@ public class CircuitEditor
 
     public void Delete()
     {
+        Flush();
         if (SelectedWire != null) Design.Wires.Remove(SelectedWire);
         else if (Selection.Count > 0) CircuitEdit.Remove(Design, Selection);
         else return;
@@ -470,24 +513,29 @@ public class CircuitEditor
     }
 
     // While the player types it isn't on the board yet, because every change there is a step to undo
-    public void ChangeSettings(int part, Gate gate)
+    // False = it doesn't fit, and everything stays as it was.
+    public bool ChangeSettings(int part, Gate gate)
     {
         CircuitPart changed = Design.Find(part);
-        if (changed == null) return;
+        if (changed == null) return true;
         (float[] settings, string text) = (changed.Settings, changed.Text);
         changed.Settings = (float[])gate.Settings.Clone();
         changed.Text = gate.Text;
-        if (Design.IsFree(PartShape.Of(changed, Design).GetArea(changed.Position), changed.Type == PanelTypes.Cover, other => other == changed)) isTouched = true;
+        bool fits = Design.IsFree(PartShape.Of(changed, Design).GetArea(changed.Position), changed.Type == PanelTypes.Cover, other => other == changed);
+        if (fits) isTouched = true;
         else
         {
             (changed.Settings, changed.Text) = (settings, text);
             Refused?.Invoke("There is no room for more inputs");
         }
         Version++;
+        return fits;
     }
 
+    // Before anything else happens: what was typed counts
     public void Flush()
     {
+        Flushing?.Invoke();
         if (!isTouched) return;
         isTouched = false;
         CircuitEdit.RemoveLooseWires(Design);
@@ -497,13 +545,14 @@ public class CircuitEditor
     // Undoes it again when it became too big
     private bool TryCommit(CircuitDesign old)
     {
-        if (Design.IsPanel || !new CircuitRunner(Join()).IsTooBig)
+        bool isTooBig = !Design.IsPanel && new CircuitRunner(Join()).IsTooBig;
+        if (!isTooBig && CanPay(Join()))
         {
             Commit();
             return true;
         }
         levels[^1] = old;
-        Refused?.Invoke("That is too much for one board");
+        Refused?.Invoke(isTooBig ? "That is too much for one board" : "You don't have enough money for that");
         return false;
     }
 

@@ -57,6 +57,23 @@ public class CircuitMesh
         }
     }
 
+    // A line that can slope, from the left to the right. The ends of the pieces are upright, so they fit together.
+    public void AddCurve(IReadOnlyList<Vector2> points, float width, Color32 color)
+    {
+        for (int i = 1; i < points.Count; i++)
+        {
+            Vector2 from = points[i - 1], to = points[i];
+            float half = width / 2f * (to - from).magnitude / Mathf.Max(0.001f, to.x - from.x);
+            ushort first = MakeRoom(4);
+            AddVertex(from.x, from.y - half, color);
+            AddVertex(to.x, to.y - half, color);
+            AddVertex(to.x, to.y + half, color);
+            AddVertex(from.x, from.y + half, color);
+            AddTriangle(first, first + 1, first + 2);
+            AddTriangle(first, first + 2, first + 3);
+        }
+    }
+
     // Draws what there is so far, so what comes next is on top of it
     public void Flush()
     {

@@ -24,7 +24,7 @@ public class CircuitPartPicture : VisualElement
     private void Draw(MeshGenerationContext context)
     {
         mesh.Begin(context);
-        Vector2 size = PanelTypes.GetSize(gate.Type, gate.Settings);
+        Vector2 size = gate.Type.PanelSize;
         float scale = Mathf.Min(MostScale, contentRect.width / size.x, contentRect.height / size.y);
         Rect box = new(contentRect.center - size * scale / 2f, size * scale);
         CircuitPartFaces.Draw(gate, box, scale, mesh, (text, place, height, color, side) =>

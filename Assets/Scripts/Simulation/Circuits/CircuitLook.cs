@@ -25,6 +25,6 @@ public static class CircuitLook
         if (part.IsChip) return part.Chip;
         if (!GateTypes.TryFind(part.Type, out GateType type)) return "?";
         if (type.Group is GateGroup.Panel or GateGroup.Control or GateGroup.Meter) return "";
-        return (part.IsInput || part.IsOutput) && part.Text.Length > 0 ? part.Text : type.Name.Replace(" Gate", "");
+        return (part.IsInput || part.IsOutput) && part.Text.Length > 0 ? part.Text : type.GetFace(PartShape.Fill(type, part.Settings));
     }
 }

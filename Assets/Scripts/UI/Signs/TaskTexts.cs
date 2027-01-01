@@ -10,15 +10,22 @@ public static class TaskTexts
             (storage.OnlyGas ? "gas" : building.Handles(ResourceKind.Fluid) ? "fluid" : "item"),
         WarehouseTaskDefinition => $"Holds {Count(GetCapacity(building, NodeDirection.Input))} items of any kind",
         DepotTaskDefinition depot => $"Sells {Count(depot.Carries)} " +
-            (building.Handles(ResourceKind.Fluid) ? "of a fluid" : "items") + " per trip",
+            (building.Handles(ResourceKind.Fluid) ? "of a fluid" : "items") + " per trip. It takes waste too, but that costs money",
         SorterTaskDefinition => "Sends one item straight on, and the rest to the sides",
-        IncineratorTaskDefinition fire => $"Burns any item, {Number(fire.ItemsPerFire / fire.BurnTime)} per second",
+        IncineratorTaskDefinition fire => $"Burns any item, {Number(fire.ItemsPerFire / fire.BurnTime)} per second. Waste and plastic make the air very dirty",
         FloodlightTaskDefinition => "Lights up the factory when it's dark",
         DispenserTaskDefinition => "Gives any item or fluid for free, as fast as the pipes can take it",
+        TrashTaskDefinition => "Any item or fluid that comes in is gone, without pollution or costs",
         AlarmTaskDefinition alarm => $"Warns when a machine within {Number(alarm.Reach)} m loses its power",
-        GateTaskDefinition gate => gate.Type.Description,
+        GateTaskDefinition gate => $"{gate.Type.Description}. {GetGateUse(gate.Type)}",
         _ => null
     };
+
+    private static string GetGateUse(GateType type)
+    {
+        if (GateTypes.IsPressable(type)) return "Click it to use it. What it is set to is in logic mode";
+        return type.Settings.Length > 0 || type.TextName != null ? "Click it to change its settings" : "Click it to see its signals";
+    }
 
     private static int GetCapacity(BuildDefinition building, NodeDirection direction)
     {
@@ -45,11 +52,13 @@ public static class TaskTexts
                 : "Splits everything evenly over its outputs",
             IncineratorTask fire => build.GetStatus(out _) == BuildStatus.MissingInput
                 ? "Waiting for something to burn"
+                : InspectTexts.IsDirty(build) ? "Very dirty smoke! Better store this, or hand it in at a depot"
                 : $"Burns {Number(fire.PerSecond)} items per second",
             FloodlightTask light => light.Mode != AutoMode.ByItself
                 ? (light.Mode == AutoMode.On ? "Switched on" : "Switched off") + InspectTexts.GetWho(build, BuildSignals.Mode)
                 : light.IsDark ? "On" : "Goes on when it gets dark",
             DispenserTask => build.Choice != null ? "Gives as much as the pipes can take" : "Gives nothing yet",
+            TrashTask trash => trash.PerSecond > 0f ? $"{Rate(trash.PerSecond)} is gone" : "Waiting for something to throw away",
             AlarmTask alarm => GetAlarmState(build, alarm),
             MeterTask meter when build.Wires.Count > 0 => $"{Energy((float)meter.Total)} went through",
             PowerControlTask control => GetControlState(build, control),
@@ -62,6 +71,7 @@ public static class TaskTexts
     public static bool HasProblem(Build build) => build.Task switch
     {
         DepotTask depot => depot.Refused != null,
+        IncineratorTask => InspectTexts.IsDirty(build),
         AlarmTask alarm => alarm.Cause != null || alarm.IsSounding,
         _ => build.IsOn && build.Task is { HasProblem: true }
     };
@@ -88,7 +98,9 @@ public static class TaskTexts
 
     private static string GetDepotState(DepotTask depot)
     {
-        if (depot.Refused != null) return $"Nobody buys {depot.Refused.DisplayName}, and it blocks the pipe";
+        if (depot.Refused is ResourceDefinition refused)
+            return refused.IsWaste ? $"You have no money to hand in {refused.DisplayName} ({WastePrice(refused)}), so it stays in the pipe"
+                : $"Nobody takes {refused.DisplayName}, and it blocks the pipe";
 
         string vehicle = depot.Definition.Vehicle;
         if (depot.Phase != DepotPhase.Loading)
@@ -97,8 +109,9 @@ public static class TaskTexts
             return depot.Platform.Amount > 0 ? $"{onTheWay}, {Count(depot.Platform.Amount)} waiting" : onTheWay;
         }
         if (depot.Load.Amount == 0) return "Waiting for something to sell";
-        return $"The {vehicle} has {Count(depot.Load.Amount)} of {Count(depot.Definition.Carries)}, worth " +
-            $"{Money(depot.GetWorth())}. Leaves within {depot.TimeLeft:0} s";
+        long worth = depot.GetWorth(depot.Load);
+        return $"The {vehicle} has {Count(depot.Load.Amount)} of {Count(depot.Definition.Carries)}, " +
+            (worth < 0 ? $"and you pay {Money(-worth)} for that waste" : $"worth {Money(worth)}") + $". Leaves within {depot.TimeLeft:0} s";
     }
 
     private static string GetAlarmState(Build build, AlarmTask alarm)

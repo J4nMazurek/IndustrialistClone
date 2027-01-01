@@ -3,7 +3,7 @@ using UnityEngine;
 
 // Where a building is listed in the build menu. The numbers are saved in the definitions,
 // so add new ones at the end. MenuSections has the order they are shown in and their names.
-public enum BuildCategory { Power, Factory, Extractor, Logistics, Pipes, Logic }
+public enum BuildCategory { Power, Factory, Extractor, Logistics, Pipes, Logic, Sandbox }   // Sandbox only works in that mode
 public enum BuildSection
 {
     Tier1, Tier2, Storage, PowerLines, Depots, Junctions, Fixtures,
@@ -72,6 +72,9 @@ public class BuildDefinition : ScriptableObject
     [field: Tooltip("For what isn't a recipe, like storing things. Empty for most buildings.")]
     [field: SerializeField] public BuildTaskDefinition Task { get; private set; }
 
+    [field: Tooltip("Metres that a data cable to it can be long. 0 = the usual reach in Game Rules.")]
+    [field: SerializeField, Min(0f)] public float DataReach { get; private set; }
+
     [field: Tooltip("The player can pick a resource for it, by clicking it or with the interact key. The game remembers it " +
         "in Build.Choice, and its Task does something with it.")]
     [field: SerializeField] public bool HasChoice { get; private set; }
@@ -96,6 +99,7 @@ public class BuildDefinition : ScriptableObject
     [field: Tooltip("Smoke, steam, sparks and light while it works.")]
     [field: SerializeField] public BuildEffect[] Effects { get; private set; } = Array.Empty<BuildEffect>();
 
+    public bool IsSandbox => Category == BuildCategory.Sandbox;
     public bool IsJunction => LowerPipe != null && UpperPipe != null;
     public bool IsFixture => Fixture.Kind != FixtureKind.None;
     public bool HasInnerPipes => IsJunction || IsFixture;   // so it can be placed on top of a pipe

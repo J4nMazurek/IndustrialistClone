@@ -48,7 +48,12 @@ public class MachineNodes
         return -1;
     }
 
-    public bool HasRoom(int slot, int amount) => GetOutput(slot).Amount + amount <= GetOutputCapacity(slot);
+    // After a change of recipe the last product can still be in there
+    public bool HasRoom(int slot, ResourceAmount made)
+    {
+        NodeState node = GetOutput(slot);
+        return (node.Resource == null || node.Resource == made.Resource) && node.Amount + made.Amount <= GetOutputCapacity(slot);
+    }
 
     private bool HasEnough(int slot, ResourceAmount need)
     {
@@ -70,7 +75,7 @@ public class MachineNodes
             if (!HasEnough(slot, recipe.Inputs[slot])) return BuildStatus.MissingInput;
 
         for (slot = 0; slot < recipe.Outputs.Length; slot++)
-            if (!HasRoom(slot, recipe.Outputs[slot].Amount)) return BuildStatus.OutputFull;
+            if (!HasRoom(slot, recipe.Outputs[slot])) return BuildStatus.OutputFull;
 
         slot = 0;
         return BuildStatus.Ready;

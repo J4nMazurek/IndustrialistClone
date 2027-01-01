@@ -28,6 +28,7 @@ public class MachinePage : ScreenPage
         }
 
         y = DrawPower(y, width);
+        recipe = build.PortRecipe;
         if (recipe == null) return;
         for (int i = 0; i < recipe.Inputs.Length; i++)
             y = DrawContent(y, width, "In", build.GetInput(i), recipe.Inputs[i].Resource, build.GetInputCapacity(i));
@@ -60,6 +61,7 @@ public class MachinePage : ScreenPage
     {
         if (y + LineHeight > Canvas.Height) return y;
         bool isEmpty = content.Amount <= 0;
+        if (!isEmpty) resource = content.Resource;   // it can still be from the last recipe
         string name = resource.GetName(isEmpty ? resource.Temperature : content.Temperature);
         string amount = $"{content.Amount}/{capacity}";
         if (!isEmpty && resource.Kind == ResourceKind.Fluid) amount = $"{HUDTexts.Degrees(content.Temperature)}  {amount}";

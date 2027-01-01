@@ -23,6 +23,8 @@ public class GameHUD : MonoBehaviour
     [Header("Signs")]
     [Tooltip("Seconds that a notice stays, like what was just undone.")]
     [SerializeField, Min(0f)] private float noticeTime = 2.5f;
+    [Tooltip("Seconds that the sign tells what to do with the first circuit board or control panel you place.")]
+    [SerializeField, Min(0f)] private float explainTime = 7f;
     [Tooltip("Seconds that the sign shows what a delivery earned. More of them in that time are added up.")]
     [SerializeField, Min(0f)] private float earnedTime = 4f;
     [Tooltip("Seconds until the sign of the machine or pipe you point at gets new numbers.")]
@@ -37,12 +39,16 @@ public class GameHUD : MonoBehaviour
     [Header("Pause menu")]
     [SerializeField] private GameSettings settings = new();
 
+    // The player is typing in a field of any panel, also to search. Whatever reads keys by itself has to look at this.
+    public static bool IsTyping { get; private set; }
+
     public ConstructionMode CurrentMode { get; private set; }
     public BuildDefinition SelectedBuild { get; private set; }
     public bool IsMenuOpen { get; private set; }   // stays true while the recipe book is on top of it
     public bool IsBookOpen { get; private set; }
     public bool IsPaused { get; private set; }
     public bool IsChoosing => choosingFor != null;
+    public bool IsChoosingRecipe => choosingFor is { Definition: { HasChoice: false } };   // and not an item
     public bool ShowsSignals => signalsOf != null;
     public bool ShowsCircuit => circuitOf != null;
     public bool IsPanelOpen => IsMenuOpen || IsBookOpen || IsChoosing || ShowsSignals || ShowsCircuit || IsPaused;
@@ -63,10 +69,12 @@ public class GameHUD : MonoBehaviour
     private ManualView manual;
     private MoneySign moneySign;
     private AirSign airSign;
-    private HUDPanel menuPanel, bookPanel, choicePanel, signalsPanel, circuitPanel, pausePanel;
+    private HUDTyping typing;
+    private HUDPanel menuPanel, bookPanel, choicePanel, recipeChoicePanel, signalsPanel, circuitPanel, pausePanel;
     private BuildMenuView menu;
     private RecipeBookView book;
     private ChoiceView choice;
+    private RecipeChoiceView recipeChoice;
     private SignalsView signals;
     private CircuitEditorView circuit;
     private PauseMenuView pauseMenu;
@@ -74,6 +82,7 @@ public class GameHUD : MonoBehaviour
     private RecipeBook recipeBook;
     private List<string> pinsToRestore;   // these two came before the UXML
     private (string title, string text)? waitingNotice;
+    private readonly HashSet<Type> explained = new();   // kinds of tasks the player heard about since the start
 
     private Build choosingFor;       // the building the player is picking something for, or null
     private Build signalsOf;         // the building whose signals are on screen, or null
@@ -90,6 +99,7 @@ public class GameHUD : MonoBehaviour
 
     private void Awake()
     {
+        IsTyping = false;
         panel = GetComponent<PanelRenderer>();
         panel.RegisterUIReloadCallback(BindUI);
         playerMap = playerInput.actions.FindActionMap("Player", true);
@@ -100,6 +110,7 @@ public class GameHUD : MonoBehaviour
         controlHand.SignalsWanted += ShowSignals;
         controlHand.CircuitWanted += ShowCircuit;
         constructionTools.DataTool.SignalsWanted += ShowSignals;
+        constructionTools.BuildTool.Placed += ExplainPlaced;
         settings.Load();
     }
 
@@ -139,6 +150,7 @@ public class GameHUD : MonoBehaviour
         {
             constructionTools.Finished -= LeaveMode;
             constructionTools.DataTool.SignalsWanted -= ShowSignals;
+            constructionTools.BuildTool.Placed -= ExplainPlaced;
         }
         if (controlHand == null) return;
         controlHand.ChoiceWanted -= ChooseFor;
@@ -151,6 +163,7 @@ public class GameHUD : MonoBehaviour
         if (boundVersion == version) return;
         boundVersion = version;
         hud = root.Q("hud");
+        typing = new HUDTyping(hud);
 
         inspect = new InspectView(root.Q("inspect"),
             interact.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions),   // or it says "Hold E"
@@ -198,6 +211,11 @@ public class GameHUD : MonoBehaviour
         choice = new ChoiceView(choiceRoot, recipeBook.Resources);
         choice.Picked += Pick;
 
+        VisualElement recipeChoiceRoot = root.Q("recipe-choice-panel");
+        recipeChoicePanel = new HUDPanel(recipeChoiceRoot);
+        recipeChoice = new RecipeChoiceView(recipeChoiceRoot);
+        recipeChoice.Picked += PickRecipe;
+
         VisualElement signalsRoot = root.Q("signals-panel");
         signalsPanel = new HUDPanel(signalsRoot);
         signals = new SignalsView(signalsRoot);
@@ -210,7 +228,7 @@ public class GameHUD : MonoBehaviour
 
         VisualElement circuitRoot = root.Q("circuit-panel");
         circuitPanel = new HUDPanel(circuitRoot);
-        circuit = new CircuitEditorView(circuitRoot, registry.Definitions, saves);
+        circuit = new CircuitEditorView(circuitRoot, registry.Definitions, saves, constructionTools.World.Wallet);
         circuit.CloseWanted += () => ShowCircuit(null);
         circuit.UpgradeWanted += UpgradeBoard;
         circuit.UndoWanted += () => constructionTools.Undo();
@@ -239,6 +257,7 @@ public class GameHUD : MonoBehaviour
         BindButton("close-button", LeaveMode);
         BindButton("close-book-button", ToggleBook);
         BindButton("close-choice-button", () => ChooseFor(null));
+        BindButton("close-recipe-choice-button", () => ChooseFor(null));
         BindButton("xray-sign", ToggleXRay);
         BindButton("undo-sign", Undo);
         BindButton("redo-sign", Redo);
@@ -260,9 +279,11 @@ public class GameHUD : MonoBehaviour
             Refresh();
         }
 
+        typing.Refresh();
+        IsTyping = typing.IsTyping || controlHand.IsTyping;
         if (IsBookOpen) book.Search.KeepFocus();
         else if (IsMenuOpen) menu.Search.KeepFocus();
-        else if (IsChoosing && !IsInteractHeld()) choice.Search.KeepFocus();   // or that key types a letter
+        else if (IsChoosing && !IsChoosingRecipe && !IsInteractHeld()) choice.Search.KeepFocus();   // or that key types a letter
 
         constructionTools.IsPointerOverHUD = IsPointerOverHUD();
         Weather weather = constructionTools.World.Weather;
@@ -321,11 +342,15 @@ public class GameHUD : MonoBehaviour
 
     private void UseShortcuts()
     {
+        if (controlHand.IsTyping) return;   // a number on a panel, and ControlHand does its Escape
         if (shortcuts.WasBackPressed) GoBack();
+        // In the build menu and the recipe book the number keys go on, and the search leaves them out of its text
+        else if (IsTyping && !(typing.IsSearching && (IsMenuOpen || IsBookOpen))) return;
         else if (IsPaused || ShowsCircuit) return;   // the board has its own keys
         else if (shortcuts.WasSavePressed) SaveQuickly();
         else if (shortcuts.WasLoadPressed) OpenLoadPage();
         else if (shortcuts.WasRecipeBookPressed) ToggleBook();
+        else if (IsChoosingRecipe) recipeChoice.TryUseKeys();
         else if (ShowsSignals || manualReader.IsOpen) return;   // the numbers are for the settings of a gate or the tabs of the manual then
         else if (shortcuts.WasBuildPressed) ToggleBuildMenu();
         else if (shortcuts.WasWirePressed) ToggleMode(ConstructionMode.Wiring);
@@ -382,7 +407,9 @@ public class GameHUD : MonoBehaviour
     // Takes one step back: the search, then the recipe book, then the rest. With nothing left it pauses.
     private void GoBack()
     {
+        if (DropDownList.TryClose(hud)) return;
         if (IsPaused && pauseMenu.TryGoBack()) return;
+        if (!IsPaused && typing.TryCancel()) return;
         if (IsPaused) SetPaused(false);
         else if (IsBookOpen && book.Search.HasQuery) book.Search.Clear();
         else if (IsBookOpen) SetBook(false);
@@ -474,7 +501,8 @@ public class GameHUD : MonoBehaviour
     {
         if (!isActiveAndEnabled) return;
         choosingFor = build;
-        if (build != null) choice.Open(build);
+        if (IsChoosingRecipe) recipeChoice.Open(build);
+        else if (build != null) choice.Open(build);
         ApplyPanels();
     }
 
@@ -482,6 +510,13 @@ public class GameHUD : MonoBehaviour
     {
         if (choosingFor == null) return;
         constructionTools.WorldController.SetChoice(choosingFor, resource, isHot);
+        ChooseFor(null);
+    }
+
+    private void PickRecipe(RecipeDefinition recipe)
+    {
+        if (choosingFor == null) return;
+        constructionTools.WorldController.SetRecipe(choosingFor, recipe);
         ChooseFor(null);
     }
 
@@ -503,6 +538,15 @@ public class GameHUD : MonoBehaviour
         circuitOf = build;
         if (build != null) circuit.Open(build);
         ApplyPanels();
+    }
+
+    // What nobody would guess, once for boards and once for panels
+    private void ExplainPlaced(Build build)
+    {
+        if (build.Task is not DesignTask || !explained.Add(build.Task.GetType())) return;
+        string what = build.Task is BoardTask ? "to draw your circuit on it" : "to put buttons and lamps on it";
+        statusSign?.ShowNotice(build.Definition.Title, $"Right click to stop building, then click it {what}", explainTime);
+        Refresh();
     }
 
     private void UpgradeBoard(Build board)
@@ -570,6 +614,8 @@ public class GameHUD : MonoBehaviour
             if (!IsMenuOpen || IsBookOpen) menu.Search.Blur();
             if (!IsBookOpen) book.Search.Blur();
             if (!IsChoosing) choice.Search.Blur();
+            if (!ShowsSignals) signals.Close();
+            DropDownList.TryClose(hud);
         }
         constructionTools.IsPaused = IsPanelOpen;
         GiveControlToPlayer(!IsPanelOpen);
@@ -596,7 +642,8 @@ public class GameHUD : MonoBehaviour
 
         menuPanel.SetOpen(IsMenuOpen && !IsBookOpen);
         bookPanel.SetOpen(IsBookOpen);
-        choicePanel.SetOpen(IsChoosing);
+        choicePanel.SetOpen(IsChoosing && !IsChoosingRecipe);
+        recipeChoicePanel.SetOpen(IsChoosingRecipe);
         signalsPanel.SetOpen(ShowsSignals);
         circuitPanel.SetOpen(ShowsCircuit);
         hud.EnableInClassList("drawing", ShowsCircuit);   // that needs the whole screen

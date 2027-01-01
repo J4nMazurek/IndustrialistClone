@@ -38,7 +38,7 @@ public static class ModelPartsFinder
     {
         kind = default;
         int end = name.IndexOf('_');
-        return end > 0 && !name.EndsWith("_Tip") && !name.EndsWith("_End") && Enum.TryParse(name.Substring(0, end), out kind);
+        return end > 0 && !name.EndsWith("_Tip") && !name.EndsWith("_End") && !name.EndsWith("_Forward") && Enum.TryParse(name.Substring(0, end), out kind);
     }
 
     public static void Fill(GameObject root)
@@ -101,13 +101,14 @@ public static class ModelPartsFinder
             Part = part,
             Tip = Find("_Tip"),
             End = Find("_End"),
+            Forward = kind == PartKind.Stick ? Find("_Forward") : Vector3.zero,
             Reach = kind == PartKind.Screen ? GetScreenReach(part) : GetReach(part)
         };
     }
 
     private static bool NeedsPoint(PartKind kind, string ending) => kind switch
     {
-        PartKind.Lever or PartKind.Switch or PartKind.Cover => true,
+        PartKind.Lever or PartKind.Switch or PartKind.Cover or PartKind.Stick => true,
         PartKind.Button or PartKind.Slider or PartKind.Move or PartKind.Door or PartKind.Plunger => ending == "_End",
         PartKind.Knob or PartKind.Needle or PartKind.Spin or PartKind.Key or PartKind.Selector => ending == "_Tip",
         _ => false

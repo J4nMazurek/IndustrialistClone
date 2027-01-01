@@ -13,7 +13,7 @@ public class GatePage : ScreenPage
 
     protected override void Draw()
     {
-        string name = gate.Type.Name.Replace(" Gate", "").ToUpperInvariant();
+        string name = gate.Type.GetFace(gate.Settings).ToUpperInvariant();
         int size = Mathf.Clamp((Canvas.Width - 2 * Margin) / Mathf.Max(1, Canvas.Measure(name)), 1, 3);
         int y = Header(name, size: size) + 2;
         int rows = Mathf.Max(gate.In.Length, gate.Out.Length), half = Canvas.Width / 2 - Margin;
@@ -59,7 +59,8 @@ public class GateLabelPage : ScreenPage
 // The big number display, with its label above the digits
 public class GateNumberPage : ScreenPage
 {
-    private const int Digits = 5, SmallDigits = 4;
+    private const int Digits = 5, SmallDigits = 4, MostSmallDigits = 10;
+    private const float DigitWidth = 0.76f;   // of its height
 
     private static readonly Color32 Lit = new(255, 52, 36, 255), Dark = new(38, 8, 8, 255);
 
@@ -80,14 +81,17 @@ public class GateNumberPage : ScreenPage
             Canvas.Text(Canvas.Width / 2, Margin, gate.Text, Look.Text, size, TextSide.Middle);
             top += PixelFont.Height * size + 2 * Margin;
         }
-        SevenSegments.Draw(Canvas, 2 * Margin, top, Canvas.Width - 4 * Margin, Canvas.Height - top - Margin, GateFaces.GetNumber(gate), isSmall ? SmallDigits : Digits, Lit, Dark);
+        // A wide one on a panel has room for more digits
+        int height = Canvas.Height - top - Margin;
+        int digits = isSmall ? Mathf.Clamp((int)((Canvas.Width - 4 * Margin) / (height * DigitWidth)), SmallDigits, MostSmallDigits) : Digits;
+        SevenSegments.Draw(Canvas, 2 * Margin, top, Canvas.Width - 4 * Margin, height, GateFaces.GetNumber(gate), digits, Lit, Dark);
     }
 }
 
 // The big text display: as big as it fits
 public class GateTextPage : ScreenPage
 {
-    private const int BiggestText = 6, Spacing = 4;
+    private const int BiggestText = 6, BiggestOnPanel = 20, Spacing = 4;
 
     private readonly Gate gate;
 
@@ -101,9 +105,16 @@ public class GateTextPage : ScreenPage
     {
         string text = GateFaces.GetText(gate);
         if (text.Length == 0) return;
-        int size = BiggestText;
-        while (size > 1 && Canvas.CountLines(text, Canvas.Width - 2 * Margin, size) * (PixelFont.Height + Spacing) * size > Canvas.Height - 2 * Margin) size--;
+        int size = isSmall ? BiggestOnPanel : BiggestText;
+        while (size > 1 && (!HasRoomForWords(text, size) || Canvas.CountLines(text, Canvas.Width - 2 * Margin, size) * (PixelFont.Height + Spacing) * size > Canvas.Height - 2 * Margin + Spacing * size)) size--;
         int height = Canvas.CountLines(text, Canvas.Width - 2 * Margin, size) * (PixelFont.Height + Spacing) * size - Spacing * size;
         Canvas.Paragraph(Canvas.Width / 2, Mathf.Max(Margin, (Canvas.Height - height) / 2), Canvas.Width - 2 * Margin, text, Look.Value, size, TextSide.Middle, Spacing);
+    }
+
+    private bool HasRoomForWords(string text, int size)
+    {
+        foreach (string word in text.Split(' '))
+            if (Canvas.Measure(word, size) > Canvas.Width - 2 * Margin) return false;
+        return true;
     }
 }

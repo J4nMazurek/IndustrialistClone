@@ -78,7 +78,7 @@ public class ManualReader : MonoBehaviour
             Close();
             return;
         }
-        if (tools.IsPaused || Keyboard.current == null) return;
+        if (tools.IsPaused || hand.IsTyping || Keyboard.current == null) return;
 
         // Over a lever or slider the wheel moves that
         float wheel = Mouse.current != null && hand.Target is not { IsDragged: true } ? Mouse.current.scroll.ReadValue().y : 0f;

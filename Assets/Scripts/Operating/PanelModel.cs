@@ -8,6 +8,9 @@ public static class PanelModel
 {
     private const float Unit = 0.05f;       // metres
     private const string Holder = "Panel parts";
+    private const string Scale = "Scale";   // Screen_Scale is what is printed around a control, and Screen_Main what it shows
+
+    public const string ScaleEnding = "_" + Scale;
 
     // Again after every change
     public static void Fill(PanelTask task, GameObject model)
@@ -30,8 +33,12 @@ public static class PanelModel
             GameObject prefab = task.Definition.Parts.Find(type.Key);
             if (prefab == null || !TryFindPlace(task, model.transform, part, out Vector3 place, out Quaternion turn)) continue;
             GameObject placed = UnityEngine.Object.Instantiate(prefab, place, turn * prefab.transform.rotation, holder);
-            if (type.Key == PanelTypes.Label) Widen(placed, part.Settings[0] / type.PanelSize.x, turn);
-            if (placed.TryGetComponent(out ModelParts own)) AddParts(own, model.transform, part.Id, made);
+            Gate gate = task.FindGate(null, part.Id);
+            Vector2Int size = PartShape.Of(part, task.Design).Size;
+            float times = type.KeepsShape ? size.x / (float)type.PanelSize.x : 1f;
+            Vector2 extra = type.KeepsShape ? Vector2.zero : (Vector2)(size - type.PanelSize) * Unit;
+            placed.transform.localScale *= times;
+            if (placed.TryGetComponent(out ModelParts own)) AddParts(own, placed.transform, model.transform, turn, part.Id, gate, times, extra, made);
         }
         parts.Set(made.ToArray(), parts.Rooms, parts.RoomTurn, parts.Walls);
     }
@@ -56,27 +63,32 @@ public static class PanelModel
         return true;
     }
 
-    private static void Widen(GameObject label, float times, Quaternion turn)
-    {
-        Vector3 along = label.transform.InverseTransformDirection(turn * Vector3.right);
-        Vector3 scale = label.transform.localScale;
-        label.transform.localScale = Vector3.Scale(scale, Vector3.one + new Vector3(Mathf.Abs(along.x), Mathf.Abs(along.y), Mathf.Abs(along.z)) * (times - 1f));
-    }
-
     // What the prefab says is from the middle of the part, and here it has to be from the middle of the panel
-    private static void AddParts(ModelParts own, Transform model, int id, List<ModelPart> made)
+    private static void AddParts(ModelParts own, Transform placed, Transform model, Quaternion turn, int id, Gate gate, float times, Vector2 extra, List<ModelPart> made)
     {
+        int first = made.Count;
         foreach (ModelPart part in own.Parts)
         {
             if (part.Part == null) continue;
-            Vector3 scale = own.transform.localScale;
+            bool isScreen = part.Kind == PartKind.Screen;
             made.Add(new ModelPart
             {
-                Name = "P" + id, Round = part.Kind == PartKind.Needle ? PanelTypes.DialTurn : 0f, Kind = part.Kind, Part = part.Part, Tip = Move(part.Tip), End = Move(part.End), Forward = Move(part.Forward),
-                Reach = part.Kind == PartKind.Screen ? new Vector2(part.Reach.x * Mathf.Max(scale.x, scale.y, scale.z), part.Reach.y) : part.Reach
+                Name = "P" + id + (isScreen && part.Name == Scale ? ScaleEnding : ""), Kind = part.Kind, Part = part.Part,
+                Round = part.Kind is PartKind.Needle or PartKind.Knob or PartKind.Selector ? PanelTypes.GetTurn(gate) : 0f,
+                Tip = Move(part.Tip), End = Move(part.End), Forward = Move(part.Forward), Reach = part.Reach * times + (isScreen ? extra / 2f : Vector2.zero)
             });
         }
+        PanelStretch.Apply(placed.gameObject, turn, extra);
 
-        Vector3 Move(Vector3 point) => model.InverseTransformPoint(own.transform.TransformPoint(point));
+        // The model points straight up, and its first place is to the left of that
+        foreach (ModelPart part in made.GetRange(first, made.Count - first))
+            if (part.Kind == PartKind.Selector)
+                part.Part.rotation = Quaternion.AngleAxis(PanelTypes.GetAngle(gate, 0f), model.TransformPoint(part.Tip) - part.Part.position) * part.Part.rotation;
+
+        Vector3 Move(Vector3 point)
+        {
+            Vector3 place = placed.TransformPoint(point), onPlate = Quaternion.Inverse(turn) * (place - placed.position);
+            return model.InverseTransformPoint(placed.position + turn * PanelStretch.Move(onPlate, extra));
+        }
     }
 }

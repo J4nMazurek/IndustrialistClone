@@ -27,7 +27,7 @@ public static class FixtureTexts
         return true;
     }
 
-    public static bool HasProblem(Build build) => build.Fixture.IsClosed || IsMissingChoice(build);
+    public static bool HasProblem(Build build) => build.Fixture.IsClosed || IsMissingChoice(build) || InspectTexts.IsDirty(build);
 
     private static bool IsMissingChoice(Build build) => build.Definition.HasChoice && build.Choice == null;
 
@@ -38,7 +38,8 @@ public static class FixtureTexts
         return build.Fixture switch
         {
             Valve valve => valve.IsClosed ? $"Closed{who}. {click} to open it" : $"Open{who}. {click} to close it",
-            Drain drain => drain.IsClosed ? $"Closed{who}. {click} to open it" : $"Empties the pipe. {click} to close it",
+            Drain { IsClosed: true } => $"Closed{who}. {click} to open it",
+            Drain => $"{(InspectTexts.IsDirty(build) ? "This poisons the ground and the air" : "Empties the pipe")}. {click} to close it",
             Filter when IsMissingChoice(build) => "Lets nothing through until you choose something",
             Filter => $"Only lets {build.Choice.DisplayName} through",
             HeatGate gate => $"Straight on from {Degrees(gate.Limit)}. {click} to change that",

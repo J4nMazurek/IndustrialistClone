@@ -53,6 +53,24 @@ public class PixelCanvas
             Dot(Mathf.RoundToInt(Mathf.Lerp(x, toX, (float)i / steps)), Mathf.RoundToInt(Mathf.Lerp(y, toY, (float)i / steps)), color);
     }
 
+    // Without steps, for marks that are slanted. Places are in dots, from the corner of the picture.
+    public void SmoothLine(Vector2 from, Vector2 to, float width, Color32 color)
+    {
+        float around = width / 2f + 1f;
+        int left = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(from.x, to.x) - around)), right = Mathf.Min(Width - 1, Mathf.CeilToInt(Mathf.Max(from.x, to.x) + around));
+        int top = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(from.y, to.y) - around)), bottom = Mathf.Min(Height - 1, Mathf.CeilToInt(Mathf.Max(from.y, to.y) + around));
+        Vector2 way = to - from;
+        for (int y = top; y <= bottom; y++)
+            for (int x = left; x <= right; x++)
+            {
+                Vector2 dot = new(x + 0.5f, y + 0.5f);
+                Vector2 closest = from + way * Mathf.Clamp01(Vector2.Dot(dot - from, way) / Mathf.Max(way.sqrMagnitude, 0.0001f));
+                float covered = Mathf.Clamp01(width / 2f - Vector2.Distance(dot, closest) + 0.5f);
+                int place = (Height - 1 - y) * Width + x;
+                if (covered > 0f) dots[place] = Color32.Lerp(dots[place], color, covered);
+            }
+    }
+
     public void Circle(int x, int y, float radius, Color32 color)
     {
         int steps = Mathf.CeilToInt(radius * 8f);

@@ -15,7 +15,8 @@ public enum PartKind
     Stick,   // a joystick that leans to all sides and springs back, see StickMotion
     Gate,    // a leaf that turns open
     Seat,    // to sit in and drive the machine. Not found by its name, see BuildDefinition.Seat.
-    Hand     // the grip of a manipulator arm, see ArmGrip
+    Hand,    // the grip of a manipulator arm, see ArmGrip
+    Keypad   // to type a number on, see NumberTyping
 }
 
 // One of those parts, and how it moves
@@ -29,14 +30,14 @@ public class ModelPart
     public Vector3 Tip;
     [Tooltip("From the middle of the building: where it is, or where its handle points, at 100 %.")]
     public Vector3 End;
-    [Tooltip("The same, for a joystick that is pushed away from you.")]
+    [Tooltip("Only for a joystick: where its top is when it is pushed fully away from the driver.")]
     public Vector3 Forward;
     [Tooltip("Metres from its origin to its edge. For a screen half its width and half its height.")]
     public Vector2 Reach;
-    [NonSerialized] public float Round;   // degrees that a needle turns, 0 = the usual
+    [NonSerialized] public float Round;   // degrees that a needle, knob or selector turns, 0 = the usual
 
     public string FullName => $"{Kind}_{Name}";
-    public bool IsControl => Kind is <= PartKind.Knob or (>= PartKind.Wheel and <= PartKind.Plunger);   // something on the ControlBoard
+    public bool IsControl => Kind is <= PartKind.Knob or (>= PartKind.Wheel and <= PartKind.Plunger) or PartKind.Keypad;   // something on the ControlBoard
     public bool IsBar => Kind == PartKind.Glow && End != Tip;   // it has an _End, so it gets longer instead of brighter
 }
 

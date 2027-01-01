@@ -32,14 +32,14 @@ public class PortSigns
     // Every frame. Null hides them.
     public void Show(Build build, float height)
     {
-        if (build != shown || build?.ActiveRecipe != shownRecipe || build?.Choice != shownChoice) Fill(build, height);
+        if (build != shown || build?.PortRecipe != shownRecipe || build?.Choice != shownChoice) Fill(build, height);
         if (signs.Count > 0) Place();
     }
 
     private void Fill(Build build, float height)
     {
         shown = build;
-        shownRecipe = build?.ActiveRecipe;
+        shownRecipe = build?.PortRecipe;
         shownChoice = build?.Choice;
         root.Clear();
         signs.Clear();
@@ -68,6 +68,7 @@ public class PortSigns
         if (uses.Count == 0)
         {
             string any = port.Kind == ResourceKind.Item ? "Any item" : "Any fluid";
+            if (build.Definition.Task is DepotTaskDefinition) any += ", waste costs money";
             sign.Add(Text(build.Definition.Recipes.Length == 0 ? any : "Not used now", "port-name"));
             return sign;
         }
@@ -77,6 +78,7 @@ public class PortSigns
         if (uses.Count > MostNames) names += $" / {uses.Count - MostNames} more";
         sign.Add(Text(names, "port-name"));
         if (uses.Count == 1 && uses[0].PerSecond > 0f) sign.Add(Text(Rate(uses[0].PerSecond), "port-rate"));
+        if (!isInput && uses.Exists(use => use.Resource.IsWaste)) sign.Add(Text("waste", "port-rate"));
         return sign;
     }
 

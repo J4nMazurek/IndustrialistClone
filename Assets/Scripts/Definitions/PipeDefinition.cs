@@ -25,7 +25,7 @@ public class PipeDefinition : ScriptableObject
     [Min(0.1f)] public float Speed = 3f;
 
     [Tooltip("Dollars for one cell.")]
-    [Min(0)] public int Price = 2;
+    [Min(0)] public int Price = 20;
 
     [Header("Models, by the sides that are open before turning")]
     [Tooltip("North and south")] public Shape Straight;

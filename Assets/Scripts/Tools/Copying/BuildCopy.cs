@@ -114,7 +114,7 @@ public class BuildCopy
         for (int i = 0; i < placed.Length; i++)
         {
             placed[i] = Build.NotInWorld(builds[i].Definition, builds[i].Position, builds[i].Rotation);
-            cost += builds[i].Definition.Price;
+            cost += builds[i].Definition.Price + builds[i].Settings.Price;
         }
         foreach (CopiedWire wire in wires)
             cost += Costs.OfWire(new WireEnd(placed[wire.From], wire.FromPoint), new WireEnd(placed[wire.To], wire.ToPoint));

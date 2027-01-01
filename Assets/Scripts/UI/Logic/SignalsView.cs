@@ -18,6 +18,7 @@ public class SignalsView
     private readonly ScrollView scroll;
     private readonly List<(Signal signal, Label label)> values = new();
 
+    private GateSettingsView gateSettings;   // or null
     private Build build;
     private DataEnd? start;
     private bool startsAtInput, canPick;
@@ -37,11 +38,19 @@ public class SignalsView
     // start is the other end of the cable in hand, null = none. Without canPick it only shows them.
     public void Open(Build build, DataEnd? start, bool startsAtInput, bool canPick)
     {
+        Close();
         (this.build, this.start, this.startsAtInput, this.canPick) = (build, start, startsAtInput, canPick);
         title.text = build.Definition.Title;
         scroll.scrollOffset = Vector2.zero;
         FillSettings();
         Fill();
+    }
+
+    // Every time it closes, whatever closed it
+    public void Close()
+    {
+        gateSettings?.Take();
+        gateSettings = null;
     }
 
     // After a cable came or went
@@ -114,6 +123,6 @@ public class SignalsView
         }
         settings.style.display = DisplayStyle.Flex;
         settings.Add(Name(task.Gate.Type.Description, "gate-about"));
-        settings.Add(new GateSettingsView(task.Gate, isInWorld: true));
+        settings.Add(gateSettings = new GateSettingsView(task.Gate, isInWorld: true));
     }
 }

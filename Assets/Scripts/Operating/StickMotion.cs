@@ -14,6 +14,7 @@ public class StickMotion
     private readonly Vector3 side, ahead;            // where its top goes at the edge
     private readonly ControlBoard.Control sideControl, aheadControl;
     private Vector2 wanted, shown;
+    private Vector2 dragged;   // where the mouse took it, before it is straightened
     private bool isMine;   // the hand moved it last, so it has to put it back in the middle too
 
     public bool IsHeld { get; set; }
@@ -35,14 +36,29 @@ public class StickMotion
     public static bool TryGetControl(ControlBoard board, string name, out ControlBoard.Control control) =>
         board.TryGetControl(name + "_Ahead", out control) || board.TryGetControl(name + "_Side", out control);
 
-    // Along with the mouse, 1 = to the edge
-    public void Drag(Vector2 move) => LeanTo(wanted + move);
+    // Its top goes the way the mouse goes for whoever looks at it, also from the side. 1 = to the edge.
+    // straight = how easily it goes along one of its own two ways, so a crane doesn't creep to the side.
+    public void Drag(Vector2 mouse, Transform view, float straight)
+    {
+        Vector3 right = Vector3.ProjectOnPlane(part.parent.InverseTransformDirection(view.right), up).normalized;
+        Vector3 move = right * mouse.x + Vector3.Cross(right, up) * mouse.y;
+        dragged = Limit(dragged + new Vector2(GetPart(move, side), GetPart(move, ahead)));
+        wanted = new Vector2(Straighten(dragged.x, dragged.y, straight), Straighten(dragged.y, dragged.x, straight));
+    }
 
-    public void LeanTo(Vector2 value)
+    // Less of the smaller one, and none at all when it is small enough
+    private static float Straighten(float value, float other, float straight) => Mathf.Abs(value) >= Mathf.Abs(other)
+        ? value : Mathf.Sign(value) * Mathf.Max(0f, Mathf.Abs(value) - Mathf.Abs(other) * straight) / (1f - straight);
+
+    private float GetPart(Vector3 move, Vector3 edge) => Vector3.Dot(move, Vector3.ProjectOnPlane(edge, up).normalized);
+
+    public void LeanTo(Vector2 value) => wanted = dragged = Limit(value);
+
+    private Vector2 Limit(Vector2 value)
     {
         if (sideControl == null) value.x = 0f;
         if (aheadControl == null) value.y = 0f;
-        wanted = Vector2.ClampMagnitude(value, 1f);
+        return Vector2.ClampMagnitude(value, 1f);
     }
 
     public void Update(float deltaTime)
@@ -55,7 +71,7 @@ public class StickMotion
         }
         else
         {
-            wanted = Vector2.zero;
+            wanted = dragged = Vector2.zero;
             if (isMine)
             {
                 shown = Vector2.MoveTowards(shown, Vector2.zero, deltaTime / SpringTime);

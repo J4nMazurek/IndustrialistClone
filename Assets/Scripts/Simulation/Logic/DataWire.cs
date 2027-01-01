@@ -57,9 +57,18 @@ public class DataWire
         (Source, Target) = (source, target);
     }
 
+    // Metres along the grid from the side of one building to the side of the other, so a big machine isn't further away
     public static float GetLength(Build from, Build to)
     {
-        Vector3 between = GridMath.GetCenter(to.Position, to.Size) - GridMath.GetCenter(from.Position, from.Size);
-        return Mathf.Abs(between.x) + Mathf.Abs(between.z);   // cables lie along the grid
+        return 1f + GetGap(from.Position.x, from.Size.x, to.Position.x, to.Size.x) + GetGap(from.Position.y, from.Size.y, to.Position.y, to.Size.y);
+
+        static int GetGap(int a, int sizeA, int b, int sizeB) => Mathf.Max(0, b - (a + sizeA), a - (b + sizeB));
     }
+
+    // The longer one of the two, the same as with power lines
+    public static float GetReach(Build from, Build to) => Mathf.Max(GetReach(from), GetReach(to));
+
+    public static float GetReach(Build build) => build.Definition.DataReach > 0f ? build.Definition.DataReach : GameRules.Logic.Reach;
+
+    public static bool IsTooFar(Build from, Build to) => GetLength(from, to) > GetReach(from, to);
 }

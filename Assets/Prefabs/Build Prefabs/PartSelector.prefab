@@ -78,16 +78,28 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelParts
   <Parts>k__BackingField:
+  - Name: Scale
+    Kind: 11
+    Part: {fileID: 6619504560638723020}
+    Tip: {x: 0, y: 0.0037000028, z: -0.000000030267984}
+    End: {x: 0, y: 0.0037000028, z: -0.000000030267984}
+    Forward: {x: 0, y: 0, z: 0}
+    Reach: {x: 0.047, y: 0.046999987}
   - Name: Main
     Kind: 18
     Part: {fileID: 7117322728980370015}
-    Tip: {x: 0, y: 0.063540004, z: 0.003999971}
-    End: {x: 0, y: 0.0075399876, z: 0.003999962}
+    Tip: {x: 0, y: 0.052640002, z: -0.000000022351742}
+    End: {x: 0, y: 0.0066400017, z: -0.000000030733645}
     Forward: {x: 0, y: 0, z: 0}
     Reach: {x: 0.05, y: 0.05}
   <Rooms>k__BackingField: []
   <RoomTurn>k__BackingField: 0
   <Walls>k__BackingField: []
+--- !u!4 &6619504560638723020 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -7343783307346251740, guid: c0eee5538a11f5b4cbb7a3b30096a62e, type: 3}
+  m_PrefabInstance: {fileID: 4740205382324843496}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &7117322728980370015 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -6697599222290734665, guid: c0eee5538a11f5b4cbb7a3b30096a62e, type: 3}

@@ -11,9 +11,7 @@ public static class CopyPlacer
         for (int i = 0; i < placed.Length; i++)
         {
             BuildCopy.CopiedBuild build = copy.Builds[i];
-            // Undoing the paste takes the whole building away, so its settings aren't a step
-            if (worldController.TryPlace(build.Definition, build.Rotation, origin + build.Position, out placed[i]))
-                build.Settings.Apply(worldController.World, placed[i]);
+            worldController.TryPlace(build.Definition, build.Rotation, origin + build.Position, out placed[i], build.Settings);
         }
         if (plan.Cells.Count > 0) worldController.PlacePipes(plan.Cells);
         foreach (BuildCopy.CopiedWire wire in copy.Wires)
@@ -69,7 +67,7 @@ public static class CopyPlacer
         }
     }
 
-    // Data cables have no longest length, so all of them come along
+    // The ones that still reach come along
     private static List<(DataEnd from, DataEnd to)> FindOutsideDataWires(WorldSelection originals)
     {
         List<(DataEnd from, DataEnd to)> found = new();

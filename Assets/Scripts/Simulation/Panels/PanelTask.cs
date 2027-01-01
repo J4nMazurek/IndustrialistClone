@@ -13,6 +13,7 @@ public class PanelTask : DesignTask
     [NotSaved] private Dictionary<int, ValueGraph> graphs = new();
     [NotSaved] private readonly Dictionary<int, float> waited = new();   // seconds since the last value of a graph
     [NotSaved] private readonly List<(Gate gate, int pin, string key)> inputs = new();
+    [NotSaved] private readonly Dictionary<int, NumberEntry> entries = new();   // of every Number Input
 
     public PanelTask(Build build, PanelTaskDefinition definition) : base(build)
     {
@@ -31,12 +32,14 @@ public class PanelTask : DesignTask
         gates = new Dictionary<int, Gate>();
         graphs = new Dictionary<int, ValueGraph>();
         inputs.Clear();
+        entries.Clear();
         foreach (CircuitPart part in design.Parts)
         {
             if (!GateTypes.TryFind(part.Type, out GateType type)) continue;
             Gate gate = new(type, part.Settings) { Text = part.Text };
             gates.Add(part.Id, gate);
             for (int i = 0; i < gate.In.Length; i++) inputs.Add((gate, i, GetKey(part.Id, true, type.Inputs[i])));
+            if (type.Key == PanelTypes.Number) entries.Add(part.Id, new NumberEntry(gate));
             if (type.Key == PanelTypes.Graph) graphs.Add(part.Id, !isNew && oldGraphs.TryGetValue(part.Id, out ValueGraph graph) ? graph : new ValueGraph());
             if (isNew || !old.TryGetValue(part.Id, out Gate before) || before.Type != type) continue;
             before.Memory.CopyTo(gate.Memory, 0);
@@ -64,6 +67,16 @@ public class PanelTask : DesignTask
     {
         Gate gate = gates[part];
         return new ControlScreen.Graph { Values = graphs[part], Step = GetGraphStep(gate), Lowest = gate.Settings[0], Highest = gate.Settings[1] };
+    }
+
+    public NumberEntry GetEntry(int part) => entries[part];
+
+    // The player typed it in the editor. Like a hand on the lever, so it isn't a step to undo.
+    public void SetNumber(int part, float value)
+    {
+        if (!gates.TryGetValue(part, out Gate gate)) return;
+        PanelTypes.SetNumber(gate, value);
+        gate.Step(0f);
     }
 
     public override Gate FindGate(IReadOnlyList<int> path, int part) => gates.GetValueOrDefault(part);
@@ -119,8 +132,8 @@ public class PanelTask : DesignTask
         ControlBoard.Control control = new()
         {
             Label = GetTitle(id, gate), OnlyByHand = true, Get = () => gate.Memory[0], Set = value => gate.Memory[0] = value,
-            GetText = () => gate.Out.Length == 0 ? "" : gate.Type.Part is PartKindName.Lever or PartKindName.Slider or PartKindName.Knob or PartKindName.Selector
-                ? gate.Out[0].ToString("0.##", CultureInfo.InvariantCulture) : gate.Out[0] > 0.5f ? "On" : "Off",
+            GetText = () => gate.Out.Length == 0 ? "" : gate.Type.Part is PartKindName.Lever or PartKindName.Slider or PartKindName.Knob or PartKindName.Selector or PartKindName.Keypad
+                ? gate.Out[0].ToString("0.###", CultureInfo.InvariantCulture) : gate.Out[0] > 0.5f ? "On" : "Off",
             IsHidden = cover != null ? () => cover.Memory[0] < 0.5f : null
         };
         switch (gate.Type.Key)
@@ -131,7 +144,8 @@ public class PanelTask : DesignTask
                 control.Hold = _ => PanelTypes.Hold(gate);
                 break;
             case "PanelEmergency": control.Set = _ => gate.Memory[0] = gate.Memory[0] > 0.5f ? 0f : 1f; break;
-            case "PanelSelector": control.Stops = (int)gate.Settings[0]; break;
+            case PanelTypes.Selector: control.Stops = (int)gate.Settings[0]; break;
+            case PanelTypes.Number: control.Entry = entries[id]; break;
         }
         return control;
     }

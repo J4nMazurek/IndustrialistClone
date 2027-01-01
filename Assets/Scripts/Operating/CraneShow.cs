@@ -85,6 +85,9 @@ public class CraneShow : MonoBehaviour
 
     private class CraneModel
     {
+        private const float UprightTime = 0.2f;   // seconds in which something that is put down stands straight
+        private const float SettleRate = 14f;     // how fast a load that is let go slides to its place
+
         private readonly CraneShow look;
         private readonly Transform model, bridge, trolley, rope, hook;
         private readonly Vector3 bridgeRest, trolleyRest, ropeRest, hookRest;   // in the space of the building
@@ -92,11 +95,14 @@ public class CraneShow : MonoBehaviour
         private readonly Vector3 ropeScale;
         private readonly int ropeAxis;        // which of its own axes is its length
         private readonly float ropeLength;    // at rest
+        private readonly float floor;         // of the yard
         private readonly float ropeToMagnet;  // from the end of the rope to the lower side of the magnet
         private readonly Transform[] loads;
         private readonly Vector3[] loadRest;
         private readonly Quaternion[] loadTurn;
+        private readonly Vector3[] shown;      // of the loads
         private int step = -1;
+        private float upright;                // 1 = what hangs on the rope stands on something, and straight
         private float stepAt;
 
         public CraneTask Task { get; }
@@ -126,7 +132,9 @@ public class CraneShow : MonoBehaviour
             ropeScale = FindRest(look.ropeName).localScale;
             Bounds ropeBounds = GetBounds(FindRest(look.ropeName), prefab);
             ropeLength = ropeRest.y - ropeBounds.min.y;
-            ropeToMagnet = ropeBounds.min.y - GetBounds(FindRest(look.magnetName), prefab).min.y;
+            float magnetBottom = GetBounds(FindRest(look.magnetName), prefab).min.y;
+            ropeToMagnet = ropeBounds.min.y - magnetBottom;
+            floor = magnetBottom - task.Settings.HookParked;
             Vector3 down = FindRest(look.ropeName).InverseTransformDirection(prefab.TransformDirection(Vector3.down));
             ropeAxis = Mathf.Abs(down.x) > 0.7f ? 0 : Mathf.Abs(down.y) > 0.7f ? 1 : 2;
 
@@ -134,6 +142,7 @@ public class CraneShow : MonoBehaviour
             loads = Array.ConvertAll(all, load => Find(load.Info.Name));
             loadRest = Array.ConvertAll(all, load => GetPlace(load.Info.Name));
             loadTurn = Array.ConvertAll(all, load => GetTurn(load.Info.Name));
+            shown = Array.ConvertAll(all, load => Vector3.positiveInfinity);
         }
 
         private static Bounds GetBounds(Transform part, Transform root)
@@ -152,14 +161,14 @@ public class CraneShow : MonoBehaviour
             Place(bridge, bridgeRest + along);
             Place(trolley, trolleyRest + along + across);
 
-            // The rope points at the hook, however far that swings
+            upright = Mathf.MoveTowards(upright, crane.IsResting ? 1f : 0f, Time.deltaTime / UprightTime);
             Vector3 top = ropeRest + along + across;
-            float rest = Task.Settings.HookParked;
-            Vector3 end = new Vector3(top.x, ropeRest.y - ropeLength + pose.Hook - rest, top.z) + look.ahead * pose.Swing.y + look.side * pose.Swing.x;
-            Vector3 line = end - top;
-            Quaternion lean = Quaternion.FromToRotation(Vector3.down, line);
+            Vector3 magnet = new Vector3(top.x, floor + pose.Hook, top.z) + look.ahead * pose.Swing.y + look.side * pose.Swing.x;
+            // The rope, the hook and the load are in one line, and bend at the hook when that stands on something
+            Quaternion lean = Quaternion.Slerp(Quaternion.FromToRotation(Vector3.down, magnet - top), Quaternion.identity, upright);
+            Vector3 end = magnet + lean * (Vector3.up * ropeToMagnet), line = end - top;
             Place(rope, top);
-            rope.rotation = model.rotation * lean * ropeTurn;
+            rope.rotation = model.rotation * Quaternion.FromToRotation(Vector3.down, line) * ropeTurn;
             Vector3 scale = ropeScale;
             scale[ropeAxis] *= line.magnitude / ropeLength;
             rope.localScale = scale;
@@ -167,26 +176,29 @@ public class CraneShow : MonoBehaviour
             Vector3 hookFromEnd = hookRest - (ropeRest + Vector3.down * ropeLength);
             Place(hook, end + lean * hookFromEnd);
             hook.rotation = model.rotation * lean * hookTurn;
-            ShowLoads(crane, pose, end + lean * (Vector3.down * ropeToMagnet), lean);
+            ShowLoads(crane, magnet, lean);
         }
 
-        private void ShowLoads(Crane crane, Crane.Pose pose, Vector3 magnet, Quaternion lean)
+        private void ShowLoads(Crane crane, Vector3 magnet, Quaternion lean)
         {
             CraneYard.Load[] all = crane.Yard.Loads;
             for (int i = 0; i < loads.Length; i++)
             {
-                Vector2 moved = all[i].Place - all[i].Info.Place;
-                if (all[i] != crane.Load)
+                if (all[i] == crane.Load)
                 {
-                    Place(loads[i], loadRest[i] + look.ahead * moved.y + look.side * moved.x + Vector3.up * all[i].Foot);
-                    loads[i].rotation = model.rotation * loadTurn[i];
-                    continue;
+                    Vector2 grip = all[i].Place - crane.Now.HookPlace;
+                    shown[i] = magnet + lean * (look.ahead * grip.y + look.side * grip.x + Vector3.down * all[i].Info.Height);
+                    loads[i].rotation = model.rotation * lean * loadTurn[i];
                 }
-                // It hangs straight again when it stands on something
-                Quaternion turn = crane.IsResting ? Quaternion.identity : lean;
-                Vector2 grip = all[i].Place - crane.Now.HookPlace;
-                Place(loads[i], magnet + turn * (look.ahead * grip.y + look.side * grip.x + Vector3.down * all[i].Info.Height));
-                loads[i].rotation = model.rotation * turn * loadTurn[i];
+                else
+                {
+                    Vector2 moved = all[i].Place - all[i].Info.Place;
+                    Vector3 place = loadRest[i] + look.ahead * moved.y + look.side * moved.x + Vector3.up * all[i].Foot;
+                    bool isNear = (shown[i] - place).sqrMagnitude < 1f;
+                    shown[i] = isNear ? Vector3.Lerp(shown[i], place, 1f - Mathf.Exp(-SettleRate * Time.deltaTime)) : place;
+                    loads[i].rotation = model.rotation * loadTurn[i];
+                }
+                Place(loads[i], shown[i]);
             }
         }
 

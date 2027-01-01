@@ -62,13 +62,13 @@ public class PortPictures
     public int GetNow(int place, int turn)
     {
         Port port = ports[place];
-        if (port.Recipe != port.Build.ActiveRecipe || port.Held != port.Build.Task?.GetPortResource(port.Node)) Fill(port);
+        if (port.Recipe != port.Build.PortRecipe || port.Held != port.Build.Task?.GetPortResource(port.Node)) Fill(port);
         return port.Numbers.Count == 0 ? -1 : port.Numbers[turn % port.Numbers.Count];
     }
 
     private void Fill(Port port)
     {
-        port.Recipe = port.Build.ActiveRecipe;
+        port.Recipe = port.Build.PortRecipe;
         port.Held = port.Build.Task?.GetPortResource(port.Node);
         port.Numbers.Clear();
         PortUses.Find(port.Build, port.Node, uses);

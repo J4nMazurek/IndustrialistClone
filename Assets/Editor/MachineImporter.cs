@@ -480,6 +480,7 @@ public static class MachineImporter
         {
             importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), name), materials[name]);
         }
+        importer.isReadable = machine.name.StartsWith("Part");   // the screens of a control panel can get any size, see PanelStretch
         importer.userData = Mark;
         importer.SaveAndReimport();
         return AssetDatabase.LoadAssetAtPath<GameObject>(path);

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Burns any item. Nothing is left of it, and it gives nothing back.
+// Burns any item. Nothing is left of it but smoke, and for some of them that is very dirty.
 public class IncineratorTask : BuildTask
 {
     public Stock Waiting { get; } = new();   // for the next fire
@@ -14,6 +14,7 @@ public class IncineratorTask : BuildTask
     private readonly Stock fire = new();   // only for a moment, to see what is in it
     private bool isBurning;
     private float progress;   // 0 to 1
+    private float dirt;       // % that this fire adds to the air, evenly while it burns
 
     public IncineratorTask(Build build, IncineratorTaskDefinition definition) : base(build) => this.definition = definition;
 
@@ -26,6 +27,9 @@ public class IncineratorTask : BuildTask
             return isBurning ? BuildStatus.Working : BuildStatus.Ready;
         }
     }
+
+    public override bool ThrowsAway => true;
+    public override float Dirt => Status == BuildStatus.Working ? Air.ToMachine(dirt * Build.WorkSpeed / definition.BurnTime) : 0f;
 
     public override int Insert(int nodeIndex, ResourceDefinition resource, int amount, float temperature)
     {
@@ -46,13 +50,16 @@ public class IncineratorTask : BuildTask
         if (!isBurning)
         {
             Waiting.MoveTo(fire, definition.ItemsPerFire);
-            foreach (NodeState content in fire.Contents) World?.Air.Dump(content.Resource, content.Amount);
+            dirt = 0f;
+            foreach (NodeState content in fire.Contents) dirt += Air.GetDirt(content.Resource, content.Amount);
             fire.Clear();
             isBurning = true;
         }
 
-        progress += deltaTime * Build.WorkSpeed / definition.BurnTime;
-        if (progress < 1f) return;
+        float burnt = Mathf.Min(deltaTime * Build.WorkSpeed / definition.BurnTime, 1f - progress);
+        World?.Air.Dump(dirt * burnt);
+        progress += burnt;
+        if (progress < 0.9999f) return;   // many small steps don't add up to exactly 1
         progress = 0f;
         isBurning = false;
     }

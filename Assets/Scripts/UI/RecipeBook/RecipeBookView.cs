@@ -143,12 +143,21 @@ public class RecipeBookView
         else if (trail[^1] is ResourceDefinition resource)
         {
             AddPageTitle(resource.Icon, resource.DisplayName);
-            pageBody.Add(resource.CanBeSold
-                ? Text($"A depot pays {Price(resource.Price)} for one", "page-price")
+            pageBody.Add(resource.CanBeSold ? Text($"A depot pays {Price(resource.Price)} for one", "page-price")
+                : resource.IsWaste ? Text($"Waste: you pay a depot {Price(-resource.Price)} to take one", "page-price costs")
                 : Text("Nobody buys this", "page-no-price"));
+            if (resource.Pollution > 0f) pageBody.Add(Text(GetDirt(resource), "page-no-price"));
             AddRecipes("How to make it", book.GetMakers(resource), resource, "No machine makes this yet.");
             AddRecipes("What it's used for", book.GetUsers(resource), resource, "No machine uses this yet.");
         }
+    }
+
+    // For things that are worth a lot each, like a fuel rod, it tells it for one
+    private static string GetDirt(ResourceDefinition resource)
+    {
+        bool isForOne = resource.Pollution >= 1000f;
+        float percent = isForOne ? resource.Pollution / 1000f : resource.Pollution;
+        return $"{(resource.Kind == ResourceKind.Item ? "Burning" : "Draining")} {(isForOne ? "one" : Count(1000))} adds {Number(percent)}% pollution";
     }
 
     private static string GetTitle(ScriptableObject subject) =>

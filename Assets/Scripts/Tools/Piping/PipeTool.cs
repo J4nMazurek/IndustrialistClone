@@ -173,6 +173,7 @@ public class PipeTool : ConstructionTool
         bool isOnlyStart = draft.Path.Count == 1;
         ShowLine(start, draft.End, isLineValid || isOnlyStart);
         Hint = PipeHints.DescribeDrawing(isOnlyStart, isLineValid);
+        if (isLineValid && !isOnlyStart) WarnForWaste(draft.End);
     }
 
     // ---- Clicking the end, or a corner with shift ----
@@ -182,7 +183,11 @@ public class PipeTool : ConstructionTool
         Vector2Int last = draft.End;
         bool isValid = isCellUsable && TryFindLine(last, cell);
         bool isLast = cell == last;
-        if (ShowLine(last, cell, isValid || isLast)) Hint = PipeHints.DescribeEnd(World, draft, cell, isValid, Pointer.IsChainHeld);
+        if (ShowLine(last, cell, isValid || isLast))
+        {
+            Hint = PipeHints.DescribeEnd(World, draft, cell, isValid, Pointer.IsChainHeld);
+            if (isValid && !isLast) WarnForWaste(cell);
+        }
 
         if (!Pointer.IsButtonReleased || !Pointer.HasPress || Pointer.IsOverHUD) return;
         if (isLast && !isValid) CancelLine();   // clicked the same pipe again
@@ -198,6 +203,8 @@ public class PipeTool : ConstructionTool
     }
 
     // ---- Shared ----
+
+    private void WarnForWaste(Vector2Int end) => Hint = WasteHints.Find(World, draft.Path[0], end, draft.Kind) ?? Hint;
 
     private bool IsShown(Vector2Int start, Vector2Int end) =>
         shownLine is LineState shown && shown.IsSameAs(new LineState(start, end, draft, Pointer.IsChainHeld));

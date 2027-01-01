@@ -16,7 +16,7 @@ public class PauseMenuView
 
     private readonly Slider volume;
     private readonly Label volumeNumber;
-    private readonly VisualElement window, resolution, vSync, frameRate, showsFPS, pays;
+    private readonly VisualElement window, resolution, vSync, frameRate, showsFPS, mode;
     private readonly Wallet wallet;
     private readonly Button quit, startNew;
     private readonly VisualElement mainPage, savesPage;
@@ -44,7 +44,7 @@ public class PauseMenuView
         vSync = BindChoice("vsync-choice", settings.SetVSync);
         frameRate = BindStepper("fps-limit-choice", settings.StepFrameRate);
         showsFPS = BindChoice("show-fps-choice", settings.SetShowsFPS);
-        pays = BindChoice("cost-choice", isPaying => wallet.IsFree = !isPaying);
+        mode = BindChoice("mode-choice", isNormal => wallet.IsFree = !isNormal);
 
         title = root.Q<Label>("pause-title");
         factoryName = root.Q<Label>("factory-name");
@@ -195,7 +195,7 @@ public class PauseMenuView
         ShowStepper(frameRate, settings.HasVSync ? "Set by V-sync" : limit,
             !settings.HasVSync, settings.CanStepFrameRate);
         ShowChoice(showsFPS, settings.ShowsFPS);
-        ShowChoice(pays, !wallet.IsFree);
+        ShowChoice(mode, !wallet.IsFree);
 
         factoryName.text = saves.FactoryName.Length > 0 ? saves.FactoryName : "Not saved yet";
         startNew.text = isNewAsked ? "Leave this one?" : "New";

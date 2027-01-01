@@ -19,6 +19,7 @@ public class HUDSearch
     public HUDSearch(TextField field)
     {
         this.field = field;
+        field.userData = this;   // so HUDTyping knows it
         field.RegisterValueChangedCallback(OnTyped);
         field.RegisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
     }

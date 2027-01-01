@@ -179,14 +179,18 @@ public static class GateTypes
         new()
         {
             Key = "Math", Name = "Math", Symbol = "+−×÷", Group = GateGroup.Numbers,
-            Description = "Works out a number from two others. Without anything on B it takes the number you set",
-            Inputs = new[] { "A", "B" },
+            Description = "Works out a number from A and B, or only from A. Pick how from the list. Without anything on B it takes the number you set",
+            Inputs = new[] { "A", "B" }, Face = settings => Calculations.All[(int)settings[0]].Symbol,
             Settings = new[]
             {
-                GateSetting.Choice("Gives", "A + B", "A − B", "A × B", "A ÷ B", "Rest of A ÷ B", "The smallest", "The biggest", "How far apart", "A, rounded"),
-                GateSetting.Number("B", 1f, -Biggest, Biggest)
+                Calculations.CreateSetting("Gives"),
+                new GateSetting
+                {
+                    Name = "B", Usual = 1f, Least = -Biggest, Most = Biggest,
+                    IsUsed = settings => Calculations.All[(int)settings[0]].UsesB, UnusedText = "This only uses A. B can stay empty"
+                }
             },
-            Work = (gate, _) => gate.Out[0] = Calculate((int)gate.Settings[0], gate.In[0], gate.GetIn(1, gate.Settings[1]))
+            Work = (gate, _) => gate.Out[0] = Calculations.Get((int)gate.Settings[0], gate.In[0], gate.GetIn(1, gate.Settings[1]))
         },
         new()
         {
@@ -277,7 +281,7 @@ public static class GateTypes
         new()
         {
             Key = "Button", IsTimed = true, Name = "Button", Symbol = "●", Group = GateGroup.Panel, Description = "On for a moment when you press it",
-            Outputs = new[] { "Pressed" }, Memory = 1, Settings = new[] { Seconds("Stays on for", 0.2f) }, TextName = "Label",
+            Outputs = new[] { "Pressed" }, Memory = 1, LeastSize = new(4, 4), MostSize = new(24, 24), KeepsShape = true, Settings = new[] { Seconds("Stays on for", 0.2f) }, TextName = "Label",
             Work = (gate, time) =>
             {
                 gate.Out[0] = ToNumber(gate.IsHeld || gate.Memory[0] > time * 0.5f);
@@ -287,30 +291,30 @@ public static class GateTypes
         new()
         {
             Key = "Switch", IsTimed = true, Name = "Switch", Symbol = "⏻", Group = GateGroup.Panel, Description = "Stays the way you put it",
-            Outputs = new[] { "On" }, Memory = 1, TextName = "Label", Work = (gate, _) => gate.Out[0] = gate.Memory[0]
+            Outputs = new[] { "On" }, Memory = 1, TextName = "Label", LeastSize = new(4, 4), MostSize = new(24, 24), KeepsShape = true, Work = (gate, _) => gate.Out[0] = gate.Memory[0]
         },
         new()
         {
             Key = "Lamp", Name = "Lamp", Symbol = "○", Group = GateGroup.Panel, Description = "Shines while On is on",
-            Inputs = new[] { "On" }, Outputs = new string[0], TextName = "Label",
+            Inputs = new[] { "On" }, Outputs = new string[0], TextName = "Label", LeastSize = new(4, 4), MostSize = new(32, 32), KeepsShape = true,
             Settings = new[] { GateSetting.Choice("Colour", "White", "Red", "Yellow", "Green", "Blue") }, Work = (_, _) => { }
         },
         new()
         {
             Key = "ColorLamp", Name = "Colour Lamp", Symbol = "RGB", Group = GateGroup.Panel, Description = "Mixes any colour from red, green and blue, each from 0 to 255",
-            Inputs = new[] { "Red", "Green", "Blue" }, Outputs = new string[0], TextName = "Label", Work = (_, _) => { }
+            Inputs = new[] { "Red", "Green", "Blue" }, Outputs = new string[0], TextName = "Label", LeastSize = new(4, 8), MostSize = new(32, 32), Work = (_, _) => { }
         },
         new()
         {
             Key = "Display", Name = "Number Display", Symbol = "888", Group = GateGroup.Panel, Description = "Shows a number, from one cable",
-            Inputs = new[] { "Number" }, Outputs = new string[0], TextName = "Label",
+            Inputs = new[] { "Number" }, Outputs = new string[0], TextName = "Label", LeastSize = new(6, 4), MostSize = new(96, 48),
             Settings = new[] { GateSetting.Number("Digits after the point", 0f, 0f, 3f, isWhole: true) }, Work = (_, _) => { }
         },
         new()
         {
             Key = "TextDisplay", Name = "Text Display", Symbol = "Abc", Group = GateGroup.Panel, HasLines = true, TextName = "Lines",
             Description = "Shows one of the lines you type: the first when Line is 0, the second when it is 1. {A} in a line is the number on A",
-            Inputs = new[] { "Line", "A", "B", "C", "D" }, Outputs = new string[0], Work = (_, _) => { }
+            Inputs = new[] { "Line", "A", "B", "C", "D" }, Outputs = new string[0], LeastSize = new(10, 12), MostSize = new(128, 96), Work = (_, _) => { }
         },
 
         // ---- What a circuit board has to the outside ----
@@ -329,6 +333,7 @@ public static class GateTypes
     // The kinds the player works by hand. What the hand does is in Memory.
     public static bool IsButton(GateType type) => type.Key == "Button";
     public static bool IsSwitch(GateType type) => type.Key == "Switch";
+    public static bool IsPressable(GateType type) => IsButton(type) || IsSwitch(type);
 
     private const int BusMask = (1 << BusBits) - 1;
 
@@ -367,21 +372,4 @@ public static class GateTypes
             gate.Out[0] = !hasAny ? 0f : isTurned ? ~result & (isBus ? BusMask : 1) : result;
         }
     };
-
-    private static float Calculate(int what, float a, float b)
-    {
-        float result = what switch
-        {
-            0 => a + b,
-            1 => a - b,
-            2 => a * b,
-            3 => b == 0f ? 0f : a / b,
-            4 => b == 0f ? 0f : a - b * Mathf.Floor(a / b),
-            5 => Mathf.Min(a, b),
-            6 => Mathf.Max(a, b),
-            7 => Mathf.Abs(a - b),
-            _ => Mathf.Round(a)
-        };
-        return float.IsNaN(result) ? 0f : Mathf.Clamp(result, -Biggest * Biggest, Biggest * Biggest);
-    }
 }

@@ -24,7 +24,7 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | Dust when you place or delete something | **World > Placement effects > Dust** |
 | The sign above machines without power | **World > No power signs** |
 | Operate mode: how fast levers, needles, doors and lamps move, and the colours of lamps | **World > Operating** (*Machine Operating*) |
-| Aiming at buttons and levers: reach, how precise it has to be, speed of the mouse, sounds | **World > Operating** (*Control Hand*) |
+| Aiming at buttons and levers: reach, how precise it has to be, speed of the mouse, how much a joystick is pulled straight, sounds | **World > Operating** (*Control Hand*) |
 | Manuals: the keys, how far you can carry one, their sounds | **World > Operating** (*Manual Reader*) |
 | How dark it is indoors | **World > Operating** (*Indoors*) |
 | The colours of the screens on machines, and how often they change | **World > Operating > Screens** |
@@ -55,19 +55,21 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | The boiler of the Coal Power Plant and the blasts of the Open Pit Mine | `Tasks/CoalPowerPlant` and `Tasks/OpenPitMine`. Their manuals are in `Manuals`. |
 | Lamps and sounds in a control room | **World > Operating**: *Room lights*, *Room sounds* |
 | A blast: jets, dust, stones, flash, sound | **Machine effects > Blasts** |
-| The crane of the Heavy Works: speeds, how a load swings, what a part saves | `Tasks/HeavyWorks`. How it looks and sounds: **World > Operating > Cranes**. |
+| The crane of the Heavy Works: speeds, how far a load swings (*Most Lean*), where its posts and cabin are, what a part saves | `Tasks/HeavyWorks`. How it looks and sounds: **World > Operating > Cranes**. |
 | The hot cell of the Reprocessing Plant: how far the arms go, the tray, the slots, the extra per piece, the dose | `Tasks/ReprocessingPlant`. How it looks and sounds: **World > Operating > Hot cells**. |
 | Holding an arm: mouse, keys, how close you look | **World > Operating** (*Arm Grip*) |
 | Sitting down: the keys, how long it takes | **World > Operating** (*Driver Seat*). Where a seat is, is on the building (*Seat*). |
 | What the Sandbox Dispenser gives | Click it, or press E. How hot Hot Water and Hot Coolant come out is *Hot Temperature* on the resource, and how much one port holds is on the building. |
-| What a building or pipe costs | *Price* on its definition. Wires, the part that deleting gives back and the start amount are on **World > Game rules**, under *Money*. |
+| The other sandbox buildings | The Trash Can has no settings. What the Power Box gives is *Kilowatts* on the building. |
+| What a building or pipe costs | *Price* on its definition. Wires and data cables, the part that deleting gives back and the start amount are on **World > Game rules**, under *Money*. |
+| What a part on a circuit board or control panel costs, and how much room it takes | `PartPrices.cs` |
 | How much a machine pollutes or cleans | *Pollution* on its definition, in percent for as long as it works. On a resource it is what 1000 of it do in a drain or incinerator. |
 | What pollution does to prices, and how fast the air changes | **World > Game rules**, under *Air*. The smog is on **Daylight**. |
 | How big a circuit board is, how many gates fit on it and how fast it is | `Tasks/CircuitBoard1` to `CircuitBoard5`, next to `Buildings` |
 | The plates of a control panel, and the models of the parts on it | `Tasks/PanelDesk` and so on (*Plates*, in units of 5 cm), and `PanelParts` in `Definitions` |
 | What a gate does, its pins, settings and texts | `GateTypes.cs`. What can be on a control panel is in `PanelTypes.cs`. Both are one list. |
-| Thickness of the data cables | **World > Models**, in the first table. Their price is on **World > Game rules > Money**. |
-| What something sells for | *Price* on the resource. 0 = nobody buys it. |
+| How far a data cable reaches | **World > Game rules > Logic**. A building can have its own *Data Reach*, like the Relay. How thick they are is on **World > Models**. |
+| What something sells for | *Price* on the resource. 0 = nobody takes it, less than 0 = waste that the player pays a depot for. |
 | A recipe, a resource or a pipe | `Recipes`, `Resources` and `Pipes`, next to `Buildings` |
 | The Nuclear Reactor: heat, rods, pumps, pressure, xenon, limits, the automatic mode, and what it burns | `Tasks > NuclearReactor`, next to `Buildings` |
 | The Launch Complex: what a launch pays, the times of the count, the desks, the tanks, the wind, and how often something goes wrong | `Tasks > LaunchComplex` |
@@ -99,7 +101,8 @@ Almost everything can be changed in the Inspector. Hover over a value to see wha
 | `Lamp_`, `Needle_`, `Spin_`, `Move_`, `Glow_` | Shows something. A `Glow_` with an `_End` is a bar that gets longer, others get brighter. |
 | `Stick_` | A joystick that springs back. A `Button_` on top of it moves along (`_Forward` is fully away from the player) |
 | `Hand_` | The grip of a manipulator arm. You take it, and the mouse and the keys to walk move it. |
-| `Screen_` | A flat rectangle with text on it. `Screen_Main` works on every machine. |
+| `Screen_` | A flat rectangle with text on it. `Screen_Main` works on every machine, and `Screen_Scale` is for the numbers and marks behind a pointer. |
+| `Keypad_` | A part to type a number on |
 | `Plate_01`, `Plate_02` | On a control panel: an empty object in the middle of a plate that the player puts parts on, the lowest first. Its y points up along the plate and its z out of it. |
 | `Switch_Power` | Turns the machine on and off. Works on every machine. |
 | `Door_` | Opens when you come close |
@@ -180,11 +183,13 @@ What stands before the first `#` is on the front page. A page has no scroll bar,
 
 ## Logic
 
-Everything a building can tell or be told is a signal, and data cables join them. Press 6 from above, click a building, pick a signal, and do the same at the other end. When more cables end at one signal, the highest number counts. A signal is worked by the last one that changed it: logic or the hand of the player.
+Everything a building can tell or be told is a signal, and data cables join them. Press 6 from above, click a building, pick a signal, and do the same at the other end. When more cables end at one signal, the highest number counts. A cable reaches 25 m, and 75 m to or from a *Relay*. A signal is worked by the last one that changed it: logic or the hand of the player.
 
 - **Gates** are single cabinets in the *Logic* tab: AND, OR, memory, delays, clocks, numbers, a bus of 8 bits, buttons, lamps and displays.
-- **Circuit boards** have room for many small ones. Click one to draw on it. *Input* and *Output* in the drawing are the signals of the board in the factory. Select a few parts and make a chip of them to use them again.
-- **Control panels** are empty desks and walls. Click one to put buttons, levers, lamps, dials and screens on it, and then use them in operate mode.
+- **Circuit boards** have room for many small ones. Click one to draw on it. *Input* and *Output* in the drawing are the signals of the board in the factory. Select a few parts and make a chip of them to use them again. Buttons and switches on a board work in the drawing and when you stand in front of it.
+- **Control panels** are empty desks and walls. Click one to put buttons, levers, lamps, dials, number inputs and screens on it, and then use them in operate mode. Drag the corners and sides of a part to give it another size.
+
+Every part on a board or panel costs money, and taking it off gives a part of that back. Logic is meant to be a luxury, so the first boards come late and small drawings win.
 
 *Save* keeps a board or panel for every factory, as a text file in `Blueprints` in the save folder. *Copy as text* puts the same text on the clipboard, to send it to somebody. The examples are in `Assets/StreamingAssets/Blueprints`. `IND-BOARD-1:` at the start is the version: a change that older games can't read needs a new number.
 
@@ -205,7 +210,7 @@ Every script starts with what it does and, if it's in the scene, on which object
 | `XRay` | The see-through view of construction mode. Start with `XRayView.cs`. |
 | `Effects` | Smoke, sparks, lights, sounds, dust and camera shake |
 | `SkyAndWeather` | Sun, sky, rain and lightning |
-| `UI` | The HUD, the build menu, the recipe book and the panel to pick something. Start with `GameHUD.cs`. |
+| `UI` | The HUD, the build menu, the recipe book and the panels to pick a resource or the recipe of a machine. Start with `GameHUD.cs`. |
 | `Player` | Walking around and both cameras |
 
 `Assets/Editor` has the tools **Fill Build Menu** and **Import Machines**. Machines from the import share the materials in `Assets/Prefabs/Models/Materials`, so a colour or how shiny it is changes on all of them at once. A machine that went through `make.py bake` also has a `_Baked` picture (red = corners, green = grime, blue = wear, alpha = less where there is dust) and a `_Materials` file with a variant of each shared material, which only adds that picture. How strong corners, dirt and wear are in the whole game is on the object **Machine Look** in the scene, and per material under *Dirt* and *Wear*. Fire has its own shader (`Machines/Flame`) with three colours and a strength. The pipe fixtures and the coloured caps of the poles all have one material, `Assets/Prefabs/Models/Fixtures/FixtureMat`, so that each part is drawn at once. Their colours are the pixels of `FixtureColors.png` next to it (alpha is half of the smoothness), and the textures are those of the shared materials.

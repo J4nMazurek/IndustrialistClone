@@ -62,10 +62,18 @@ public class BoardTask : DesignTask
         return index >= 0 ? gate.Out[index] : 0f;
     }
 
-    public override void Press(IReadOnlyList<int> path, int part)
+    public override void Press(IReadOnlyList<int> path, int part) => Work(path, part, gate =>
+    {
+        gate.Press();
+        gate.IsHeld = GateTypes.IsButton(gate.Type);
+    });
+
+    public override void LetGo(IReadOnlyList<int> path, int part) => Work(path, part, gate => gate.IsHeld = false);
+
+    private void Work(IReadOnlyList<int> path, int part, Action<Gate> change)
     {
         if (FindInstance(path) is not { } instance || !instance.Gates.TryGetValue(part, out int node)) return;
-        Runner.GetGate(node).Press();
+        change(Runner.GetGate(node));
         Runner.Wake(node);
     }
 

@@ -24,6 +24,16 @@ public class PipeNetwork
     public long PutIn { get; private set; }
     public long TakenOut { get; private set; }
 
+    // Every machine port on it
+    public IEnumerable<(Build build, int node)> Ports
+    {
+        get
+        {
+            foreach (Port port in sources) yield return (port.Build, port.Node);
+            foreach (Port port in targets) yield return (port.Build, port.Node);
+        }
+    }
+
     private readonly List<Port> sources = new();   // machine outputs
     private readonly List<Port> targets = new();   // machine inputs
     private int pipesLeft;   // how many pipes still have their share of the contents in here, see TakeOver

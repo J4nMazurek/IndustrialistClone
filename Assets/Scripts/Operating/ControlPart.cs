@@ -31,6 +31,7 @@ public class ControlPart
     public StickMotion Stick { get; }        // only for a joystick
     public bool IsSeat => Info.Kind == PartKind.Seat;
     public bool IsHand => Info.Kind == PartKind.Hand;
+    public bool IsKeypad => Info.Kind == PartKind.Keypad;
     public bool IsHeld { get; set; }
     public float Pushed { get; set; }           // how far the hand pushes a plunger
     public bool IsTaken { get; private set; }   // the player has it in their hands
@@ -38,7 +39,7 @@ public class ControlPart
     public bool IsButton => Info.Kind is PartKind.Button or PartKind.Chain;   // does something when it goes down
     public bool HasStops => Info.Kind is PartKind.Switch or PartKind.Key or PartKind.Cover or PartKind.Selector;   // a click takes it to the next
     public bool IsPlunger => Info.Kind == PartKind.Plunger;
-    public bool IsDragged => !IsButton && !HasStops && Manual == null && !IsSeat && !IsHand;   // moves along with the mouse
+    public bool IsDragged => !IsButton && !HasStops && Manual == null && !IsSeat && !IsHand && !IsKeypad;   // moves along with the mouse
     public float Radius => Mathf.Max(Info.Reach.x, 0.05f);
 
     // The place to look at. For a handle that is halfway up.
@@ -113,7 +114,7 @@ public class ControlPart
 
     public void Update(float speed, float deltaTime)
     {
-        if (IsSeat || IsHand) return;
+        if (IsSeat || IsHand || IsKeypad) return;
         if (Stick != null)
         {
             Stick.Update(deltaTime);

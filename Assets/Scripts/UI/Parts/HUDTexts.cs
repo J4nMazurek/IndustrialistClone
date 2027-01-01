@@ -9,10 +9,25 @@ public static class HUDTexts
 
     public static string Count(long amount) => amount.ToString("N0", CultureInfo.InvariantCulture);   // 12,500
 
-    public static string Money(long amount) => "$" + Count(amount);
+    public static string Money(long amount) => (amount < 0 ? "-$" : "$") + Count(Math.Abs(amount));
+
+    // "$950", "$12.5K", "$3.2M", for where there is little room
+    public static string ShortMoney(long amount) => Math.Abs(amount) switch
+    {
+        >= 999_950_000 => Short(amount, 1e9, "B"),
+        >= 999_950 => Short(amount, 1e6, "M"),
+        >= 10_000 => Short(amount, 1e3, "K"),
+        _ => Money(amount)
+    };
+
+    private static string Short(long amount, double unit, string letter) =>
+        (amount < 0 ? "-$" : "$") + (Math.Abs(amount) / unit).ToString("0.##", CultureInfo.InvariantCulture) + letter;
 
     public static string Price(float price) =>
-        "$" + price.ToString(price >= 100f ? "N0" : "0.##", CultureInfo.InvariantCulture);
+        (price < 0f ? "-$" : "$") + Mathf.Abs(price).ToString(Mathf.Abs(price) >= 100f ? "N0" : "0.##", CultureInfo.InvariantCulture);
+
+    // What a depot asks for one of it. Null for what isn't waste.
+    public static string WastePrice(ResourceDefinition resource) => resource.IsWaste ? Price(-resource.Price) + " each" : null;
 
     public static string Rate(float perSecond) =>
         perSecond.ToString(perSecond >= 100f ? "0" : "G3", CultureInfo.InvariantCulture) + "/s";
@@ -43,6 +58,7 @@ public static class HUDTexts
         PowerRole.Consumer when power.Kilowatts > 0f => $"uses {Power(power.Kilowatts)}",
         PowerRole.Generator when power.Source is PowerSource.Sun or PowerSource.Wind =>
             $"makes up to {Power(power.Kilowatts)}",
+        PowerRole.Generator when power.Source == PowerSource.Nothing => "makes endless power",
         PowerRole.Generator => $"makes {Power(power.Kilowatts)}",
         PowerRole.Battery => $"stores {Energy(power.Stores)}, up to {Power(power.Kilowatts)}",
         PowerRole.Pole when power.HasWays => $"splits up to {Power(power.Kilowatts)} over {power.NodeCount - 1} lines",

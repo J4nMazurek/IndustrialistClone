@@ -77,6 +77,10 @@
                     <ui:VisualElement class="category-icon" picking-mode="Ignore"/>
                     <ui:Label text="Logic" picking-mode="Ignore"/>
                 </ui:Button>
+                <ui:Button name="sandbox-tab" class="category">
+                    <ui:VisualElement class="category-icon" picking-mode="Ignore"/>
+                    <ui:Label text="Sandbox" picking-mode="Ignore"/>
+                </ui:Button>
             </ui:VisualElement>
             <ui:VisualElement name="build-board" class="board">
                 <ui:VisualElement class="board-head">
@@ -128,6 +132,17 @@
                 <ui:ScrollView name="choice-scroll" class="item-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
                     <ui:VisualElement name="choice-list"/>
                 </ui:ScrollView>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="recipe-choice-panel" class="panel">
+            <ui:VisualElement class="board">
+                <ui:VisualElement class="board-head">
+                    <ui:Label name="recipe-choice-title" class="board-title"/>
+                    <ui:VisualElement class="spread"/>
+                    <ui:Button name="close-recipe-choice-button" text="Close" class="close"/>
+                </ui:VisualElement>
+                <ui:Label text="Choose what it makes. It finishes its job first, and what is left over goes back into its pipe" class="choose-hint" picking-mode="Ignore"/>
+                <ui:ScrollView name="recipe-choice-list" mode="Vertical" horizontal-scroller-visibility="Hidden"/>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="signals-panel" class="panel">
@@ -266,12 +281,14 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement class="setting">
-                        <ui:Label text="Building" class="setting-name" picking-mode="Ignore"/>
-                        <ui:VisualElement name="cost-choice" class="choice">
-                            <ui:Button text="Costs money" class="option yes"/>
-                            <ui:Button text="Free" class="option no"/>
+                        <ui:Label text="Mode" class="setting-name" picking-mode="Ignore"/>
+                        <ui:VisualElement name="mode-choice" class="choice">
+                            <ui:Button text="Normal" class="option yes"/>
+                            <ui:Button text="Sandbox" class="option no"/>
                         </ui:VisualElement>
                     </ui:VisualElement>
+                    <ui:Label text="Normal: you pay for everything you build." class="setting-text" picking-mode="Ignore"/>
+                    <ui:Label text="Sandbox: building is free, and the build menu has a Sandbox tab." class="setting-text" picking-mode="Ignore"/>
                     <ui:Label text="Sound" class="section-title"/>
                     <ui:VisualElement class="setting">
                         <ui:Label text="Volume" class="setting-name" picking-mode="Ignore"/>

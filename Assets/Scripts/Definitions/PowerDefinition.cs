@@ -5,7 +5,7 @@ using UnityEngine;
 // The numbers are saved in the definitions, so add new ones at the end
 public enum Voltage { Normal = 0, High = 2 }   // 1 used to be medium voltage
 public enum PowerRole { None, Consumer, Generator, Battery, Pole }
-public enum PowerSource { Recipe, Sun, Wind, Hand }   // what a generator needs to run
+public enum PowerSource { Recipe, Sun, Wind, Hand, Nothing }   // what a generator needs to run
 
 // A color only fits the same color. None fits all of them: that is what buildings with a single node have.
 public enum NodeColor { None, Red, Blue, White }

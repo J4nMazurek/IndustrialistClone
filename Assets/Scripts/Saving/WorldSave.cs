@@ -5,6 +5,8 @@ using UnityEngine;
 // Turns a whole World into plain data, and fills a new one with it. What is inside a building does SavedState.
 public static class WorldSave
 {
+    private const int PriceLevel = 10;   // how many times more everything costs than in the first version
+
     // ---- Saving ----
 
     public static Dictionary<string, object> Read(World world, BuildRegistry registry)
@@ -31,7 +33,7 @@ public static class WorldSave
         {
             { "NextId", world.NextInstanceID }, { "Builds", builds }, { "Pipes", pipes }, { "Networks", ReadNetworks(world) },
             { "Wires", wires }, { "Weather", state.Read(world.Weather) }, { "Wallet", state.Read(world.Wallet) },
-            { "Air", state.Read(world.Air) }, { "DataWires", ReadDataWires(world) }
+            { "PriceLevel", PriceLevel }, { "Air", state.Read(world.Air) }, { "DataWires", ReadDataWires(world) }
         };
     }
 
@@ -135,6 +137,8 @@ public static class WorldSave
         if (data.TryGetValue("DataWires", out object dataWires)) WriteDataWires((List<object>)dataWires, world);
         state.Write(world.Weather, (Dictionary<string, object>)data["Weather"]);
         state.Write(world.Wallet, (Dictionary<string, object>)data["Wallet"]);
+        // Everything became ten times as expensive once, and money from before that is worth the same
+        if (!data.ContainsKey("PriceLevel")) world.Wallet.Pay(-world.Wallet.Money * (PriceLevel - 1));
         if (data.TryGetValue("Air", out object air)) state.Write(world.Air, (Dictionary<string, object>)air);   // older saves don't have it
         world.NextInstanceID = GetWhole(data, "NextId");
         return lost;

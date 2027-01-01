@@ -128,6 +128,7 @@ public class MachineScreens : MonoBehaviour
         Destroy(screen.Material);
         Destroy(screen.Picture);
         screen.Canvas = null;
+        screen.DrawnAt = 0f;   // at once when somebody comes back, also a page that is hardly ever drawn
     }
 
     private void OnDestroy()

@@ -12,6 +12,7 @@ public class World
     public Dictionary<int, Wire> Wires { get; } = new();
     public Weather Weather { get; } = new();                  // and the time of day
     public Wallet Wallet { get; } = new(GameRules.Money.Start);
+    public bool IsSandbox => Wallet.IsFree;                   // the mode of this factory, from the pause menu: Normal or Sandbox
     public Air Air { get; } = new();
     public DataWires Data { get; } = new();                   // the cables of logic
 
@@ -177,6 +178,18 @@ public class World
     {
         build.Choice = choice;
         Revision++;
+    }
+
+    // What a machine can't use anymore goes back into the pipe at that port. Only where there is more of the same already:
+    // in any other line it would be in the way.
+    public void GiveBack(Build build, int node, Stock from, ResourceDefinition resource)
+    {
+        Vector2Int cell = build.GetPipeCell(node);
+        if (!TryGetPipe(cell, build.GetNodeCell(node).Towards(cell), out Pipe pipe) || pipe.Network == null) return;
+        if (!pipe.Network.Contents.Exists(other => other.Resource == resource && other.Amount > 0)) return;
+        NodeState moved = new();
+        from.MoveTo(moved, resource, pipe.Network.GetRoom(resource));
+        pipe.Network.Receive(resource, moved.Amount, moved.Temperature);
     }
 
     // ---- Pipes ----

@@ -11,6 +11,7 @@ public class CircuitCanvas : VisualElement
     private const float LeastGrid = 9f;            // pixels per unit from which the fine grid shows
     private const float ClickDistance = 6f;        // pixels a right click can move
     private const long RefreshTime = 50;           // milliseconds
+    private const float HandlePixels = 9f;         // beside the edge of a part where its handles can be grabbed
 
     private static readonly Color32 Around = new(17, 24, 28, 255), Board = new(12, 48, 52, 255), Grid = new(24, 66, 70, 255),
         CellLine = new(40, 92, 96, 255), Border = new(8, 14, 16, 255), Selected = new(247, 198, 0, 255), Wrong = new(226, 60, 50, 255),
@@ -114,7 +115,9 @@ public class CircuitCanvas : VisualElement
 
     private void PressDown(PointerDownEvent press)
     {
+        editor.Flush();   // before the field loses the focus, and maybe its place on the screen
         Focus();
+        editor.HandleReach = HandlePixels / scale;
         if (press.button == 0) editor.Press(ToUnits(press.localPosition), press.shiftKey);
         else if (dragButton < 0)
         {
@@ -137,6 +140,7 @@ public class CircuitCanvas : VisualElement
             origin -= new Vector2(step.x, -step.y) / scale;
             RefreshAll();
         }
+        editor.HandleReach = HandlePixels / scale;
         editor.PointAt(ToUnits(move.localPosition));
         Refresh();
     }
@@ -180,6 +184,7 @@ public class CircuitCanvas : VisualElement
             {
                 newValues.AddRange(gate.In);
                 newValues.AddRange(gate.Memory);
+                newValues.AddRange(gate.Out);   // a button that is let go
             }
         bool hasNewValues = newValues.Count != shownValues.Count;
         for (int i = 0; !hasNewValues && i < newValues.Count; i++) hasNewValues = newValues[i] != shownValues[i];
@@ -248,7 +253,7 @@ public class CircuitCanvas : VisualElement
         if (editor.Task == null) return;
         foreach (CircuitPart part in editor.Design.Parts)
         {
-            bool isMoving = editor.Dragging == CircuitEditor.Drag.Move && editor.Selection.Contains(part.Id);
+            bool isMoving = editor.Dragging is CircuitEditor.Drag.Move or CircuitEditor.Drag.Resize && editor.Selection.Contains(part.Id);
             Color32 frame = isMoving && !editor.MoveFits ? Wrong : editor.Selection.Contains(part.Id) ? Selected : Border;
             DrawPart(mesh, part, part.Position, editor.Design, frame, 255);
         }
@@ -308,7 +313,8 @@ public class CircuitCanvas : VisualElement
                 continue;
             }
             DrawFace(mesh, context, gate, box);
-            if (editor.Design.IsPanel && editor.Selection.Contains(part.Id)) mesh.AddFrame(box, Mathf.Max(2f, 0.12f * scale), Selected);
+            if (editor.Design.IsPanel && editor.Selection.Contains(part.Id)) mesh.AddFrame(box, Mathf.Max(2f, 0.12f * scale),
+                editor.Dragging is CircuitEditor.Drag.Move or CircuitEditor.Drag.Resize && !editor.MoveFits ? Wrong : Selected);
         }
     }
 
@@ -355,6 +361,12 @@ public class CircuitCanvas : VisualElement
         if (editor.WireStart is var start && start != null) DrawNewWire(mesh, start.Value);
         if (editor.PointedPin is var pin && pin != null && CircuitRoute.TryGetPin(editor.Design, pin.Value.part, pin.Value.pin, pin.Value.isInput, out Vector2Int place, out _))
             mesh.AddCircle(ToPixels(place), 0.7f * scale, Selected);
+        if (editor.CanPressPointed)
+        {
+            Rect button = ToPixels(editor.Design.Find(editor.PointedPart).Position, PartShape.Of(editor.Design.Find(editor.PointedPart), editor.Design).Size);
+            mesh.AddFrame(Shrink(button, -0.25f * scale), Mathf.Max(2f, 0.25f * scale), White);
+        }
+        if (editor.Resizable is { } resizable) CircuitHandles.Draw(mesh, context, texts, editor, resizable, ToPixels(resizable.Position, PartShape.Of(resizable, editor.Design).Size), scale);
         if (editor.Dragging != CircuitEditor.Drag.Box) return;
         Vector2 from = ToPixels(editor.DragStart), to = ToPixels(editor.Pointer);
         Rect box = Rect.MinMaxRect(Mathf.Min(from.x, to.x), Mathf.Min(from.y, to.y), Mathf.Max(from.x, to.x), Mathf.Max(from.y, to.y));

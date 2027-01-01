@@ -41,6 +41,7 @@ public class ConstructionTools : MonoBehaviour
     public XRayView XRay => xray;
 
     public DataTool DataTool => dataTool;
+    public BuildTool BuildTool => buildTool;
 
     public bool HasCopy => copyTool.HasCopy;
     public bool CanUndo => worldController.History.CanUndo;

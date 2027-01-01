@@ -25,6 +25,7 @@ public class CopyTool : ConstructionTool
     private readonly PastePreview pastePreview = new();
     private Vector2Int shownOrigin;
     private BuildCopy shownCopy;        // null = nothing is showing
+    private bool shownSandbox;          // the mode of the factory
     private int shownRevision;
     private bool isJustPasted;          // nothing hangs on the cursor until it moves on
 
@@ -154,11 +155,12 @@ public class CopyTool : ConstructionTool
 
     private void ShowPaste(Vector2Int origin)
     {
-        bool isSamePlace = copy == shownCopy && origin == shownOrigin;
+        bool isSamePlace = copy == shownCopy && origin == shownOrigin && shownSandbox == World.IsSandbox;
         if (isSamePlace && (isJustPasted || shownRevision == World.Revision)) return;
         isJustPasted = false;
         shownOrigin = origin;
         shownCopy = copy;
+        shownSandbox = World.IsSandbox;
         shownRevision = World.Revision;
 
         plan.Fill(World, copy, origin, isMoving ? Selection.IDs : null);
@@ -170,6 +172,7 @@ public class CopyTool : ConstructionTool
     private string DescribePaste(bool isOldPlace)
     {
         string cancel = cameToPaste ? "right click to stop" : "right click to select something else";
+        if (plan.HasWrongMode) return $"The red buildings only work in Sandbox mode, {cancel}";
         if (!plan.Fits) return $"The red parts don't fit here. R to rotate, {cancel}";
         if (isOldPlace) return "Click to leave it where it was";
         return $"Click to {(isMoving ? "move it here" : "paste")}, R to rotate, {cancel}";

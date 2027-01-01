@@ -20,7 +20,8 @@ public class Crane
     }
 
     private const float Gravity = 9.81f, SmallStep = 0.025f;
-    private static readonly Vector2 magnetReach = new(0.3f, 0.3f);
+    private static readonly Vector2 magnetReach = new(0.3f, 0.3f), magnetEdge = new(0.6f, 0.6f);
+    private const float HookHeight = 1f;   // of the hook and the magnet together
 
     private readonly CraneSettings settings;
     private Pose pose;
@@ -131,8 +132,8 @@ public class Crane
         Vector2 stick = canDrive ? Vector2.ClampMagnitude(Travel, 1f) : Vector2.zero;
         float change = (canDrive ? settings.DriveAcceleration : settings.EmergencyBrake) * deltaTime;
         Vector2 old = speed;
-        speed.x = Mathf.MoveTowards(speed.x, stick.x * settings.TrolleySpeed, change);
-        speed.y = Mathf.MoveTowards(speed.y, stick.y * settings.BridgeSpeed, change);
+        speed.x = Mathf.MoveTowards(speed.x, SlowNearEnd(stick.x * settings.TrolleySpeed, pose.Trolley.x, -settings.TrolleyEnd, settings.TrolleyEnd), change);
+        speed.y = Mathf.MoveTowards(speed.y, SlowNearEnd(stick.y * settings.BridgeSpeed, pose.Trolley.y, 0f, settings.BridgeEnd), change);
 
         Vector2 next = pose.Trolley + speed * deltaTime;
         Vector2 fits = new(Mathf.Clamp(next.x, -settings.TrolleyEnd, settings.TrolleyEnd), Mathf.Clamp(next.y, 0f, settings.BridgeEnd));
@@ -143,41 +144,97 @@ public class Crane
         acceleration = (speed - old) / deltaTime;
     }
 
+    // So it rolls against the end of its track instead of crashing into it
+    private float SlowNearEnd(float wanted, float place, float from, float to)
+    {
+        const float roll = 0.15f, room = 0.8f;   // m/s that it still touches the end with, and the part of its brakes it counts on
+        float left = wanted > 0f ? to - place : place - from;
+        float most = roll + Mathf.Sqrt(2f * settings.DriveAcceleration * room * Mathf.Max(0f, left));
+        return Mathf.Clamp(wanted, -most, most);
+    }
+
+    // A pendulum of a fixed length: the further it swings, the higher the hook
     private void Swing(float deltaTime, Vector2 acceleration)
     {
-        float rope = Mathf.Max(1f, settings.RopeTop - pose.Hook);
+        float rope = RopeLength;
         Vector2 stays = pose.HookPlace - speed * deltaTime;   // where the hook was before the trolley moved
         if (IsResting)
         {
             // It stands still while the trolley moves away, until the rope drags it along
-            Vector2 dragged = Vector2.ClampMagnitude(stays - pose.Trolley, settings.SwingLimit * 1.4f);
+            float most = settings.SwingLimit * 1.4f;
+            Vector2 dragged = Vector2.ClampMagnitude(stays - pose.Trolley, most);
             swingSpeed = Vector2.zero;
-            if (GetGround(pose.Trolley + dragged) > GetBottom() + 0.02f) HoldAt(stays);
+            if (GetGround(pose.Trolley + dragged) > GetBottom() + 0.02f) HoldAt(stays, most, deltaTime);
             else pose.Swing = dragged;
             return;
         }
+        float mostSwing = rope * Mathf.Sin(settings.MostLean * Mathf.Deg2Rad);
         swingSpeed += (-Gravity / rope * pose.Swing - settings.Damping * swingSpeed - acceleration) * deltaTime;
-        Vector2 next = Vector2.ClampMagnitude(pose.Swing + swingSpeed * deltaTime, settings.MostSwing);
-        if (GetGround(pose.Trolley + next) > GetBottom() + 0.02f)
+        swingSpeed = BrakeOutward(swingSpeed, pose.Swing, mostSwing, deltaTime);
+        Vector2 next = Vector2.ClampMagnitude(pose.Swing + swingSpeed * deltaTime, mostSwing);
+        if (next.y < BackEdge)
+        {
+            // Against the glass of the cabin
+            if (swingSpeed.y < -0.3f) Bumps++;
+            next.y = Mathf.Max(BackEdge, pose.Swing.y);
+            swingSpeed.y = Mathf.Max(0f, swingSpeed.y * -0.3f);
+        }
+        float height = GetHeight(rope, next);
+        if (GetGround(pose.Trolley + next) > height - (Load?.Info.Height ?? 0f) + 0.02f || HitsPost(pose.Trolley + next, stays))
         {
             // Against the side of something: it bounces back, and holds the crane if that goes on
             if (swingSpeed.magnitude > 0.3f) Bumps++;
             swingSpeed *= -0.3f;
-            next = Vector2.ClampMagnitude(stays - pose.Trolley, settings.MostSwing);
-            if (next.magnitude >= settings.MostSwing * 0.9f)
-            {
-                HoldAt(stays);
-                return;
-            }
+            HoldAt(stays, mostSwing, deltaTime);
+            pose.Hook = GetHeight(rope, pose.Swing);
+            return;
         }
         pose.Swing = next;
+        pose.Hook = height;
     }
 
-    // The rope is stretched and what hangs on it can't go on, so the crane can't either
-    private void HoldAt(Vector2 place)
+    // How far back it can swing before it touches the cabin. Low enough it goes below that.
+    private float BackEdge
     {
-        pose.Trolley = place - pose.Swing;
-        speed = Vector2.zero;
+        get
+        {
+            if (pose.Hook + HookHeight < settings.CabinFloor) return float.NegativeInfinity;
+            float load = Load != null && pose.Hook > settings.CabinFloor ? Load.Info.Reach.y - grip.y : 0f;
+            return Mathf.Min(0f, Mathf.Max(magnetEdge.y, load) - settings.CabinGap);
+        }
+    }
+
+    // Something that already touches a post can always go on, or it would never get loose
+    private bool HitsPost(Vector2 hook, Vector2 before) => Array.Exists(settings.Posts, post => IsAt(post, hook) && !IsAt(post, before));
+
+    private bool IsAt(Vector2 post, Vector2 hook)
+    {
+        Vector2 reach = Vector2.one * settings.PostReach;
+        return CraneYard.IsOver(hook, magnetEdge, post, reach) || (Load != null && CraneYard.IsOver(hook + grip, Load.Info.Reach, post, reach));
+    }
+
+    private float RopeLength => Mathf.Max(1f, new Vector3(pose.Swing.x, settings.RopeTop - pose.Hook, pose.Swing.y).magnitude);
+
+    private float GetHeight(float rope, Vector2 swing) => settings.RopeTop - Mathf.Sqrt(Mathf.Max(0.5f, rope * rope - swing.sqrMagnitude));
+
+    // Takes away the speed with which something goes further out, more and more in the last part before the edge
+    private static Vector2 BrakeOutward(Vector2 speed, Vector2 offset, float most, float deltaTime)
+    {
+        const float startsAt = 0.5f, strength = 20f;
+        float distance = offset.magnitude, outward = distance > 0.001f ? Vector2.Dot(speed, offset) / distance : 0f;
+        if (outward <= 0f || distance < most * startsAt) return speed;
+        float part = Mathf.InverseLerp(most * startsAt, most, distance);
+        float brake = part >= 0.99f ? 1f : Mathf.Min(1f, part * strength * deltaTime);
+        return speed - offset / distance * (outward * brake);
+    }
+
+    // What hangs on the rope can't go on, so the crane can't either once the rope leans far enough
+    private void HoldAt(Vector2 place, float most, float deltaTime)
+    {
+        speed = BrakeOutward(speed, pose.Trolley - place, most, deltaTime);
+        Vector2 away = Vector2.ClampMagnitude(pose.Trolley - place, most);
+        pose.Trolley = place + away;
+        pose.Swing = -away;
     }
 
     private void Hoist(float deltaTime, bool canDrive)
@@ -189,10 +246,12 @@ public class Crane
         hoistSpeed = Mathf.MoveTowards(hoistSpeed, stick * settings.HoistSpeed, (canDrive ? settings.HoistAcceleration * push : settings.EmergencyBrake) * deltaTime);
 
         bool wasResting = IsResting;
-        float next = pose.Hook + hoistSpeed * deltaTime, height = Load?.Info.Height ?? 0f, ground = GetGround(pose.HookPlace) + height;
-        IsAtTop = next >= settings.HookTop;
-        if (IsAtTop) (next, hoistSpeed) = (settings.HookTop, 0f);
-        IsResting = next <= ground;
+        float height = Load?.Info.Height ?? 0f, ground = GetGround(pose.HookPlace) + height;
+        float rope = RopeLength - hoistSpeed * deltaTime, shortest = settings.RopeTop - settings.HookTop;
+        IsAtTop = rope <= shortest;
+        if (IsAtTop) (rope, hoistSpeed) = (shortest, 0f);
+        float next = GetHeight(rope, pose.Swing);
+        IsResting = next <= ground + (hoistSpeed > 0f ? 0f : 0.001f);
         if (IsResting)
         {
             if (!wasResting && hoistSpeed < -0.2f) Bumps++;

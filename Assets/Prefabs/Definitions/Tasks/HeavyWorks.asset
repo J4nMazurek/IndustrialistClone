@@ -25,8 +25,14 @@ MonoBehaviour:
     HoistAcceleration: 2.5
     EmergencyBrake: 11
     Damping: 0.9
-    MostSwing: 1.5
+    MostLean: 20
     SwingLimit: 0.5
+    CabinGap: 2.05
+    CabinFloor: 3.9
+    Posts:
+    - {x: -1.975, y: 8.1}
+    - {x: 1.975, y: 8.1}
+    PostReach: 0.2
     SafeLoad: 50
     Jerk: 0.7
     GripDistance: 0.08

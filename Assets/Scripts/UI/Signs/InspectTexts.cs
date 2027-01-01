@@ -3,6 +3,8 @@ using static HUDTexts;
 // The sentences of the inspect sign: what a machine is doing, why it stands still, and what it does with power.
 public static class InspectTexts
 {
+    public const string WrongMode = "Only works in Sandbox mode. You can switch to that in the pause menu";
+
     private const float LeastPower = 0.5f;         // kW. Anything less would be shown as "0 kW".
     private const float FullSpeed = 0.985f;        // from here on a machine counts as running at full speed
     private const float FullBattery = 0.999f;      // part of what it can store
@@ -11,6 +13,7 @@ public static class InspectTexts
     public static string GetState(Build build, Weather weather, string interactKey)
     {
         if (build.Junction != null) return "Two pipes cross here without joining";
+        if (build.IsWrongMode) return WrongMode;
         if (!build.IsOn) return "Switched off" + GetWho(build, BuildSignals.On);
         if (build.Fixture != null) return FixtureTexts.GetState(build, interactKey);
         if (TaskTexts.GetState(build) is string taskState) return taskState;
@@ -26,6 +29,10 @@ public static class InspectTexts
             _ => GetBatteryState(build)
         };
     }
+
+    // For a drain or an incinerator: from this many percent on it is a bad idea
+    private const float BadDirt = 5f;
+    public static bool IsDirty(Build build) => build.Dirt >= BadDirt;
 
     // " by hand", for whoever wonders why it does that
     public static string GetWho(Build build, string key) => build.WasSetBy(key) switch
@@ -43,6 +50,7 @@ public static class InspectTexts
 
     public static bool HasProblem(Build build)
     {
+        if (build.IsWrongMode) return true;
         if (build.Fixture != null) return FixtureTexts.HasProblem(build);
         if (TaskTexts.HasProblem(build)) return true;
         bool isStuck = build.GetStatus(out _) is
@@ -99,7 +107,9 @@ public static class InspectTexts
                 $"waiting for {Degrees(recipe.Inputs[slot].NeedsBelow)}",
             BuildStatus.NoPower => GetNoPowerReason(build),
             BuildStatus.Off => "Switched off" + GetWho(build, BuildSignals.On),
-            BuildStatus.OutputFull => $"No room for more {recipe.Outputs[slot].Name}",
+            BuildStatus.OutputFull => build.GetOutput(slot).Resource is ResourceDefinition held && held != recipe.Outputs[slot].Resource
+                ? $"{held.DisplayName} has to leave before it can go on"
+                : $"No room for more {recipe.Outputs[slot].Name}",
             _ => GetWorkingState(build)
         };
     }
@@ -114,7 +124,8 @@ public static class InspectTexts
 
     private static string GetWorkingState(Build build)
     {
-        if (!IsSlow(build)) return "Working";
+        if (!IsSlow(build))
+            return build.NextRecipe == null ? "Working" : $"Finishes this job first, then {RecipeTexts.GetName(build.Definition, build.NextRecipe)}";
         string reason = FindFullSource(build) is Build full ? DescribeFull(full) : "Too little power";
         return $"Only {build.Speed:0%} speed. {reason}";
     }
@@ -139,6 +150,8 @@ public static class InspectTexts
                 return $"{sky}, {weather.Sun:0%} sun";
             case PowerSource.Wind:
                 return $"{weather.Title}, {weather.Wind:0%} wind";
+            case PowerSource.Nothing:
+                return "Gives as much power as the wires take";
             default:
                 return CameraController.IsTopDown
                     ? "Turn it by hand in operate mode"
@@ -194,6 +207,7 @@ public static class InspectTexts
     public static string GetGeneratorUse(Build generator)
     {
         if (generator.Wires.Count == 0) return "Not connected";
+        if (generator.Definition.Power.Source == PowerSource.Nothing) return "There is no end to it";
         if (generator.PowerMade < LeastPower) return $"Can make {Power(generator.Definition.Power.Kilowatts)}";
         if (generator.PowerLost >= LeastPower) return $"{Power(generator.PowerLost)} is not used";
         return "All of it is used";

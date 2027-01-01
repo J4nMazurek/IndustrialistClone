@@ -16,6 +16,7 @@ public class BuildRowPreview
     private int tooExpensive;
 
     public long Cost { get; private set; }   // of everything in the row that can be placed
+    private bool isWrongMode;      // a sandbox building, and the player went back to Normal
     private bool slowsDown;        // a junction or fixture that is slower than the pipes it joins
 
     public void Show(BuildRow row, World world, PlacementPreview preview, XRayView xray)
@@ -31,11 +32,12 @@ public class BuildRowPreview
         tooExpensive = 0;
         Cost = 0;
         slowsDown = false;
+        isWrongMode = IsWrongMode(row, world);
 
         foreach (Vector2Int origin in row.Origins)
         {
             BuildDefinition definition = row.GetDefinition(origin);
-            bool fits = world.CanPlace(definition, row.Rotation, origin);
+            bool fits = world.CanPlace(definition, row.Rotation, origin) && !IsWrongMode(row, world);
             if (!fits) blocked++;
             else if (world.Wallet.CanPay(Cost + definition.Price)) Cost += definition.Price;
             else
@@ -62,6 +64,8 @@ public class BuildRowPreview
             preview.ShowReach(GridMath.GetCenter(row.Origins[^1], row.Size), taskReach);
         else preview.HideReach();
     }
+
+    private static bool IsWrongMode(BuildRow row, World world) => row.Definition.IsSandbox && !world.IsSandbox;
 
     // Skips the ones that don't fit. Returns the last building of the row, even if that is one of those.
     private Build AddWires(BuildRow row, World world)
@@ -100,6 +104,7 @@ public class BuildRowPreview
     {
         int count = row.Origins.Count;
         if (count == 0) return "Let go to hang a wire between them, no poles needed";
+        if (isWrongMode) return InspectTexts.WrongMode;
         if (tooExpensive == count) return "You don't have enough money for this yet";
         bool hasEnds = row.Source != null || row.Target != null;
         if (count > 1 || (row.Pull != Vector2Int.zero && hasEnds)) return DescribeRow(row);

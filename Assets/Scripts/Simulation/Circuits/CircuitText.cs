@@ -62,6 +62,11 @@ public static class CircuitText
         {
             Dictionary<string, object> data = new() { { "Id", part.Id }, { "X", part.Position.x }, { "Y", part.Position.y } };
             data.Add(part.IsChip ? "Chip" : "Type", part.IsChip ? part.Chip : part.Type);
+            if (part.Size != Vector2Int.zero)
+            {
+                data.Add("W", part.Size.x);
+                data.Add("H", part.Size.y);
+            }
             if (part.Layer != 0) data.Add("Layer", part.Layer);
             if (part.Text.Length > 0) data.Add("Text", part.Text);
             if (part.Settings.Length > 0) data.Add("Settings", new List<object>(Array.ConvertAll(part.Settings, value => (object)value)));
@@ -109,7 +114,10 @@ public static class CircuitText
             bool isKnown = part.IsChip ? design.Chips.ContainsKey(part.Chip) : GateTypes.TryFind(part.Type, out _);
             if (!isKnown || part.Id <= 0 || !ids.Add(part.Id)) continue;   // a gate of a newer version is left out
             if (saved.TryGetValue("Settings", out object settings)) part.Settings = ((List<object>)settings).ConvertAll(Convert.ToSingle).ToArray();
+            if (saved.ContainsKey("W") && saved.ContainsKey("H")) part.Size = new Vector2Int(GetWhole(saved, "W"), GetWhole(saved, "H"));
+            else if (part.Type == PanelTypes.Label && part.Settings.Length > 0) part.Size = new Vector2Int(Mathf.RoundToInt(part.Settings[0]), 1);   // from before parts had a size
             if (!part.IsChip && GateTypes.TryFind(part.Type, out GateType type)) part.Settings = PartShape.Fill(type, part.Settings);
+            part.Size = PartSize.Clean(part, design);
             design.Parts.Add(part);
         }
         foreach (object item in (List<object>)data["Wires"])

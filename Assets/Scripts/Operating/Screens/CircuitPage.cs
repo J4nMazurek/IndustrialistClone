@@ -10,6 +10,8 @@ public class CircuitPage : ScreenPage
     private const int LeastForText = 3;         // dots per unit
     private const float BigRefreshTime = 0.5f;
     private const int BigBoard = 256;           // units
+    private const int LeastDigits = 4, MostDigits = 10, MostText = 16;
+    private const float DigitWidth = 0.76f;     // of its height
 
     private static readonly Color32 Plate = new(10, 44, 40, 255), Lines = new(18, 62, 58, 255), Off = new(96, 116, 104, 255), On = new(150, 235, 60, 255),
         Number = new(255, 168, 44, 255), Border = new(6, 10, 10, 255), Pin = new(214, 190, 120, 255), Bright = new(240, 244, 240, 255);
@@ -85,6 +87,7 @@ public class CircuitPage : ScreenPage
         {
             now.AddRange(task.Runner.GetGate(node).In);
             now.AddRange(task.Runner.GetGate(node).Memory);
+            now.AddRange(task.Runner.GetGate(node).Out);   // a button that is let go
         }
     }
 
@@ -172,12 +175,24 @@ public class CircuitPage : ScreenPage
             case "Switch": Square(side, gate.Memory[0] > 0.5f ? On : Off); break;
             case "Display":
                 Canvas.Fill(area.x + unit / 2, area.y + unit / 2, area.width - unit, area.height - unit, Border);
-                SevenSegments.Draw(Canvas, area.x + unit, area.y + unit, inner, height, GateFaces.GetNumber(gate), 4, new Color32(255, 60, 44, 255), new Color32(40, 12, 12, 255));
+                SevenSegments.Draw(Canvas, area.x + unit, area.y + unit, inner, height, GateFaces.GetNumber(gate), Mathf.Clamp((int)(inner / (height * DigitWidth)), LeastDigits, MostDigits), new Color32(255, 60, 44, 255), new Color32(40, 12, 12, 255));
                 break;
             case "TextDisplay" when unit >= LeastForText:
                 Canvas.Fill(area.x + unit / 2, area.y + unit / 2, area.width - unit, area.height - unit, Border);
-                Canvas.Paragraph(middleX, area.y + unit, inner, GateFaces.GetText(gate), Bright, 1, TextSide.Middle);
+                string text = GateFaces.GetText(gate);
+                int size = 1;
+                while (size < MostText && Canvas.CountLines(text, inner, size + 1) * (PixelFont.Height + 4) * (size + 1) <= height && Canvas.Measure(GetLongestWord(text), size + 1) <= inner) size++;
+                int top = middleY - (Canvas.CountLines(text, inner, size) * (PixelFont.Height + 4) - 4) * size / 2;
+                Canvas.Paragraph(middleX, Mathf.Max(area.y + unit, top), inner, text, Bright, size, TextSide.Middle);
                 break;
+        }
+
+        static string GetLongestWord(string text)
+        {
+            string longest = "";
+            foreach (string word in text.Split(' '))
+                if (word.Length > longest.Length) longest = word;
+            return longest;
         }
 
         void Square(int size, Color32 color) => Canvas.Fill(middleX - size / 2, middleY - size / 2, size, size, color);

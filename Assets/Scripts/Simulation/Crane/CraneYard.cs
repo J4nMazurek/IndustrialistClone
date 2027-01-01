@@ -44,7 +44,7 @@ public class CraneYard
         return highest;
     }
 
-    private static bool IsOver(Vector2 a, Vector2 reachA, Vector2 b, Vector2 reachB) =>
+    public static bool IsOver(Vector2 a, Vector2 reachA, Vector2 b, Vector2 reachB) =>
         Mathf.Abs(a.x - b.x) < reachA.x + reachB.x - 0.02f && Mathf.Abs(a.y - b.y) < reachA.y + reachB.y - 0.02f;
 
     // What the magnet touches there

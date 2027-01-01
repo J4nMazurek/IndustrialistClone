@@ -44,14 +44,18 @@ public class InspectView
         root.Add(Text(build.Definition.Title, "inspect-name"));
         root.Add(Text(InspectTexts.GetState(build, weather, interactKey),
             InspectTexts.HasProblem(build) ? "inspect-state problem" : "inspect-state"));
+        if (CameraController.IsTopDown && ControlHand.GetClickText(build) is string click) root.Add(Text(click, "inspect-click"));
         if (build.Definition.HasChoice)
             AddChoice(build.Choice, build.Choice != null && build.Task is DispenserTask dispenser ? dispenser.Temperature : GameRules.Heat.Surroundings);
+        if (build.CanChooseRecipe) AddRecipeChoice(build);
         AddPower(build);
+        if (build.ThrowsAway) AddDirt(build);
         if (build.Task != null) AddTask(build.Task);
         if (build.Junction != null) AddJunction(build.Junction);
         if (build.Fixture != null) AddFixture(build);
-        if (build.ActiveRecipe != null) AddRecipe(build, build.ActiveRecipe);
-        if (build.Definition.Pollution != 0f) AddPollution(build);
+        if (build.PortRecipe != null) AddRecipe(build, build.PortRecipe);
+        if (build.Leftovers.Amount > 0) AddLeftovers(build.Leftovers);
+        if (build.Definition.Pollution != 0f && !build.ThrowsAway) AddPollution(build);
     }
 
     private void AddPollution(Build build)
@@ -63,6 +67,18 @@ public class InspectView
             CreateBox("inspect-texts", Text(Change(now), "inspect-item"), Text(detail, "inspect-amount"))));
     }
 
+    // In the same percent as a machine, so the player can compare them
+    private void AddDirt(Build build)
+    {
+        float all = build.Pollution + build.Dirt, most = GameRules.Air.Dirtiest;
+        string now = all > most ? $"More than {Change(most)}" : Change(all);
+        bool isDirty = InspectTexts.IsDirty(build);
+        root.Add(CreateBox("inspect-line",
+            CreateBox("inspect-icon pollutes"),
+            CreateBox("inspect-texts", Text($"{now} pollution", isDirty ? "inspect-item problem" : "inspect-item"),
+                Text(isDirty ? "For as long as this goes on" : "Nothing harmful", "inspect-amount"))));
+    }
+
     private void AddChoice(ResourceDefinition choice, float temperature)
     {
         string how = CameraController.IsTopDown ? "Click it" : $"Press {interactKey}";
@@ -71,6 +87,27 @@ public class InspectView
             CreateBox("inspect-texts",
                 Text(choice != null ? choice.GetName(temperature) : "Nothing picked", "inspect-item"),
                 Text(how + (choice != null ? " to pick something else" : " to pick something"), "inspect-amount"))));
+    }
+
+    private void AddRecipeChoice(Build build)
+    {
+        RecipeDefinition chosen = build.ChosenRecipe;
+        string how = CameraController.IsTopDown ? "click it" : $"press {interactKey}";
+        string detail = chosen == null ? char.ToUpperInvariant(how[0]) + how[1..] + " to choose a recipe" : $"Chosen{InspectTexts.GetWho(build, BuildSignals.Recipe)}, {how} to change";
+        root.Add(CreateBox("inspect-line",
+            chosen != null ? Picture(RecipeTexts.GetMain(chosen).Icon, "inspect-icon") : CreateBox("inspect-icon nothing-picked"),
+            CreateBox("inspect-texts",
+                Text(chosen != null ? RecipeTexts.GetName(build.Definition, chosen) : "Automatic", "inspect-item"), Text(detail, "inspect-amount"))));
+    }
+
+    private void AddLeftovers(Stock leftovers)
+    {
+        foreach (NodeState content in leftovers.Contents)
+            root.Add(CreateBox("inspect-line",
+                Picture(content.Resource.GetIcon(content.Temperature), "inspect-icon"),
+                CreateBox("inspect-texts",
+                    Text(content.Resource.GetName(content.Temperature), "inspect-item"),
+                    Text($"{Count(content.Amount)} left over, goes into its pipe", "inspect-amount"))));
     }
 
     // What is in a building that stores, sells or burns things
@@ -103,7 +140,7 @@ public class InspectView
                 Picture(resource.GetIcon(contents[i].Temperature), "inspect-icon"),
                 CreateBox("inspect-texts",
                     Text(resource.GetName(contents[i].Temperature), "inspect-item"),
-                    Text(Count(getAmount(resource)), "inspect-amount"))));
+                    Text(Count(getAmount(resource)) + (resource.IsWaste && shown is Build { Task: DepotTask } ? $", waste: {WastePrice(resource)}" : ""), "inspect-amount"))));
         }
         if (contents.Count > MostKinds) root.Add(Text($"And {contents.Count - MostKinds} more kinds", "inspect-amount"));
     }
@@ -117,7 +154,8 @@ public class InspectView
                 AddPowerLine(InspectTexts.GetConnection(build), InspectTexts.GetUse(build));
                 break;
             case PowerRole.Generator:
-                AddPowerLine($"Makes {Power(build.PowerMade)}", InspectTexts.GetGeneratorUse(build));
+                float made = power.Source == PowerSource.Nothing ? build.PowerNodes[0].Leaves : build.PowerMade;
+                AddPowerLine($"Makes {Power(made)}", InspectTexts.GetGeneratorUse(build));
                 break;
             case PowerRole.Battery:
                 PowerNode node = build.PowerNodes[0];
@@ -181,12 +219,16 @@ public class InspectView
     private void AddContents(PipeNetwork network)
     {
         foreach (NodeState content in network.Contents)
+        {
             AddContent(content, content.Resource, network.Capacity);
+            if (content.Resource.IsWaste) root.Add(Text($"Waste. A depot asks {WastePrice(content.Resource)}", "inspect-state"));
+        }
     }
 
     private void AddContent(NodeState content, ResourceDefinition resource, int capacity, string side = "")
     {
         bool isEmpty = content.Amount <= 0;
+        if (!isEmpty) resource = content.Resource;   // it can still be from the last recipe
         float temperature = isEmpty ? resource.Temperature : content.Temperature;
 
         VisualElement line = CreateBox("inspect-line",

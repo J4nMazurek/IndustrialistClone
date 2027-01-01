@@ -47,6 +47,10 @@ public abstract class BuildTask
     public virtual Alarms Alarms => null;   // what can be wrong with it, null = nothing
     public virtual Damage Damage => null;   // null = it can't break
 
+    // Burns things or lets them run away. Dirt is how much that pollutes now, as % like the Pollution of a machine.
+    public virtual bool ThrowsAway => false;
+    public virtual float Dirt => 0f;
+
     // Or somebody switched it off
     protected bool LacksPower => !Build.CanRun;
     public virtual bool CanSwitchOff => true;   // false for what has nothing to switch, or a switch of its own
@@ -77,6 +81,7 @@ public abstract class BuildTask
     // What the interact key does when the player looks at the building from close by, like "Take 10 Coal".
     // Null = nothing. ControlHand is the only one that looks at that key.
     public virtual string InteractText => null;
+    public virtual bool WorksFromAbove => true;             // a click does the same as the key
     public virtual void Interact() { }                      // when the key goes down, or with a click from above
     public virtual void HoldInteract(float deltaTime) { }   // every frame while it is down
 

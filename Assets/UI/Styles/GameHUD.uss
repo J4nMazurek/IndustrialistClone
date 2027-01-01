@@ -9,6 +9,7 @@
     --red: rgb(192, 29, 36);
     --purple: rgb(110, 58, 143);
     --teal: rgb(0, 112, 128);
+    --pink: rgb(176, 38, 112);
     --black: rgb(17, 17, 17);
     --white: rgb(255, 255, 255);
     --grey: rgb(226, 229, 230);
@@ -342,6 +343,7 @@
 }
 
 #hud #money-earned.shown { display: flex; }
+#hud #money-earned.costs { color: var(--red); }
 
 #hud #view-key {
     padding: 6px 11px 1px 11px;
@@ -606,6 +608,7 @@
 
 #hud .category {
     height: 112px;
+    flex-shrink: 1;   /* with the Sandbox tab there are seven */
     margin-bottom: 8px;
     align-items: center;
     justify-content: center;
@@ -628,7 +631,7 @@
 }
 
 #hud .category > Label {
-    margin-top: 10px;
+    margin-top: 4px;
     font-size: 21px;
     color: var(--white);
 }
@@ -645,6 +648,7 @@
 #hud #logistics-tab { background-color: var(--green); }
 #hud #pipes-tab { background-color: var(--purple); }
 #hud #logic-tab { background-color: var(--teal); }
+#hud #sandbox-tab { background-color: var(--pink); }
 
 #power-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/power.svg"); -unity-background-image-tint-color: rgb(17, 17, 17); }
 #factory-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/factory.svg"); }
@@ -652,6 +656,7 @@
 #logistics-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/logistics.svg"); }
 #pipes-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/pipe.svg"); }
 #logic-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/logic.svg"); }
+#sandbox-tab > .category-icon { background-image: url("project://database/Assets/UI/Icons/sandbox.svg"); }
 
 .category-power .board-head { background-color: var(--yellow); }
 .category-factory .board-head { background-color: var(--blue); }
@@ -659,6 +664,7 @@
 .category-logistics .board-head { background-color: var(--green); }
 .category-pipes .board-head { background-color: var(--purple); }
 .category-logic .board-head { background-color: var(--teal); }
+.category-sandbox .board-head { background-color: var(--pink); }
 
 #hud .category-power .board-title { color: var(--black); }
 #hud .category-power .close { color: var(--black); border-color: var(--black); }
@@ -721,7 +727,8 @@
 #hud .category-extractor .tile.marked > .tile-price.too-much,
 #hud .category-logistics .tile.marked > .tile-price.too-much,
 #hud .category-pipes .tile.marked > .tile-price.too-much,
-#hud .category-logic .tile.marked > .tile-price.too-much { color: rgb(255, 190, 190); }
+#hud .category-logic .tile.marked > .tile-price.too-much,
+#hud .category-sandbox .tile.marked > .tile-price.too-much { color: rgb(255, 190, 190); }
 
 #hud .category-power .tile.marked { background-color: var(--yellow); }
 #hud .category-factory .tile.marked { background-color: var(--blue); }
@@ -729,6 +736,7 @@
 #hud .category-logistics .tile.marked { background-color: var(--green); }
 #hud .category-pipes .tile.marked { background-color: var(--purple); }
 #hud .category-logic .tile.marked { background-color: var(--teal); }
+#hud .category-sandbox .tile.marked { background-color: var(--pink); }
 #hud .tile.marked > .tile-name { color: var(--white); }
 #hud .category-power .tile.marked > .tile-name { color: var(--black); }
 
@@ -749,12 +757,16 @@
 
 #hud #detail-size {
     flex-grow: 1;
+    flex-shrink: 0;
+    margin-right: 22px;
     font-size: 18px;
     color: var(--white);
 }
 
 #hud #detail-hint {
-    font-size: 18px;
+    flex-shrink: 1;
+    font-size: 16px;
+    white-space: normal;
     color: var(--yellow);
 }
 
@@ -879,6 +891,7 @@
 }
 
 #hud .page-price { font-size: 17px; color: var(--green); }
+#hud .page-price.costs { color: var(--red); }
 #hud .page-no-price { font-size: 17px; opacity: .6; }
 
 #hud .page-heading {
@@ -1060,6 +1073,29 @@
     background-color: var(--grey);
 }
 
+/* ---- Choosing the recipe of a machine ---- */
+
+#recipe-choice-panel { right: auto; width: 900px; }
+#recipe-choice-panel .board-head { background-color: var(--blue); }
+#hud .choose-hint { flex-shrink: 0; padding: 13px 20px 6px 22px; font-size: 17px; }
+#recipe-choice-list { flex-grow: 1; flex-basis: 0; padding: 8px 14px; background-color: var(--grey); }
+#hud .choose { flex-direction: row; align-items: center; margin-bottom: 7px; padding: 4px 14px 5px 8px; background-color: var(--white); border-width: 4px; border-color: var(--black); border-radius: 12px; }
+#hud .choose:hover { background-color: rgb(219, 230, 240); }
+#hud .choose.selected { background-color: var(--yellow); }
+#hud .choose-key { width: 34px; height: 34px; margin-right: 14px; padding-top: 5px; flex-shrink: 0; font-size: 18px; color: var(--white); background-color: var(--black); border-radius: 7px; -unity-text-align: middle-center; }
+.choose-automatic, .choose-recipe { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.choose-head { flex-direction: row; align-items: center; justify-content: space-between; }
+#hud .choose-title, #hud .choose-about, #hud .choose-name { -unity-text-align: middle-left; }
+#hud .choose-title { padding-top: 4px; font-size: 21px; }
+#hud .choose-about { font-size: 15px; color: rgb(51, 51, 51); }
+#hud .choose-mark { margin-left: 14px; font-size: 17px; }
+.choose-line { flex-direction: row; align-items: center; margin: 2px 0; }
+.choose-amounts { flex-direction: row; flex-wrap: wrap; flex-shrink: 1; }
+.choose-amount { flex-direction: row; align-items: center; margin-right: 12px; }
+.choose-icon { width: 32px; height: 32px; margin-right: 4px; flex-shrink: 0; }
+#hud .choose-name { padding-top: 3px; font-size: 15px; }
+#hud .choose-arrow { margin: 0 14px 0 2px; font-size: 24px; }
+
 /* ---- The signals of a building and the settings of a gate ---- */
 
 #signals-panel { right: auto; width: 900px; }
@@ -1083,6 +1119,31 @@
 #hud .gate-option { height: 40px; padding: 5px 16px 0 16px; font-size: 18px; background-color: var(--white); border-width: 3px; border-color: var(--black); border-radius: 8px; -unity-text-align: middle-center; }
 #hud .gate-option:hover { background-color: var(--teal); }
 #hud .gate-option:hover > Label { color: var(--white); }
+.gate-value { flex-direction: row; align-items: center; }
+#hud #circuit-side .gate-value > .gate-number { flex-grow: 1; }
+
+/* Two words beside each other, and the one that counts is filled */
+.gate-pair { flex-direction: row; }
+#hud .gate-pair > .gate-option { height: auto; min-height: 40px; margin-right: 6px; padding: 7px 14px 3px 14px; justify-content: center; }
+#hud .gate-pair > .gate-option > Label { white-space: normal; }
+#hud .gate-option.chosen { background-color: var(--teal); }
+#hud .gate-option.chosen > Label { color: var(--white); }
+#hud #circuit-side .gate-pair > .gate-option { flex-grow: 1; flex-basis: 0; margin-right: 4px; padding: 6px 4px 2px 4px; font-size: 15px; }
+
+/* A list to pick from, see DropDown and DropDownList */
+#hud .drop-down { margin: 0; background-image: none; flex-direction: row; align-items: center; justify-content: space-between; min-width: 240px; padding: 5px 14px 0 12px; }
+#hud #circuit-side .drop-down { min-width: 0; font-size: 16px; }
+#hud .drop-down > Label { flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+.drop-down-arrow { width: 10px; height: 10px; flex-shrink: 0; margin: 0 2px 10px 12px; border-right-width: 3px; border-bottom-width: 3px; border-color: var(--black); rotate: 45deg; }
+.drop-down:hover > .drop-down-arrow { border-color: var(--white); }
+.drop-down-layer { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.drop-down-list { position: absolute; background-color: var(--white); border-width: 3px; border-color: var(--black); border-radius: 8px; overflow: hidden; }
+.drop-down-list > ScrollView { flex-grow: 1; flex-basis: 0; }
+#hud .drop-down-heading { flex-shrink: 0; padding: 11px 12px 3px 12px; font-size: 14px; color: rgb(90, 96, 100); }
+#hud .drop-down-option { min-height: 32px; flex-shrink: 0; padding: 6px 12px 1px 12px; font-size: 16px; -unity-text-align: middle-left; }
+#hud .drop-down-option:hover { background-color: var(--yellow); }
+#hud .drop-down-option.chosen { background-color: var(--teal); }
+#hud .drop-down-option.chosen > Label { color: var(--white); }
 
 #hud #signals-hint { flex-shrink: 0; padding: 13px 20px 4px 20px; font-size: 18px; white-space: normal; }
 #signals-scroll { flex-grow: 1; padding: 0 12px 10px 20px; }
@@ -1114,10 +1175,10 @@
 #hud .circuit-crumb.last > Label { font-size: 30px; color: var(--white); }
 #hud .circuit-crumb:hover > Label { color: var(--yellow); }
 #hud .circuit-arrow { margin: 0 9px; padding-top: 5px; font-size: 26px; color: var(--white); }
-#hud #circuit-count { flex-shrink: 0; margin-left: 20px; padding-top: 7px; font-size: 17px; color: var(--white); }
+#hud #circuit-count { flex-shrink: 0; margin: 0 14px 0 20px; padding-top: 7px; font-size: 17px; color: var(--white); }
 #hud .circuit-head-button { margin-right: 8px; }
 
-#hud #circuit-name { width: 210px; height: 42px; margin: 0 8px 0 0; padding: 0; font-size: 18px; --unity-cursor-color: rgb(17, 17, 17); --unity-selection-color: rgba(247, 198, 0, 0.5); }
+#hud #circuit-name { width: 150px; height: 42px; margin: 0 8px 0 0; padding: 0; font-size: 18px; --unity-cursor-color: rgb(17, 17, 17); --unity-selection-color: rgba(247, 198, 0, 0.5); }
 #hud #circuit-name > .unity-base-text-field__input { margin: 0; padding: 6px 12px 0 12px; background-color: var(--white); color: var(--black); border-width: 0; border-radius: 8px; -unity-text-align: middle-left; }
 
 #circuit-body { flex-grow: 1; flex-basis: 0; flex-direction: row; }
@@ -1134,6 +1195,8 @@
 #hud .circuit-tile:hover > Label { color: var(--white); }
 .circuit-icon { width: 48px; height: 48px; flex-shrink: 0; }
 #hud .circuit-tile-name { margin-top: 5px; font-size: 12px; white-space: normal; -unity-text-align: upper-center; }
+#hud .circuit-tile.priced { height: 98px; }
+#hud .circuit-tile-price { position: absolute; left: 0; right: 0; bottom: 3px; font-size: 11px; -unity-text-align: lower-center; color: rgb(68, 68, 68); }
 #hud .circuit-in, #hud .circuit-out { padding-top: 56px; border-top-width: 12px; border-color: rgb(36, 96, 44); }
 #hud .circuit-out { border-color: rgb(140, 48, 36); }
 #hud .circuit-in, #hud .circuit-out { height: 44px; padding-top: 5px; }
@@ -1151,7 +1214,7 @@
 #circuit-middle { flex-grow: 1; flex-basis: 0; overflow: hidden; }
 #circuit-canvas { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; }
 .circuit-layer { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
-#hud #circuit-hint { position: absolute; left: 14px; bottom: 12px; max-width: 900px; padding: 8px 14px 4px 14px; font-size: 16px; color: var(--white); background-color: var(--black); border-radius: 7px; white-space: normal; }
+#hud #circuit-hint { position: absolute; left: 14px; bottom: 12px; max-width: 840px; padding: 8px 14px 4px 14px; font-size: 16px; color: var(--white); background-color: var(--black); border-radius: 7px; white-space: normal; }
 #hud #circuit-hint.problem { background-color: var(--red); }
 #hud #circuit-fit { position: absolute; right: 14px; bottom: 12px; padding: 8px 14px 4px 14px; font-size: 16px; color: var(--white); background-color: var(--black); border-radius: 7px; }
 #hud #circuit-fit:hover { background-color: var(--teal); }
@@ -1166,6 +1229,7 @@
 #hud .circuit-action { height: 42px; margin-top: 8px; padding: 6px 12px 0 12px; font-size: 18px; background-color: var(--teal); border-radius: 8px; -unity-text-align: middle-center; }
 #hud .circuit-action > Label { color: var(--white); }
 #hud .circuit-action:hover { background-color: var(--black); }
+#hud .circuit-action.press { margin: 0 0 12px 0; }
 #hud .circuit-action.danger { background-color: var(--red); }
 #hud .circuit-action.danger:hover { background-color: var(--black); }
 .circuit-legend { flex-direction: row; align-items: center; margin-bottom: 7px; }
@@ -1202,6 +1266,7 @@
 }
 
 #hud .inspect-state.problem { color: var(--red); }
+#hud .inspect-click { margin-bottom: 7px; font-size: 15px; color: var(--teal); white-space: normal; }
 
 .inspect-line {
     flex-direction: row;
@@ -1242,6 +1307,7 @@
 .inspect-texts { flex-grow: 1; }
 
 #hud .inspect-item { padding-top: 3px; font-size: 15px; }
+#hud .inspect-item.problem { color: var(--red); }
 #hud .inspect-amount { font-size: 13px; color: rgb(68, 68, 68); }
 #hud .inspect-heat { padding-top: 4px; font-size: 19px; }
 #hud .inspect-heat.hot { color: var(--red); }
@@ -1400,6 +1466,8 @@
     align-items: center;
     padding-left: 4px;
 }
+
+#hud .setting-text { padding-left: 4px; font-size: 15px; color: rgb(68, 68, 68); }
 
 #hud .setting-name {
     width: 190px;

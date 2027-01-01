@@ -47,9 +47,17 @@ public class CraneSettings
     [Header("Swing")]
     [Tooltip("How fast a swing dies out by itself.")]
     [Min(0f)] public float Damping = 0.9f;
-    [Min(0f)] public float MostSwing = 1.5f;
+    [Tooltip("Degrees that the rope leans at most. Close to it the swing is braked, so it never stops with a jerk.")]
+    [Range(1f, 45f)] public float MostLean = 20f;
     [Tooltip("Alarm A4.")]
     [Min(0f)] public float SwingLimit = 0.5f;
+    [Tooltip("From the parked hook back to the glass of the cabin, which rides along. Nothing swings into it.")]
+    [Min(0f)] public float CabinGap = 2.05f;
+    [Tooltip("Above this height there is the cabin and not the space below it.")]
+    public float CabinFloor = 3.9f;
+    [Tooltip("The posts that carry the track, and half how thick they are.")]
+    public Vector2[] Posts = { new(-1.975f, 8.1f), new(1.975f, 8.1f) };
+    [Min(0f)] public float PostReach = 0.2f;
 
     [Header("Load")]
     [Tooltip("Tonnes. Above it the hoist only goes down, alarm A1.")]

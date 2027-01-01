@@ -24,8 +24,8 @@ public class PartMover
 
     public PartMover(ModelPart info, Transform model, float turns = 1f)
     {
-        this.turns = turns;
         kind = info.Kind;
+        this.turns = kind == PartKind.Selector && info.Round > 0f ? info.Round / 360f : turns;
         round = info.Round > 0f ? info.Round : UsualRound;
         part = info.Part;
         restPosition = part.localPosition;

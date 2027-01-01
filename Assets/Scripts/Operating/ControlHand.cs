@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 // Buttons and switches react to a press. A lever, slider or knob is held: the mouse then moves that instead of the
 // view, and the wheel moves it a step without holding. A building can also have something of its own for the
 // interact key, see BuildTask.InteractText. A manual is picked up, and the same key puts it away again when there is
-// nothing else to use.
+// nothing else to use. The buttons and switches that are drawn on a circuit board work too, see BoardHand.
 [DefaultExecutionOrder(25)]   // after MachineOperating
 public class ControlHand : MonoBehaviour
 {
@@ -40,12 +40,16 @@ public class ControlHand : MonoBehaviour
     [SerializeField, Min(10f)] private float wheelPixels = 75f;
     [Tooltip("Pixels the mouse moves to push a joystick to its edge, on a 1080p screen.")]
     [SerializeField, Min(10f)] private float joystickPixels = 170f;
+    [Tooltip("How easily a joystick goes straight along one of its two ways: 0 = exactly where the mouse goes.")]
+    [SerializeField, Range(0f, 0.9f)] private float joystickStraight = 0.25f;
     [Tooltip("Pixels per second that a stick of a controller counts for.")]
     [SerializeField, Min(10f)] private float stickSpeed = 400f;
 
     [Header("Look")]
     [Tooltip("Drawn over the part you look at.")]
     [SerializeField] private Material highlight;
+    [Tooltip("The shape of that light over a button on a circuit board: a square of 1 m.")]
+    [SerializeField] private Mesh square;
     [SerializeField] private AudioSource voice;
     [SerializeField] private ToolSound click;
     [Tooltip("Of a hand wheel that turns.")]
@@ -56,9 +60,12 @@ public class ControlHand : MonoBehaviour
     [SerializeField] private ToolSound refuse;
 
     private InputAction interact, press, lookAction;
+    private NumberTyping typing;
     private string key;              // the name of the interact key
     private float dragged;           // the value while it is held, not rounded
     private Build pointedBuild;      // with something for the interact key
+    private bool isAtBoardPart;      // the player looks at a button or switch on that board
+    private readonly BoardHand boardHand = new();
 
     public event Action<Build> ChoiceWanted;         // the HUD opens the panel to pick something
     public event Action<Build> SignalsWanted;        // or the one with the settings of a gate
@@ -67,6 +74,7 @@ public class ControlHand : MonoBehaviour
     public ControlPart Target { get; private set; }   // what the player looks at or holds, or null
     public bool IsHolding => Target is { IsHeld: true };
     public bool IsNearControls { get; private set; }
+    public bool IsTyping => typing is { IsOpen: true };   // the keys are for a number, and for nothing else
 
     // For the sign. Title is null without something to use.
     public string Title { get; private set; }
@@ -83,17 +91,24 @@ public class ControlHand : MonoBehaviour
         key = interact.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions);
         press = playerInput.actions.FindAction("Player/Attack", true);
         lookAction = playerInput.actions.FindAction("Player/Look", true);
+        typing = new NumberTyping(playerInput.actions.FindActionMap("Player", true), key);
     }
 
-    private void OnDisable() => LetGo();
+    private void OnDisable()
+    {
+        LetGo();
+        typing?.Cancel();
+    }
 
     private void Update()
     {
         Camera view = Camera.main;
         pointedBuild = null;
+        isAtBoardPart = false;
         if (CameraController.IsTopDown || tools.IsPaused || view == null)
         {
             LetGo();
+            typing.Cancel();
             Target = null;
             IsNearControls = false;
             Title = null;
@@ -105,6 +120,7 @@ public class ControlHand : MonoBehaviour
             Target = null;
             if (interact.WasPressedThisFrame()) arms.LetGo();
         }
+        else if (IsTyping) Type(view);
         else if (IsHolding) Hold(view);
         else
         {
@@ -118,8 +134,10 @@ public class ControlHand : MonoBehaviour
             else if (interact.WasPressedThisFrame()) seat.GetUp();
             else if (press.WasPressedThisFrame()) seat.Click();
         }
+        if (!isAtBoardPart) boardHand.LetGo();
         Describe();
         if (Target != null) LightUp(Target);
+        else if (isAtBoardPart) boardHand.LightUp(square, highlight);
         if (Target?.Wheel != null && Target.Wheel.TakeClick()) Play(ratchet);
         if (Target != null && Target.TakeHit()) Play(hit);
     }
@@ -163,9 +181,32 @@ public class ControlHand : MonoBehaviour
     private void UseBuilding()
     {
         if (!tools.TryGetPointedAt(out Build build, out _) || GetInteractText(build) == null) return;
+        if (build.CanChooseRecipe && operating.Inside?.Build == build) return;   // in its control room the key is for what stands there
         pointedBuild = build;
+        if (build.Task is BoardTask && boardHand.TryAim(operating.Find(build), Camera.main.transform, reach))
+        {
+            UseBoardPart();
+            return;
+        }
         if (interact.WasPressedThisFrame()) Interact(build);
         if (interact.IsPressed()) build.Task?.HoldInteract(Time.deltaTime);
+    }
+
+    private void UseBoardPart()
+    {
+        isAtBoardPart = true;
+        if (boardHand.IsHeld && !IsPressed) boardHand.LetGo();
+        if (!WasPressed) return;
+        Play(click);
+        boardHand.Press();
+    }
+
+    // For the sign, from above. Null = a click does nothing, or the sign tells it in another way.
+    public static string GetClickText(Build build)
+    {
+        if (build.Definition.HasChoice || build.Fixture != null || build.Task is not { WorksFromAbove: true }) return null;
+        string text = GetInteractText(build);
+        return text == null ? null : $"Click to {char.ToLowerInvariant(text[0])}{text.Substring(1)}";
     }
 
     // The one place for what the interact key does with a whole building. The HUD also calls Interact, for a click from
@@ -177,16 +218,16 @@ public class ControlHand : MonoBehaviour
         if (build.Fixture != null) return FixtureTexts.GetInteractText(build.Fixture);
         return build.Task?.InteractText ?? build.Task switch
         {
-            GateTask => "Set it",
+            GateTask gate => gate.Gate.Type.Settings.Length > 0 || gate.Gate.Type.TextName != null ? "Change its settings" : "See its signals",
             BoardTask => "Open the board",
             PanelTask => "Change the panel",
-            _ => null
+            _ => build.CanChooseRecipe ? "Choose its recipe" : null
         };
     }
 
     public void Interact(Build build)
     {
-        if (build.Definition.HasChoice) ChoiceWanted?.Invoke(build);
+        if (build.Definition.HasChoice || (build.CanChooseRecipe && build.Task?.InteractText == null)) ChoiceWanted?.Invoke(build);
         else if (build.Fixture != null) worldController.SwitchFixture(build);   // a valve, drain or heat gate
         else if (build.Task is GateTask { InteractText: null }) SignalsWanted?.Invoke(build);
         else if (build.Task is DesignTask) CircuitWanted?.Invoke(build);
@@ -232,7 +273,8 @@ public class ControlHand : MonoBehaviour
         }
 
         Play(click);
-        if (part.HasStops) part.Control.SetByHand(part.NextStop);
+        if (part.Control.Entry != null) typing.Start(part.Control.Entry);
+        else if (part.HasStops) part.Control.SetByHand(part.NextStop);
         else if (part.IsButton && part.Control.Hold == null)
         {
             part.Control.SetByHand(1f);
@@ -245,6 +287,21 @@ public class ControlHand : MonoBehaviour
             look.IsHeld = part.IsDragged;
             part.Wheel?.Grab();
             if (part.Stick != null) part.Stick.IsHeld = true;
+        }
+    }
+
+    // Until the number is done, whatever the player looks at meanwhile
+    private void Type(Camera view)
+    {
+        if (Target.Info.Part == null || Vector3.Distance(view.transform.position, Target.Center) > reach + 0.4f)
+        {
+            typing.Cancel();
+            return;
+        }
+        switch (typing.Update(WasPressed))
+        {
+            case NumberTyping.Result.Changed or NumberTyping.Result.Finished: Play(click); break;
+            case NumberTyping.Result.Refused: Play(refuse); break;
         }
     }
 
@@ -272,7 +329,7 @@ public class ControlHand : MonoBehaviour
         }
         if (Target.Stick != null)
         {
-            Target.Stick.Drag(mouse / (joystickPixels * Screen.height / 1080f));
+            Target.Stick.Drag(mouse / (joystickPixels * Screen.height / 1080f), view.transform, joystickStraight);
             return;
         }
         dragged = Mathf.Clamp01(dragged + GetChange(view, mouse));
@@ -306,6 +363,7 @@ public class ControlHand : MonoBehaviour
 
     private void LetGo()
     {
+        boardHand.LetGo();
         if (look != null) look.IsHeld = false;
         if (Target is not { IsHeld: true }) return;
         Target.IsHeld = false;
@@ -324,8 +382,15 @@ public class ControlHand : MonoBehaviour
             Title = Target.Control.Label;
             Value = Target.Control.Text;
             string problem = Target.Control.Lock;
+            if (IsTyping) (Value, problem) = (typing.Shown, typing.Entry.Problem);
             IsLocked = problem != null;
-            Hint = problem ?? GetHint(Target);
+            Hint = problem ?? (IsTyping ? typing.Hint : GetHint(Target));
+        }
+        else if (isAtBoardPart && boardHand.Gate is { } gate)
+        {
+            Title = gate.Text.Length > 0 ? gate.Text : gate.Type.Name;
+            Value = Gate.IsOn(gate.Out[0]) ? "On" : "Off";
+            Hint = $"Press {key}";
         }
         else if (pointedBuild != null)
         {
@@ -343,9 +408,11 @@ public class ControlHand : MonoBehaviour
         if (part.Manual != null) return $"{key}  Take it out of the rack";
         if (part.IsSeat) return $"{key}  Sit down";
         if (part.IsHand) return $"{key}  Take the grip";
+        if (part.Control.Entry != null) return $"{key}  Type a number, from {part.Control.Entry.Range}";
         if (part.IsHeld) return part.Wheel != null ? "Move the mouse in circles" : part.IsDragged ? "Move the mouse" : "";
         if (part.Wheel != null) return $"Hold {key} and turn it with the mouse, or scroll";
         if (part.IsPlunger) return $"Hold {key} and push it all the way down with the mouse";
+        if (part.Stick != null) return $"Hold {key} and push it with the mouse";
         if (part.IsDragged) return $"Hold {key} and move the mouse, or scroll";
         return part.Control.Hold != null ? $"Hold {key}" : $"Press {key}";
     }

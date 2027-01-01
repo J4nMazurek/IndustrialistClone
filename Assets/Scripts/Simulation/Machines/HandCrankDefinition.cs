@@ -16,6 +16,7 @@ public class HandCrankDefinition : BuildTaskDefinition
         public HandCrankTask(Build build, string text) : base(build) => this.text = text;
 
         public override string InteractText => text;
+        public override bool WorksFromAbove => false;
         public override void HoldInteract(float deltaTime) => Build.Crank();
         public override void Tick(float deltaTime) { }
     }
